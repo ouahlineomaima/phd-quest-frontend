@@ -132,7 +132,7 @@ export class Ring {
       <span class="label">{{ metric().label }}</span><span
         class="metric-icon"
         [attr.data-tone]="metric().tone"
-        ><pq-icon [name]="metric().icon"
+        ><pq-icon [name]="metric().icon" [active]="metric().iconActive ?? null"
       /></span>
     </div>
     <strong>{{ metric().value }}</strong>

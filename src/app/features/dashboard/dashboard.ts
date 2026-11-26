@@ -101,6 +101,7 @@ export class Dashboard {
   readonly metrics = computed<MetricPreview[]>(() => {
     const d = this.data();
     if (!d) return [];
+    const streak = this.gamification.summary() ?? d.gamification;
     return [
       {
         label: 'Player level',
@@ -115,14 +116,14 @@ export class Dashboard {
       },
       {
         label: 'Daily streak',
-        value:
-          d.gamification.currentStreak + (d.gamification.currentStreak === 1 ? ' day' : ' days'),
+        value: streak.currentStreak + (streak.currentStreak === 1 ? ' day' : ' days'),
         note:
-          streakStatus(d.gamification) +
+          streakStatus(streak) +
           ' / Best: ' +
-          d.gamification.longestStreak +
-          (d.gamification.longestStreak === 1 ? ' day' : ' days'),
+          streak.longestStreak +
+          (streak.longestStreak === 1 ? ' day' : ' days'),
         icon: 'flame',
+        iconActive: streak.todayActivity.taskCompletionCount > 0,
         tone: 'gold',
       },
       {

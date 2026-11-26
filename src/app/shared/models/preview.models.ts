@@ -4,6 +4,7 @@ export interface MetricPreview {
   readonly value: string;
   readonly note: string;
   readonly icon: string;
+  readonly iconActive?: boolean;
   readonly tone: Tone;
 }
 export interface TaskPreview {

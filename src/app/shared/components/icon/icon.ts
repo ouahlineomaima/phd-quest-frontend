@@ -52,6 +52,10 @@ const paths: Record<string, readonly string[]> = {
 @Component({
   selector: 'pq-icon',
   standalone: true,
+  host: {
+    '[class.streak-flame]': "name() === 'flame' && active() !== null",
+    '[class.flame-active]': "name() === 'flame' && active() === true",
+  },
   template: `<svg
     viewBox="0 0 24 24"
     fill="none"
@@ -67,9 +71,25 @@ const paths: Record<string, readonly string[]> = {
   </svg>`,
   styles: [
     ':host{display:inline-flex;width:20px;height:20px;flex-shrink:0}svg{width:100%;height:100%}',
+    `
+      :host(.streak-flame) {
+        color: var(--muted);
+        opacity: 0.4;
+      }
+      :host(.flame-active) {
+        color: var(--xp-gold);
+        opacity: 1;
+      }
+      :host(.flame-active) svg {
+        fill: currentColor;
+        filter: drop-shadow(0 0 3px color-mix(in srgb, var(--xp-gold) 35%, transparent));
+      }
+    `,
   ],
 })
 export class Icon {
   readonly name = input('sparkles');
+  // Decorative flames, such as achievement badges, keep their existing styling by default.
+  readonly active = input<boolean | null>(null);
   readonly lines = computed(() => paths[this.name()] ?? paths['sparkles']);
 }

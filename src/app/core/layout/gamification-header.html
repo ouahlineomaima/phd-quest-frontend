@@ -2,6 +2,13 @@
   @let player = state.summary();
   <button
     class="indicator streak"
+    [attr.aria-description]="
+      player
+        ? player.todayActivity.taskCompletionCount > 0
+          ? 'Active today'
+          : 'No qualifying activity today'
+        : 'Today’s activity is unavailable'
+    "
     [attr.aria-label]="
       player
         ? 'Streak: ' + player.currentStreak + ' days. Show details'
@@ -11,9 +18,10 @@
     [attr.aria-expanded]="open() === 'streak'"
     (click)="toggle('streak', $event)"
   >
-    <pq-icon name="flame" /><span
-      >{{ player ? player.currentStreak : '—' }}<small> days</small></span
-    >
+    <pq-icon
+      name="flame"
+      [active]="!!player && player.todayActivity.taskCompletionCount > 0"
+    /><span>{{ player ? player.currentStreak : '—' }}<small> days</small></span>
   </button>
   <button
     class="indicator xp"
