@@ -7,7 +7,7 @@
   </button></pq-page-header
 >
 @if (error()) {
-  <p class="notice" role="alert">{{ error() }}</p>
+  <pq-notification [message]="error()" tone="error" />
 }
 @if (loading()) {
   <pq-loading label="Loading your saved research progress" />

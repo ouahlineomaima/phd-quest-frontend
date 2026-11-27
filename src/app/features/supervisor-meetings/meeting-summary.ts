@@ -4,10 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Card, Loading } from '../../shared/components/ui';
 import { ResearchApi, researchError } from '../../core/services/research-api';
 import { MeetingSummary } from './meeting.models';
+import { Notification } from '../../shared/components/notification';
 @Component({
   selector: 'pq-meeting-summary',
   standalone: true,
-  imports: [Card, Loading, RouterLink],
+  imports: [Card, Loading, RouterLink, Notification],
   template: `<pq-card
     ><div class="row spread wrap">
       <h2>Supervisor meetings</h2>
@@ -16,7 +17,7 @@ import { MeetingSummary } from './meeting.models';
     @if (loading()) {
       <pq-loading label="Loading meeting summary" />
     } @else if (error()) {
-      <p role="alert">{{ error() }}</p>
+      <pq-notification [message]="error()" />
       <button class="button" (click)="load()">Retry meeting summary</button>
     } @else if (data(); as summary) {
       @if (summary.nextMeeting; as meeting) {

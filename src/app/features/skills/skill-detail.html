@@ -77,12 +77,6 @@
         (discard)="discard.emit()"
       />
     }
-    @if (feedback()) {
-      <p class="notice" role="alert">{{ feedback() }}</p>
-    }
-    @if (success()) {
-      <p class="saved" role="status">{{ success() }}</p>
-    }
     <section
       id="skill-panel-overview"
       class="tab-panel stack"

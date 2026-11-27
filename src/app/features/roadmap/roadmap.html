@@ -14,15 +14,14 @@
   <pq-roadmap-import-dialog (closed)="closeImport()" (imported)="onImported($event)" />
 }
 @if (notice()) {
-  <p role="status" class="notice">
-    {{ notice() }} <a class="text-link" routerLink="/dashboard">View updated dashboard</a>
-  </p>
+  <pq-notification [message]="notice()" tone="success" />
+  <a class="text-link" routerLink="/dashboard">View updated dashboard</a>
 }
 @if (error()) {
-  <p role="alert" class="notice">
-    {{ error() }}
+  <div class="actions">
+    <pq-notification [message]="error()" />
     <button class="button" [disabled]="busy()" (click)="load()">Reload roadmap</button>
-  </p>
+  </div>
 }
 @if (loading()) {
   <pq-loading label="Loading research roadmap" />
@@ -168,9 +167,6 @@
         <h2 id="chapter-title">{{ level.levelNumber }} / {{ level.title }}</h2>
         <button class="button" [disabled]="busy()" (click)="chapter.close()">Close</button>
       </div>
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
       <fieldset [disabled]="busy() || loading()">
         <label
           >Level title<input
@@ -237,7 +233,7 @@
               @if (goalLoading()) {
                 <pq-loading label="Loading goals" />
               } @else if (goalError()) {
-                <p role="alert">{{ goalError() }}</p>
+                <pq-notification [message]="goalError()" tone="error" />
                 <button class="button" (click)="loadGoals()">Retry goals</button>
               } @else {
                 @for (goal of goalOptions(); track goal.id) {
@@ -348,7 +344,7 @@
       Rename this year's heading. Its four chapters, progress and connections stay the same.
     </p>
     @if (yearError()) {
-      <p role="alert">{{ yearError() }}</p>
+      <pq-notification [message]="yearError()" tone="error" />
     }
     <fieldset class="stack" [disabled]="busy()">
       <label

@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import {
   Component,
   DestroyRef,
@@ -17,7 +18,7 @@ import { SavedWeeklyPlan, WeekSummary } from '../weekly-plan/models/weekly-plan.
 @Component({
   selector: 'pq-task-links-picker',
   standalone: true,
-  imports: [Loading],
+  imports: [Notification, Loading],
   templateUrl: './task-links-picker.html',
   styleUrl: './task-links-picker.scss',
 })

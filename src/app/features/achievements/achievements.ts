@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -8,7 +9,7 @@ import { GamificationState } from '../../core/services/gamification.service';
 @Component({
   selector: 'pq-achievements',
   standalone: true,
-  imports: [Badge, Card, EmptyState, Loading, PageHeader, Progress, Icon, DatePipe],
+  imports: [Notification, Badge, Card, EmptyState, Loading, PageHeader, Progress, Icon, DatePipe],
   templateUrl: './achievements.html',
   styleUrl: './achievements.scss',
 })

@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { ToastService } from '../../core/services/toast.service';
 import { RouterLink } from '@angular/router';
 import { Badge, Card, PageHeader } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
@@ -12,8 +13,8 @@ import { PLANNING_PROMPTS } from './planning-prompts';
 })
 export class Help {
   readonly prompts = PLANNING_PROMPTS;
+  private readonly toasts = inject(ToastService);
   readonly copied = signal('');
-  readonly copyError = signal('');
   readonly sections = [
     ['welcome', 'Welcome'],
     ['getting-started', 'Getting started'],
@@ -38,15 +39,23 @@ docker compose -f phd-quest-backend/infra/docker-compose.yml up -d --build --wai
   readonly serviceCheck = 'docker compose -f phd-quest-backend/infra/docker-compose.yml ps';
   async copy(id: string, text: string) {
     this.copied.set('');
-    this.copyError.set('');
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
       await navigator.clipboard.writeText(text);
-      this.copied.set(id);
     } catch {
-      if (this.fallbackCopy(text)) this.copied.set(id);
-      else this.copyError.set(id);
+      if (!this.fallbackCopy(text)) {
+        this.toasts.show(
+          'Clipboard access is unavailable. Open the text and copy it manually.',
+          'error',
+        );
+        return;
+      }
     }
+    this.copied.set(id);
+    this.toasts.show(
+      id === 'setup' ? 'Setup commands copied.' : 'Full prompt copied. Paste it into ChatGPT.',
+      'success',
+    );
   }
   private fallbackCopy(text: string): boolean {
     const previous = document.activeElement,

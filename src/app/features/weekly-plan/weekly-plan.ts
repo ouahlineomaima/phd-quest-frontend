@@ -1,4 +1,6 @@
+import { Notification } from '../../shared/components/notification';
 import { FocusApi } from '../../core/services/focus-api';
+import { ToastService } from '../../core/services/toast.service';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -29,6 +31,7 @@ import { ImportDialog } from './components/import-dialog';
   selector: 'pq-weekly-plan',
   standalone: true,
   imports: [
+    Notification,
     Badge,
     Card,
     EmptyState,
@@ -44,6 +47,7 @@ import { ImportDialog } from './components/import-dialog';
   styleUrl: './weekly-plan.scss',
 })
 export class WeeklyPlan {
+  private readonly toasts = inject(ToastService);
   private readonly api = inject(WeeklyPlansApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly focusApi = inject(FocusApi);
@@ -255,6 +259,7 @@ export class WeeklyPlan {
   onDescriptionSaved(plan: SavedWeeklyPlan) {
     this.plan.set(plan);
     this.xpAwarded.set(0);
-    this.message.set('Task description saved.');
+    this.message.set('');
+    this.toasts.show('Task description saved.', 'success');
   }
 }

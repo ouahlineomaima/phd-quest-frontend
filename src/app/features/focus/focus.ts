@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,7 +22,7 @@ import { TaskStatus } from '../../shared/models/domain.enums';
 @Component({
   selector: 'pq-focus',
   standalone: true,
-  imports: [Badge, Card, EmptyState, Loading, PageHeader],
+  imports: [Notification, Badge, Card, EmptyState, Loading, PageHeader],
   templateUrl: './focus.html',
   styleUrl: './focus.scss',
 })
@@ -174,6 +175,7 @@ export class Focus {
   apply(dialog: HTMLDialogElement) {
     const preview = this.preview();
     if (!preview || this.applying() || !this.validCorrection()) return;
+    this.message.set('');
     this.applying.set(true);
     this.applyError.set('');
     this.api
@@ -214,6 +216,7 @@ export class Focus {
   completeAppliedTask() {
     const target = this.completionSuggestion();
     if (!target || this.completing()) return;
+    this.message.set('');
     this.completing.set(true);
     this.completionError.set('');
     const [weekId, taskId] = target.taskRef.split(':');
@@ -275,6 +278,7 @@ export class Focus {
   saveWithoutApplying(dialog: HTMLDialogElement) {
     const preview = this.preview();
     if (!preview || this.applying() || !this.validCorrection()) return;
+    this.message.set('');
     this.applying.set(true);
     this.applyError.set('');
     this.api

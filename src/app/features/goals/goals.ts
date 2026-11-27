@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import { TaskLinksPicker } from './task-links-picker';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -6,7 +7,7 @@ import { Goal, ResearchApi, researchError } from '../../core/services/research-a
 @Component({
   selector: 'pq-goals',
   standalone: true,
-  imports: [Badge, Card, EmptyState, Loading, PageHeader, Progress, TaskLinksPicker],
+  imports: [Notification, Badge, Card, EmptyState, Loading, PageHeader, Progress, TaskLinksPicker],
   templateUrl: './goals.html',
   styleUrl: './goals.scss',
 })

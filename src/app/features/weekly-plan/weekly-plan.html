@@ -98,19 +98,17 @@
     </button>
   </div>
   @if (message()) {
-    <p class="import-success task-feedback" role="status" aria-atomic="true">
-      <pq-icon name="check" /><span>{{ message() }}</span>
-      @if (xpAwarded() > 0) {
-        <strong class="xp-reward">+{{ xpAwarded() }} XP</strong>
-      }
-    </p>
+    <pq-notification
+      [message]="message() + (xpAwarded() > 0 ? ' +' + xpAwarded() + ' XP' : '')"
+      tone="success"
+    />
   }
   @if (imported()) {
-    <p class="import-success" role="status">Weekly plan saved. Import itself does not award XP.</p>
+    <pq-notification message="Weekly plan saved. Import itself does not award XP." tone="success" />
   }
   @if (error(); as failure) {
-    <div class="plan-error" role="alert">
-      <strong>{{ failure.message }}</strong><button
+    <div class="actions">
+      <pq-notification [message]="failure.message" /><button
         class="button"
         [disabled]="loading() || detailLoading() || busyTask() !== null"
         (click)="loadWeeks()"
@@ -178,10 +176,10 @@
             Activity streaks use actual completion dates.
           </p>
           @if (focusError()) {
-            <p class="muted small">
-              Applied focus totals unavailable.
+            <div>
+              <pq-notification message="Applied focus totals unavailable." />
               <button class="text-link" (click)="readFocus()">Retry focus totals</button>
-            </p>
+            </div>
           }
           <div class="task-list">
             @for (task of tasks(); track task.id) {

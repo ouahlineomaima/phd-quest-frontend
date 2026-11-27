@@ -33,8 +33,6 @@ export class SkillDetail {
   readonly busy = input(false);
   readonly tab = input<SkillDetailTab>('overview');
   readonly expanded = input(false);
-  readonly feedback = input('');
-  readonly success = input('');
   readonly conflictDraft = input('');
   readonly latestRecord = input('');
   readonly inspect = output<void>();

@@ -1,3 +1,4 @@
+import { Notification } from '../../../shared/components/notification';
 import {
   AfterViewInit,
   Component,
@@ -24,7 +25,7 @@ import { PlanTask } from './plan-task';
 @Component({
   selector: 'pq-import-dialog',
   standalone: true,
-  imports: [Badge, Loading, Icon, PlanTask],
+  imports: [Notification, Badge, Loading, Icon, PlanTask],
   templateUrl: './import-dialog.html',
   styleUrl: './import-dialog.scss',
 })

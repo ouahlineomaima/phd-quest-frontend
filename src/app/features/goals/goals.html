@@ -32,10 +32,10 @@
   >
 </div>
 @if (error()) {
-  <p role="alert" class="notice">
-    {{ error() }}
+  <div class="actions">
+    <pq-notification [message]="error()" />
     <button class="button" [disabled]="busy() || loading()" (click)="load()">Reload goals</button>
-  </p>
+  </div>
 }
 @if (loading()) {
   <pq-loading label="Loading goals" />
@@ -134,9 +134,6 @@
         Cancel
       </button>
     </div>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
     <fieldset class="stack" [disabled]="busy()">
       <label
         >Title<input
@@ -197,9 +194,6 @@
       Keep this goal in your history. Archived goals cannot be edited or reopened; create a new goal
       to resume the work.
     </p>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
     <div class="actions">
       <button class="button" [disabled]="busy()" (click)="archiveDialog.close()">Cancel</button
       ><button class="button primary" [disabled]="busy()" (click)="archive(archiveDialog)">

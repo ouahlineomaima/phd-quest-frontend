@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { StaleConflict } from '../../shared/components/stale-conflict';
+import { Notification } from '../../shared/components/notification';
 import { ReferenceStatusNotice } from '../../shared/components/reference-status';
 import { EditorFeedback } from '../../shared/state/editor-feedback';
 import { ResearchReferences } from '../../shared/state/research-references';
@@ -36,7 +37,7 @@ function blankMeeting() {
 @Component({
   selector: 'pq-meeting-editors',
   standalone: true,
-  imports: [StaleConflict, ReferenceStatusNotice, TaskLinksPicker],
+  imports: [StaleConflict, ReferenceStatusNotice, TaskLinksPicker, Notification],
   templateUrl: './meeting-editors.html',
   styleUrl: './supervisor-meetings.scss',
 })

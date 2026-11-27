@@ -22,9 +22,7 @@
   <pq-loading label="Preparing your backup" />
 }
 @if (exportMessage()) {
-  <p class="feedback small" [attr.role]="exportFailed() ? 'alert' : 'status'">
-    {{ exportMessage() }}
-  </p>
+  <pq-notification [message]="exportMessage()" [tone]="exportFailed() ? 'error' : 'success'" />
 }
 <p class="muted small">
   Restore replaces all application data. A preview and explicit confirmation are required. Maximum
@@ -44,7 +42,7 @@
       <pq-loading label="Validating all records and references" />
     }
     @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
+      <pq-notification [message]="error()" tone="error" />
     }
     @if (preview(); as p) {
       @if (p.preparationCampAdded) {
@@ -103,7 +101,10 @@
       }
     }
     @if (stage() === 'success') {
-      <p role="status">Backup restored successfully. Your progress summary has been refreshed.</p>
+      <pq-notification
+        message="Backup restored successfully. Your progress summary has been refreshed."
+        tone="success"
+      />
       <button class="button primary" (click)="reload()">Open restored dashboard</button>
     }
   </div>

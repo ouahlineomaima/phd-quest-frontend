@@ -1,3 +1,8 @@
+<pq-notification
+  [message]="
+    state.error() ? 'Unable to refresh progress. Any values shown are last confirmed.' : ''
+  "
+/>
 <div class="indicators" aria-label="Player progress" [attr.aria-busy]="state.loading()">
   @let player = state.summary();
   <button
@@ -97,9 +102,7 @@
     </button>
   </div>
   @if (state.error()) {
-    <p class="notice" role="status">
-      Unable to refresh progress. Any values shown are last confirmed.
-    </p>
+    <p class="muted small">Unable to refresh progress. Any values shown are last confirmed.</p>
     <button class="button" [disabled]="state.loading()" (click)="state.refresh()">
       Retry progress
     </button>

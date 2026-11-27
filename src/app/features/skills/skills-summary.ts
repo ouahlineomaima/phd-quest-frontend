@@ -4,10 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Card, Loading } from '../../shared/components/ui';
 import { ResearchApi, researchError } from '../../core/services/research-api';
 import { SkillsSummary } from './skill.models';
+import { Notification } from '../../shared/components/notification';
 @Component({
   selector: 'pq-skills-summary',
   standalone: true,
-  imports: [Card, Loading, RouterLink],
+  imports: [Card, Loading, RouterLink, Notification],
   template: `<pq-card
     ><div class="row spread wrap">
       <h2>Research Skills</h2>
@@ -16,7 +17,7 @@ import { SkillsSummary } from './skill.models';
     @if (loading()) {
       <pq-loading label="Loading skill summary" />
     } @else if (error()) {
-      <p role="alert">{{ error() }}</p>
+      <pq-notification [message]="error()" />
       <button class="button" (click)="load()">Retry skill summary</button>
     } @else if (data(); as summary) {
       <div class="counts">

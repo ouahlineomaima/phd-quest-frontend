@@ -1,6 +1,7 @@
 ﻿import { Component, input } from '@angular/core';
 import type { Signal } from '@angular/core';
 import { Loading } from './ui';
+import { Notification } from './notification';
 interface ReferenceStatus {
   loading: Signal<boolean>;
   error: Signal<string>;
@@ -9,14 +10,16 @@ interface ReferenceStatus {
 @Component({
   selector: 'pq-reference-status',
   standalone: true,
-  imports: [Loading],
+  imports: [Loading, Notification],
   template: `
     @if (status().loading()) {
       <pq-loading [label]="'Loading ' + label() + ' options'" />
     }
     @if (status().error()) {
-      <div class="notice" role="alert">
-        <p>{{ label() }} options are unavailable. Your existing links are retained.</p>
+      <div>
+        <pq-notification
+          [message]="label() + ' options are unavailable. Your existing links are retained.'"
+        />
         <button type="button" class="button" (click)="status().load()">
           Retry {{ label() }} options
         </button>

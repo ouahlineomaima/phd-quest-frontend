@@ -1,5 +1,8 @@
 {
   "typescript": [
+    "src/app/app.ts",
+    "src/app/core/services/toast.service.ts",
+    "src/app/shared/components/{notification,toasts}.ts",
     "src/app/core/layout/{shell,gamification-header,brand}.ts",
     "src/app/core/services/gamification{.service,-calendar}.ts",
     "src/app/core/services/focus-{api,timer.service,timer-state}.ts",

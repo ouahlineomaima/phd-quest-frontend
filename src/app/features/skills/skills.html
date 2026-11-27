@@ -35,13 +35,13 @@
     </button></pq-page-header
   >
   @if (error()) {
-    <p class="notice" role="alert">{{ error() }}</p>
+    <pq-notification [message]="error()" tone="error" />
   }
   @if (success()) {
-    <p class="saved" role="status">{{ success() }}</p>
+    <pq-notification [message]="success()" tone="success" />
   }
   @if (unavailable()) {
-    <p class="notice" role="status">{{ unavailable() }}</p>
+    <pq-notification [message]="unavailable()" tone="info" />
   }
   @if (loading() && state.loaded()) {
     <pq-loading label="Refreshing skills" />
@@ -277,8 +277,6 @@
     [busy]="busy()"
     [tab]="activeTab()"
     [expanded]="expanded()"
-    [feedback]="error()"
-    [success]="success()"
     [conflictDraft]="conflictDraft()"
     [latestRecord]="latestRecord()"
     (inspect)="inspectLatest()"

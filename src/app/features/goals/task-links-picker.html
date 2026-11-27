@@ -34,7 +34,7 @@
     }
   </div>
   @if (error()) {
-    <p role="alert" class="notice">{{ error() }}</p>
+    <pq-notification [message]="error()" tone="error" />
     <button type="button" class="button" [disabled]="disabled() || loading()" (click)="load()">
       Reload tasks
     </button>

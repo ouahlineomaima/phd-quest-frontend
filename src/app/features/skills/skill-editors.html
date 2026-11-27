@@ -1,3 +1,4 @@
+<pq-notification [message]="error()" />
 <dialog
   #categoriesDialog
   aria-labelledby="categories-title"
@@ -51,9 +52,6 @@
 >
   <form class="stack" (submit)="saveCategory($event, categoryEditor)">
     <h2 id="category-editor-title">{{ editingCategory ? 'Edit category' : 'Add category' }}</h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"
@@ -131,9 +129,6 @@
 >
   <form class="stack" (submit)="saveSkill($event, skillEditor)">
     <h2 id="skill-editor-title">{{ editingSkill ? 'Edit skill' : 'Add skill' }}</h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"
@@ -233,9 +228,6 @@
       Self-assess {{ actionSkill?.name }}. Activities and prerequisites provide context; evidence is
       optional.
     </p>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"
@@ -291,9 +283,6 @@
 >
   <form class="stack" (submit)="saveLinks($event, linkDialog)">
     <h2 id="activity-title">Link activity</h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"
@@ -401,9 +390,6 @@
 <dialog #evidenceDialog aria-labelledby="evidence-title" (cancel)="cancel($event, evidenceDialog)">
   <form class="stack" (submit)="saveEvidence($event, evidenceDialog)">
     <h2 id="evidence-title">{{ editingEvidence ? 'Edit evidence' : 'Add evidence' }}</h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"

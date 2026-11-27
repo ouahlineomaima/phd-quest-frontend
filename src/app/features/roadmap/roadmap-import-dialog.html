@@ -21,9 +21,10 @@
       <p class="muted small filename">{{ filename() }}</p>
     }
     @if (error()) {
-      <p class="notice" role="alert">
-        {{ error() }} If a confirmation request was interrupted, reload the roadmap to check its
-        saved state before retrying.
+      <pq-notification [message]="error()" />
+      <p class="muted small">
+        If a confirmation request was interrupted, reload the roadmap to check its saved state
+        before retrying.
       </p>
     }
     @if (stage() === 'reading') {

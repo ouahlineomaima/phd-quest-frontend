@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import {
   Component,
   DestroyRef,
@@ -27,7 +28,7 @@ interface BackupPreview {
 @Component({
   selector: 'pq-backup-panel',
   standalone: true,
-  imports: [Loading, Icon],
+  imports: [Notification, Loading, Icon],
   templateUrl: './backup-panel.html',
   styleUrl: './backup-panel.scss',
 })

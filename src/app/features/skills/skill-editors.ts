@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { StaleConflict } from '../../shared/components/stale-conflict';
+import { Notification } from '../../shared/components/notification';
 import { ReferenceStatusNotice } from '../../shared/components/reference-status';
 import { TaskLinksPicker } from '../goals/task-links-picker';
 import { EditorFeedback } from '../../shared/state/editor-feedback';
@@ -34,7 +35,7 @@ import type { TargetSkillLevel } from '../../shared/models/domain.enums';
 @Component({
   selector: 'pq-skill-editors',
   standalone: true,
-  imports: [StaleConflict, ReferenceStatusNotice, TaskLinksPicker],
+  imports: [StaleConflict, ReferenceStatusNotice, TaskLinksPicker, Notification],
   templateUrl: './skill-editors.html',
   styleUrl: './skills.scss',
 })

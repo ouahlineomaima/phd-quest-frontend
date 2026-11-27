@@ -12,7 +12,7 @@
         Mark it completed here when the work is done. Your recorded time is preserved.
       </p>
       @if (completionError()) {
-        <p role="alert">{{ completionError() }}</p>
+        <pq-notification [message]="completionError()" tone="error" />
       }
       <div class="actions">
         <button
@@ -31,7 +31,7 @@
   </section>
 }
 @if (timer.error()) {
-  <p class="notice" role="alert">{{ timer.error() }}</p>
+  <pq-notification [message]="timer.error()" tone="error" />
   <button class="button" (click)="timer.refresh()">Reload current timer</button>
   <button class="button" (click)="timer.clearInvalid()">Clear old local recovery</button>
 }
@@ -151,7 +151,7 @@
           <pq-loading label="Loading task options" />
         }
         @if (taskError()) {
-          <p role="alert">{{ taskError() }}</p>
+          <pq-notification [message]="taskError()" tone="error" />
           <button class="button" (click)="week ? chooseWeek(week) : loadWeeks()">
             Retry task options
           </button>
@@ -268,7 +268,7 @@
   </div>
 </div>
 @if (message()) {
-  <p role="status" class="notice">{{ message() }}</p>
+  <pq-notification [message]="message()" tone="success" />
 }
 <pq-card class="history-card"
   ><h2>Session history</h2>
@@ -276,7 +276,7 @@
     <pq-loading label="Loading focus history" />
   }
   @if (error()) {
-    <p role="alert">{{ error() }}</p>
+    <pq-notification [message]="error()" tone="error" />
     <button class="button" (click)="load()">Retry history</button>
   }
   @if (history(); as history) {
@@ -350,7 +350,7 @@
       <pq-loading label="Checking or saving session time" />
     }
     @if (applyError()) {
-      <p role="alert">{{ applyError() }}</p>
+      <pq-notification [message]="applyError()" tone="error" />
     }
     @if (preview(); as p) {
       <p>

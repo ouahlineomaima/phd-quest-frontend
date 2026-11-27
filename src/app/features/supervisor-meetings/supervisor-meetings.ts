@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { ActionCard } from './action-card';
   standalone: true,
   providers: [MeetingsFacade, EditorFeedback, ResearchReferences, MeetingClock],
   imports: [
+    Notification,
     RouterLink,
     Badge,
     Card,

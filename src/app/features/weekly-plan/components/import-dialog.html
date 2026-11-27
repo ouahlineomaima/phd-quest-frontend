@@ -53,8 +53,8 @@
       </div>
     }
     @if (error(); as failure) {
-      <section class="import-error" role="alert">
-        <h3>{{ failure.message }}</h3>
+      <section class="stack">
+        <pq-notification [message]="failure.message" />
         @if (failure.details.length) {
           <ul>
             @for (detail of failure.details; track $index) {

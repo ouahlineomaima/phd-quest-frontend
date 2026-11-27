@@ -39,6 +39,55 @@ const { GamificationState, streakStatus } = load('app/core/services/gamification
 const { signal } = require('@angular/core');
 const { skillTabForKey } = load('app/features/skills/skill-detail-tabs.ts');
 const { SkillEditors } = load('app/features/skills/skill-editors.ts');
+const { ToastService } = load('app/core/services/toast.service.ts');
+
+test('the central toast queue deduplicates messages, caps visible items and keeps errors until dismissal', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+  const f = fixture(ToastService);
+  try {
+    const first = f.state.show('Saved', 'success');
+    assert.equal(f.state.show('Saved', 'success'), first);
+    assert.equal(f.state.items().length, 1);
+    assert.equal(f.state.show('   '), null);
+    const error = f.state.show('Keep my draft', 'error');
+    t.mock.timers.tick(6001);
+    assert.deepEqual(
+      f.state.items().map((item) => item.id),
+      [error],
+    );
+    t.mock.timers.tick(60000);
+    assert.equal(f.state.items()[0].message, 'Keep my draft');
+    for (let i = 0; i < 5; i++) f.state.show('Message ' + i);
+    assert.equal(f.state.items().length, 4);
+    assert.equal(f.state.items()[0].message, 'Message 1');
+    f.state.dismiss(f.state.items()[0].id);
+    assert.equal(f.state.items().length, 3);
+  } finally {
+    f.destroy();
+  }
+});
+
+test('toast expiry pauses independently for hover and keyboard focus and resumes with remaining time', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+  const f = fixture(ToastService);
+  try {
+    const id = f.state.show('Saved', 'success');
+    t.mock.timers.tick(2000);
+    f.state.pause(id, 'pointer');
+    f.state.pause(id, 'focus');
+    t.mock.timers.tick(30000);
+    f.state.resume(id, 'pointer');
+    t.mock.timers.tick(30000);
+    assert.equal(f.state.items().length, 1);
+    f.state.resume(id, 'focus');
+    t.mock.timers.tick(3999);
+    assert.equal(f.state.items().length, 1);
+    t.mock.timers.tick(1);
+    assert.equal(f.state.items().length, 0);
+  } finally {
+    f.destroy();
+  }
+});
 
 test('skill detail tabs wrap with arrow keys and expose Home/End without claiming other shortcuts', () => {
   assert.equal(skillTabForKey('overview', 'ArrowLeft'), 'history');

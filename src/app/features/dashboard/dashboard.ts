@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { SkillsSummaryCard } from '../skills/skills-summary';
 import { MeetingSummaryCard } from '../supervisor-meetings/meeting-summary';
@@ -74,6 +75,7 @@ export interface DashboardData {
   selector: 'pq-dashboard',
   standalone: true,
   imports: [
+    Notification,
     SkillsSummaryCard,
     MeetingSummaryCard,
     RouterLink,

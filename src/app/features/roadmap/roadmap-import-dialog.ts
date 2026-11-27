@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import {
   AfterViewInit,
   Component,
@@ -53,7 +54,7 @@ export interface ImportedRoadmap {
 @Component({
   selector: 'pq-roadmap-import-dialog',
   standalone: true,
-  imports: [Badge, Loading],
+  imports: [Notification, Badge, Loading],
   templateUrl: './roadmap-import-dialog.html',
   styleUrl: './roadmap-import-dialog.scss',
 })

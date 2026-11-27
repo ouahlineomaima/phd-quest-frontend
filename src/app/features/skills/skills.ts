@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Card, EmptyState, Loading, PageHeader, Badge } from '../../shared/components/ui';
@@ -17,6 +18,7 @@ import type { SkillDetailTab } from './skill-detail-tabs';
   standalone: true,
   providers: [SkillsFacade, EditorFeedback, ResearchReferences],
   imports: [
+    Notification,
     Card,
     EmptyState,
     Loading,

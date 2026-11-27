@@ -22,10 +22,10 @@
   </button></pq-page-header
 >
 @if (error()) {
-  <p class="notice" role="alert">{{ error() }}</p>
+  <pq-notification [message]="error()" tone="error" />
 }
 @if (success()) {
-  <p class="saved" role="status">{{ success() }}</p>
+  <pq-notification [message]="success()" tone="success" />
 }
 @if (loading() && !state.loaded()) {
   <pq-loading label="Loading supervisor meetings" />
@@ -57,10 +57,10 @@
       </div>
     }
     @if (state.summaryError()) {
-      <p role="alert" class="notice">
-        Meeting summary is unavailable.
+      <div>
+        <pq-notification message="Meeting summary is unavailable." />
         <button class="button" (click)="state.loadSummary()">Retry meeting summary</button>
-      </p>
+      </div>
     }
     <pq-reference-status label="Supervisor" [status]="state.profiles" />
     <nav class="tabs actions" aria-label="Meeting views">
@@ -145,10 +145,10 @@
         <pq-loading label="Loading meeting actions" />
       }
       @if (state.actionsError()) {
-        <p class="notice" role="alert">
-          {{ state.actionsError() }}
+        <div>
+          <pq-notification [message]="state.actionsError()" />
           <button class="button" (click)="loadActions()">Retry meeting actions</button>
-        </p>
+        </div>
       }
       <div class="actions">
         <button

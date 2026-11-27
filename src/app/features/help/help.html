@@ -69,12 +69,6 @@
           <button class="button" (click)="copy('setup', installation)">Copy setup commands</button>
         </div>
         <pre tabindex="0"><code>{{installation}}</code></pre>
-        @if (copied() === 'setup') {
-          <p role="status" class="copy-success">Setup commands copied.</p>
-        }
-        @if (copyError() === 'setup') {
-          <p role="alert">Clipboard access is unavailable. Select and copy the commands above.</p>
-        }
         <p class="muted small">
           The named volume command ensures the external data volume exists; it does not erase an
           existing volume. For an installed workspace, run the final Compose command from its parent
@@ -586,14 +580,6 @@
             <p>{{ prompt.purpose }}</p>
             <p class="muted small"><strong>When to use:</strong> {{ prompt.when }}</p>
             <p class="muted small"><strong>Expected output:</strong> {{ prompt.expected }}</p>
-            @if (copied() === prompt.id) {
-              <p role="status" class="copy-success">Full prompt copied. Paste it into ChatGPT.</p>
-            }
-            @if (copyError() === prompt.id) {
-              <p role="alert">
-                Clipboard access is unavailable. Open the full prompt below and copy it manually.
-              </p>
-            }
             <details class="prompt-text">
               <summary>Read full prompt</summary>
               <pre tabindex="0"><code>{{prompt.text}}</code></pre>

@@ -1,3 +1,4 @@
+<pq-notification [message]="error()" />
 <dialog
   #supervisorEditor
   aria-labelledby="supervisor-editor-title"
@@ -7,9 +8,6 @@
     <h2 id="supervisor-editor-title">
       {{ editingSupervisor ? 'Edit supervisor' : 'Add supervisor' }}
     </h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"
@@ -74,9 +72,6 @@
     <h2 id="meeting-editor-title">
       {{ editingMeeting ? 'Edit / reschedule meeting' : 'Schedule meeting' }}
     </h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"
@@ -268,9 +263,6 @@
 >
   <form class="stack" (submit)="saveAction($event, actionEditor)">
     <h2 id="action-editor-title">{{ editingAction ? 'Edit action' : 'Add meeting action' }}</h2>
-    @if (error()) {
-      <p role="alert" class="notice">{{ error() }}</p>
-    }
     @if (conflictDraft()) {
       <pq-stale-conflict
         [draft]="conflictDraft()"

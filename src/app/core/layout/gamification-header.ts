@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, inject, output, signal, viewChild } from '@angular/core';
 import { Icon } from '../../shared/components/icon/icon';
@@ -7,7 +8,7 @@ type Indicator = 'streak' | 'xp' | 'level';
 
 @Component({
   selector: 'pq-gamification-header',
-  imports: [Icon],
+  imports: [Notification, Icon],
   templateUrl: './gamification-header.html',
   styleUrl: './gamification-header.scss',
   host: {

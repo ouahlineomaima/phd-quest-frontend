@@ -1,3 +1,4 @@
+import { Notification } from '../../shared/components/notification';
 import { RouterLink } from '@angular/router';
 import { ImportedRoadmap, RoadmapImportDialog } from './roadmap-import-dialog';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -23,6 +24,7 @@ import {
   selector: 'pq-roadmap',
   standalone: true,
   imports: [
+    Notification,
     RouterLink,
     RoadmapImportDialog,
     Badge,
