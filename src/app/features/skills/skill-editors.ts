@@ -14,7 +14,7 @@ import { TaskLinksPicker } from '../goals/task-links-picker';
 import { EditorFeedback } from '../../shared/state/editor-feedback';
 import { ResearchReferences } from '../../shared/state/research-references';
 import { SkillsFacade } from './skills-facade';
-import { PROFICIENCIES, SKILL_ICONS, SKILL_COLORS } from './skill.models';
+import { PROFICIENCIES, PROFICIENCY_MEANINGS, SKILL_ICONS, SKILL_COLORS } from './skill.models';
 import type {
   ResearchSkill,
   SkillCategory,
@@ -55,35 +55,33 @@ export class SkillEditors {
   readonly pickerOpen = signal(false);
   readonly taskSelection = signal<string[]>([]);
   readonly proficiencyNames = PROFICIENCIES;
-  readonly proficiencyMeanings = [
-    'No demonstrated experience yet',
-    'Understands foundational concepts',
-    'Can apply concepts with some guidance',
-    'Can work independently',
-    'Can critically evaluate, adapt and explain approaches',
-  ];
+  readonly proficiencyMeanings = PROFICIENCY_MEANINGS;
   readonly targetLevels = TARGET_LEVELS;
   readonly allLevels = SKILL_LEVEL_VALUES;
   readonly icons = SKILL_ICONS;
   readonly colors = SKILL_COLORS;
   readonly SkillSourceType = SkillSourceType;
   private draftVersion?: string;
+  readonly dialogOpen = signal(false);
+  actionSkill: ResearchSkill | null = null;
+  private activeDialog: HTMLDialogElement | null = null;
+  private initialDraft = '';
   private opener: HTMLElement | null = null;
   private readonly pendingFocus = signal<{ opener: HTMLElement | null } | null>(null);
   private focusFrame = 0;
   constructor() {
     effect(() => {
       const pending = this.pendingFocus();
-      if (!pending || this.state.loading() || this.busy()) return;
+      if (!pending || this.state.loading() || this.busy() || this.dialogOpen()) return;
       cancelAnimationFrame(this.focusFrame);
       this.focusFrame = requestAnimationFrame(() => {
-        if (this.state.loading() || this.busy()) return;
+        if (this.state.loading() || this.busy() || this.dialogOpen()) return;
         const opener = pending.opener;
         const target =
           opener?.isConnected && !opener.matches(':disabled') && opener.getClientRects().length
             ? opener
             : document.getElementById(this.current() ? 'skill-details' : 'skill-manage-categories');
-        target?.focus();
+        target?.focus({ preventScroll: true });
         this.pendingFocus.set(null);
       });
     });
@@ -130,6 +128,7 @@ export class SkillEditors {
   confirmText = '';
   private confirmWork: (() => void) | null = null;
   openCategory(category: SkillCategory | null, dialog: HTMLDialogElement) {
+    if (this.conflictDraft()) return;
     this.draftVersion = category?.editVersion;
     this.editingCategory = category;
     this.categoryForm = category
@@ -162,6 +161,7 @@ export class SkillEditors {
     );
   }
   openSkill(skill: ResearchSkill | null, dialog: HTMLDialogElement) {
+    if (this.conflictDraft()) return;
     this.draftVersion = skill?.editVersion;
     this.editingSkill = skill;
     this.skillForm = skill
@@ -203,8 +203,10 @@ export class SkillEditors {
     );
   }
   openProficiency(dialog: HTMLDialogElement) {
-    this.draftVersion = this.current()?.editVersion;
-    this.proficiency = this.current()!.proficiency;
+    if (this.conflictDraft()) return;
+    this.actionSkill = this.current();
+    this.draftVersion = this.actionSkill?.editVersion;
+    this.proficiency = this.actionSkill!.proficiency;
     this.justification = '';
     this.confirmed = false;
     this.conflictDraft.set('');
@@ -217,13 +219,15 @@ export class SkillEditors {
     if (this.confirmed)
       this.mutate(
         'PATCH',
-        this.current()!.id + '/proficiency',
+        this.actionSkill!.id + '/proficiency',
         { level: Number(this.proficiency), confirm: true, justification: this.justification },
         dialog,
       );
   }
   openLink(dialog: HTMLDialogElement) {
-    this.draftVersion = this.current()?.editVersion;
+    if (this.conflictDraft()) return;
+    this.actionSkill = this.current();
+    this.draftVersion = this.actionSkill?.editVersion;
     this.taskSelection.set([]);
     this.sourceType = SkillSourceType.WeeklyTask;
     this.sourceId = '';
@@ -236,7 +240,8 @@ export class SkillEditors {
   }
   hasSource(type: SkillSourceType, id: string) {
     return (
-      this.current()?.associations.some((a) => a.sourceType === type && a.sourceId === id) ?? false
+      this.actionSkill?.associations.some((a) => a.sourceType === type && a.sourceId === id) ??
+      false
     );
   }
   saveLinks(event: Event, dialog: HTMLDialogElement) {
@@ -248,7 +253,7 @@ export class SkillEditors {
       this.error.set('Retry loading activity options before adding a link.');
       return;
     }
-    const skill = this.current()!,
+    const skill = this.actionSkill!,
       ids =
         this.sourceType === SkillSourceType.WeeklyTask
           ? this.taskSelection()
@@ -282,7 +287,7 @@ export class SkillEditors {
         ...(checkpointIdentity ? { checkpointIdentity } : {}),
       };
     });
-    this.saveAssociations([...skill.associations, ...additions], dialog);
+    this.saveAssociations([...skill.associations, ...additions], dialog, skill);
   }
   private cleanAssociations(rows: AssociationInput[]) {
     return rows.map(({ sourceType, sourceId, targetLevel, checkpointIdentity }) => ({
@@ -292,13 +297,12 @@ export class SkillEditors {
       ...(checkpointIdentity ? { checkpointIdentity } : {}),
     }));
   }
-  private saveAssociations(rows: AssociationInput[], dialog?: HTMLDialogElement) {
-    this.mutate(
-      'PATCH',
-      this.current()!.id,
-      { associations: this.cleanAssociations(rows) },
-      dialog,
-    );
+  private saveAssociations(
+    rows: AssociationInput[],
+    dialog?: HTMLDialogElement,
+    skill = this.current()!,
+  ) {
+    this.mutate('PATCH', skill.id, { associations: this.cleanAssociations(rows) }, dialog);
   }
   changeTarget(index: number, value: string) {
     const rows = this.current()!.associations.map((a, i) =>
@@ -307,15 +311,23 @@ export class SkillEditors {
     this.saveAssociations(rows);
   }
   unlink(index: number, dialog: HTMLDialogElement) {
+    const skill = this.current()!;
     this.ask(
       'Remove activity link?',
       'Only this association is removed. The source activity and confirmed proficiency stay intact.',
       dialog,
-      () => this.saveAssociations(this.current()!.associations.filter((_, i) => i !== index)),
+      () =>
+        this.saveAssociations(
+          skill.associations.filter((_, i) => i !== index),
+          undefined,
+          skill,
+        ),
     );
   }
   openEvidence(entry: SkillEvidence | null, dialog: HTMLDialogElement) {
-    this.draftVersion = this.current()?.editVersion;
+    if (this.conflictDraft()) return;
+    this.actionSkill = this.current();
+    this.draftVersion = this.actionSkill?.editVersion;
     this.editingEvidence = entry;
     this.evidenceForm = {
       title: entry?.title ?? '',
@@ -336,7 +348,7 @@ export class SkillEditors {
     };
     this.mutate(
       this.editingEvidence ? 'PATCH' : 'POST',
-      this.current()!.id +
+      this.actionSkill!.id +
         '/evidence' +
         (this.editingEvidence ? '/' + this.editingEvidence.id : ''),
       body,
@@ -344,11 +356,12 @@ export class SkillEditors {
     );
   }
   removeEvidence(entry: SkillEvidence, dialog: HTMLDialogElement) {
+    const skillId = this.current()!.id;
     this.ask(
       'Remove evidence?',
       'This removes the evidence entry without changing proficiency or activity progress.',
       dialog,
-      () => this.mutate('DELETE', this.current()!.id + '/evidence/' + entry.id, {}),
+      () => this.mutate('DELETE', skillId + '/evidence/' + entry.id, {}),
     );
   }
   archiveCategory(category: SkillCategory, dialog: HTMLDialogElement) {
@@ -368,6 +381,7 @@ export class SkillEditors {
     );
   }
   ask(title: string, text: string, dialog: HTMLDialogElement, work: () => void) {
+    if (this.conflictDraft()) return;
     this.confirmTitle = title;
     this.confirmText = text;
     this.confirmWork = work;
@@ -415,6 +429,9 @@ export class SkillEditors {
     if (value === SkillSourceType.RoadmapCheckpoint) this.references.roadmap.load();
   }
   private openDialog(dialog: HTMLDialogElement): void {
+    this.activeDialog = dialog;
+    this.initialDraft = JSON.stringify(this.draft(dialog));
+    this.dialogOpen.set(true);
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // Editors are opened imperatively by a sibling presentation component.
     // Mark their local form fields for the default OnPush view.
@@ -424,7 +441,54 @@ export class SkillEditors {
   private closeDialog(dialog?: HTMLDialogElement): void {
     if (!dialog) return;
     dialog.close();
+    if (this.activeDialog === dialog) this.activeDialog = null;
+    this.dialogOpen.set(!!this.element.nativeElement.querySelector('dialog[open]'));
     this.pendingFocus.set({ opener: this.opener });
+  }
+  private draft(dialog: HTMLDialogElement): unknown {
+    switch (dialog.getAttribute('aria-labelledby')) {
+      case 'category-editor-title':
+        return this.categoryForm;
+      case 'skill-editor-title':
+        return this.skillForm;
+      case 'proficiency-title':
+        return { level: this.proficiency, reason: this.justification, confirmed: this.confirmed };
+      case 'activity-title':
+        return {
+          sourceType: this.sourceType,
+          sourceId: this.sourceId,
+          target: this.targetLevel,
+          tasks: this.taskSelection(),
+        };
+      case 'evidence-title':
+        return this.evidenceForm;
+      default:
+        return null;
+    }
+  }
+  hasUnsavedChanges(): boolean {
+    return (
+      !!this.activeDialog?.open &&
+      JSON.stringify(this.draft(this.activeDialog)) !== this.initialDraft
+    );
+  }
+  canLeave(): boolean {
+    return (
+      !this.busy() &&
+      (!(this.hasUnsavedChanges() || this.conflictDraft()) ||
+        window.confirm('Discard unsaved skill changes?'))
+    );
+  }
+  requestClose(dialog: HTMLDialogElement): boolean {
+    if (!this.canLeave()) return false;
+    this.closeDialog(dialog);
+    this.pickerOpen.set(false);
+    this.feedback.reset();
+    return true;
+  }
+  cancel(event: Event, dialog: HTMLDialogElement): void {
+    event.preventDefault();
+    this.requestClose(dialog);
   }
   inspectLatest(): void {
     this.feedback.inspectLatest();
@@ -449,6 +513,7 @@ export class SkillEditors {
     body: unknown,
     dialog?: HTMLDialogElement,
   ): void {
+    if (this.conflictDraft()) return;
     const parts = path.split('/');
     const version =
       parts[0] === 'categories'

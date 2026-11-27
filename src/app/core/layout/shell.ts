@@ -19,6 +19,7 @@ import { GamificationHeader } from './gamification-header';
   styleUrl: './shell.scss',
   host: {
     '[class.collapsed]': 'collapsed() && !mobile()',
+    '[class.skills-layout]': "page() === 'Research Skill Tree'",
     '(document:keydown.escape)': 'closeDrawer()',
   },
 })

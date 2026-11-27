@@ -1,205 +1,332 @@
 <section
+  #panel
   id="skill-details"
-  class="details stack"
+  class="skill-drawer"
   tabindex="-1"
   [attr.aria-labelledby]="'skill-title-' + skill().id"
+  (keydown.escape)="escape($event)"
 >
-  <pq-card
-    ><div class="row spread wrap">
+  <header class="drawer-heading">
+    <div class="row spread wrap">
+      <span class="eyebrow">Skill details</span>
+      <div class="drawer-controls">
+        <button
+          class="button width-toggle"
+          [disabled]="busy()"
+          [attr.aria-expanded]="expanded()"
+          aria-controls="skill-details"
+          (click)="expand.emit()"
+        >
+          <pq-icon name="collapse" />{{ expanded() ? 'Collapse details' : 'Expand details' }}
+        </button>
+        <button
+          class="icon-button"
+          aria-label="Close skill details"
+          [disabled]="busy()"
+          (click)="closed.emit()"
+        >
+          <pq-icon name="close" />
+        </button>
+      </div>
+    </div>
+    <div class="skill-identity">
+      <span class="category-icon"><pq-icon [name]="categoryIcon()" /></span>
       <div>
         <p class="eyebrow">{{ categoryName() }}</p>
         <h2 [id]="'skill-title-' + skill().id">{{ skill().name }}</h2>
       </div>
+    </div>
+    <span class="sr-only" role="status" aria-atomic="true">Selected skill: {{ skill().name }}</span>
+    <div class="row spread wrap">
       <pq-badge [tone]="skill().proficiency === SkillLevel.Advanced ? 'gold' : 'primary'"
         >Confirmed Level {{ skill().proficiency }} /
         {{ proficiencyNames[skill().proficiency] }}</pq-badge
       >
+      @if (!editable()) {
+        <pq-badge tone="muted">Archived / read-only</pq-badge>
+      }
     </div>
-    <p class="description">{{ skill().description || 'No description added.' }}</p>
-    @if (editable()) {
-      <div class="actions">
-        <button class="button" [disabled]="busy()" (click)="edit.emit()">Edit skill</button
-        ><button class="button primary" [disabled]="busy()" (click)="proficiency.emit()">
-          Confirm proficiency</button
-        ><button class="button" [disabled]="busy()" (click)="archive.emit()">Archive skill</button>
-      </div>
-    } @else {
-      <p class="muted">Archived category or skill / read-only history</p>
+    <pq-progress
+      [value]="(skill().proficiency / SkillLevel.Advanced) * 100"
+      [label]="'Confirmed proficiency: Level ' + skill().proficiency + ' of ' + SkillLevel.Advanced"
+    />
+    <div class="detail-tabs" role="tablist" aria-label="Skill detail sections">
+      @for (section of tabs; track section) {
+        <button
+          role="tab"
+          [id]="'skill-tab-' + section"
+          [attr.aria-selected]="tab() === section"
+          [attr.aria-controls]="'skill-panel-' + section"
+          [attr.tabindex]="tab() === section ? 0 : -1"
+          [disabled]="busy()"
+          (click)="chooseTab(section)"
+          (keydown)="tabKey($event, section)"
+        >
+          {{ tabLabels[section] }}
+        </button>
+      }
+    </div>
+  </header>
+  <div #body class="drawer-body" (scroll)="rememberScroll()">
+    @if (conflictDraft()) {
+      <pq-stale-conflict
+        [draft]="conflictDraft()"
+        [latest]="latestRecord()"
+        [busy]="busy()"
+        (inspect)="inspect.emit()"
+        (discard)="discard.emit()"
+      />
     }
-    <p class="muted small">
-      Activity completion suggests a review. It never confirms competence, awards XP, or changes
-      roadmap chapters.
-    </p></pq-card
-  >
-  <div class="grid-two">
-    <pq-card
-      ><h2>Recommended prerequisites</h2>
-      <p class="muted small">
-        Level 2 or above indicates developed foundations. These recommendations never lock
-        proficiency.
-      </p>
-      <ul>
-        @for (p of skill().prerequisites; track p.id) {
-          <li>
-            <button class="text-link" [disabled]="p.missing" (click)="selected.emit(p.id)">
-              {{ p.name }}
-            </button>
-            / {{ p.missing ? 'unavailable' : p.developed ? 'developed' : 'not yet developed'
-            }}{{
-              p.archivedAt
-                ? '
-          / archived'
-                : ''
-            }}
-          </li>
-        } @empty {
-          <li class="muted">No prerequisites recommended</li>
-        }
-      </ul></pq-card
-    ><pq-card
-      ><h2>Proficiency history</h2>
-      <ol class="history">
-        @for (entry of skill().proficiencyHistory; track entry.id) {
-          <li>
-            <strong>{{ entry.fromLevel }} → {{ entry.toLevel }}</strong
-            ><span>{{ entry.changedAt }}</span>
-            <p>{{ entry.justification || 'No justification added.' }}</p>
-          </li>
-        } @empty {
-          <li class="muted">No confirmed changes yet</li>
-        }
-      </ol></pq-card
+    @if (feedback()) {
+      <p class="notice" role="alert">{{ feedback() }}</p>
+    }
+    @if (success()) {
+      <p class="saved" role="status">{{ success() }}</p>
+    }
+    <section
+      id="skill-panel-overview"
+      class="tab-panel stack"
+      role="tabpanel"
+      aria-labelledby="skill-tab-overview"
+      tabindex="0"
+      [hidden]="tab() !== 'overview'"
     >
-  </div>
-  <pq-card
-    ><div class="row spread wrap">
-      <div>
-        <h2>Targeted proficiency readiness</h2>
+      <pq-card>
+        <h3>About this skill</h3>
+        <p class="description">{{ skill().description || 'No description added.' }}</p>
+        <p class="muted small">{{ proficiencyMeanings[skill().proficiency] }}</p>
+        @if (editable()) {
+          <div class="actions">
+            <button class="button" [disabled]="busy()" (click)="edit.emit()">Edit skill</button
+            ><button class="button primary" [disabled]="busy()" (click)="proficiency.emit()">
+              Confirm proficiency</button
+            ><button class="button" [disabled]="busy()" (click)="archive.emit()">
+              Archive skill
+            </button>
+          </div>
+        } @else {
+          <p class="muted">Archived category or skill / read-only history</p>
+        }
+        <p class="muted small">
+          Activity completion suggests a review. It never confirms competence, awards XP, or changes
+          roadmap chapters.
+        </p>
+      </pq-card>
+      <pq-card
+        ><h3>Recommended prerequisites</h3>
+        <p class="muted small">
+          Level 2 or above indicates developed foundations. These recommendations never lock
+          proficiency.
+        </p>
+        <ul>
+          @for (p of skill().prerequisites; track p.id) {
+            <li>
+              <button
+                class="text-link"
+                [disabled]="p.missing || busy()"
+                (click)="selected.emit(p.id)"
+              >
+                {{ p.name }}
+              </button>
+              / {{ p.missing ? 'unavailable' : p.developed ? 'developed' : 'not yet developed'
+              }}{{ p.archivedAt ? ' / archived' : '' }}
+            </li>
+          } @empty {
+            <li class="muted">No prerequisites recommended</li>
+          }
+        </ul>
+      </pq-card>
+      <pq-card
+        ><h3>Targeted proficiency readiness</h3>
         <p class="muted small">
           All activities assigned to a level must be available and complete. General development
           never blocks a target.
         </p>
-      </div>
-      @if (editable()) {
-        <button class="button primary" [disabled]="busy()" (click)="link.emit()">
-          Link activity
-        </button>
-      }
-    </div>
-    <div class="progress-groups">
-      @for (group of targetedGroups(); track group.targetLevel) {
-        <pq-skill-progress
-          [group]="group"
-          [title]="'Level ' + group.targetLevel + ' / ' + proficiencyNames[group.targetLevel!]"
-          [suggestion]="suggested(group.targetLevel)"
-        />
-      } @empty {
-        <p class="muted">No activities target a proficiency level yet.</p>
-      }
-    </div>
-    <h3>General development / separate source indicators</h3>
-    <div class="progress-groups">
-      @for (group of skill().untargeted; track group.sourceType) {
-        <pq-skill-progress
-          [group]="group"
-          [title]="sourceLabels[group.sourceType!]"
-          [suggestion]="
-            group.sourceType === 'weekly_task'
-              ? 'Weekly practice completed'
-              : group.sourceType === 'research_goal'
-                ? 'Research goals completed'
-                : 'Roadmap milestones completed'
-          "
-        />
-      }
-    </div>
-    <h3>Activity associations</h3>
-    <div class="association-list">
-      @for (link of skill().associations; track link.sourceType + ':' + link.sourceId) {
-        <div class="association">
-          <div>
-            <strong>{{ link.title || link.sourceId }}</strong>
-            <p class="muted small">
-              {{ sourceLabels[link.sourceType] }} / {{ link.sourceId }} /
-              {{
-                link.resolution === 'unverified'
-                  ? 'unverified (relink to
-            confirm)'
-                  : link.missing
-                    ? 'unavailable'
-                    : link.completed
-                      ? 'completed'
-                      : 'in progress'
-              }}
-            </p>
-          </div>
-          <label
-            >Target proficiency<select
-              [value]="link.targetLevel ?? ''"
-              [disabled]="busy() || !editable()"
-              (change)="target.emit({ index: $index, value: $any($event.target).value })"
-            >
-              <option
-                value=""
-                [selected]="link.targetLevel === null || link.targetLevel === undefined"
-              >
-                General development — no target
-              </option>
-              @for (level of targetLevels; track level) {
-                <option [value]="level" [selected]="link.targetLevel === level">
-                  Level {{ level }} / {{ proficiencyNames[level] }}
-                </option>
-              }
-            </select></label
-          >
-          @if (editable()) {
-            <button class="button" [disabled]="busy()" (click)="unlink.emit($index)">
-              Unlink activity
-            </button>
+        <div class="progress-groups">
+          @for (group of targetedGroups(); track group.targetLevel) {
+            <pq-skill-progress
+              [group]="group"
+              [title]="'Level ' + group.targetLevel + ' / ' + proficiencyNames[group.targetLevel!]"
+              [suggestion]="suggested(group.targetLevel)"
+            />
+          } @empty {
+            <p class="muted">No activities target a proficiency level yet.</p>
           }
         </div>
-      } @empty {
-        <p class="muted">No linked activities. Skills and manual proficiency work independently.</p>
-      }
-    </div></pq-card
-  >
-  <pq-card
-    ><div class="row spread wrap">
-      <h2>Evidence</h2>
-      @if (editable()) {
-        <button class="button" [disabled]="busy()" (click)="evidence.emit(null)">
-          Add evidence
-        </button>
-      }
-    </div>
-    <div class="evidence-list">
-      @for (entry of skill().evidence; track entry.id) {
-        <article class="evidence">
-          <div class="row spread wrap">
-            <h3>{{ entry.title }}</h3>
-            <pq-badge tone="muted">{{ entry.type === 'note' ? 'Note' : 'External link' }}</pq-badge>
-          </div>
-          <p class="description">{{ entry.description }}</p>
-          @if (entry.type === 'external_link' && entry.url) {
-            <a class="text-link" [href]="entry.url" target="_blank" rel="noopener noreferrer"
-              >Open evidence link</a
-            >
+        <h3>General development / separate source indicators</h3>
+        <div class="progress-groups">
+          @for (group of skill().untargeted; track group.sourceType) {
+            <pq-skill-progress
+              [group]="group"
+              [title]="sourceLabels[group.sourceType!]"
+              [suggestion]="
+                group.sourceType === 'weekly_task'
+                  ? 'Weekly practice completed'
+                  : group.sourceType === 'research_goal'
+                    ? 'Research goals completed'
+                    : 'Roadmap milestones completed'
+              "
+            />
           }
-          <p class="muted small">Created {{ entry.createdAt }} / Updated {{ entry.updatedAt }}</p>
-          @if (editable()) {
-            <div class="actions">
-              <button class="button" [disabled]="busy()" (click)="evidence.emit(entry)">
-                Edit evidence</button
-              ><button class="button" [disabled]="busy()" (click)="removeEvidence.emit(entry)">
-                Remove evidence
-              </button>
+        </div>
+      </pq-card>
+    </section>
+    <section
+      id="skill-panel-activities"
+      class="tab-panel stack"
+      role="tabpanel"
+      aria-labelledby="skill-tab-activities"
+      tabindex="0"
+      [hidden]="tab() !== 'activities'"
+    >
+      <div class="tab-actions">
+        <div>
+          <h3>Activity associations</h3>
+          <p class="muted small">{{ skill().associations.length }} linked activities</p>
+        </div>
+        @if (editable()) {
+          <button class="button primary" [disabled]="busy()" (click)="link.emit()">
+            Link activity
+          </button>
+        }
+      </div>
+      <div class="association-list">
+        @for (link of skill().associations; track link.sourceType + ':' + link.sourceId) {
+          <article class="association">
+            <div>
+              <strong>{{ link.title || link.sourceId }}</strong>
+              <p class="muted small">
+                {{ sourceLabels[link.sourceType] }} / {{ link.sourceId }} /
+                {{
+                  link.resolution === 'unverified'
+                    ? 'unverified (relink to confirm)'
+                    : link.missing
+                      ? 'unavailable'
+                      : link.completed
+                        ? 'completed'
+                        : 'in progress'
+                }}
+              </p>
+              <p class="muted small">
+                {{
+                  link.targetLevel
+                    ? 'Contributes to Level ' + link.targetLevel + ' readiness'
+                    : 'General development / no target level'
+                }}
+              </p>
             </div>
+            <label
+              >Target proficiency<select
+                [value]="link.targetLevel ?? ''"
+                [disabled]="busy() || !editable()"
+                (change)="changeTarget($event, $index)"
+              >
+                <option
+                  value=""
+                  [selected]="link.targetLevel === null || link.targetLevel === undefined"
+                >
+                  General development — no target
+                </option>
+                @for (level of targetLevels; track level) {
+                  <option [value]="level" [selected]="link.targetLevel === level">
+                    Level {{ level }} / {{ proficiencyNames[level] }}
+                  </option>
+                }
+              </select></label
+            >
+            @if (editable()) {
+              <button class="button" [disabled]="busy()" (click)="unlink.emit($index)">
+                Unlink activity
+              </button>
+            }
+          </article>
+        } @empty {
+          <pq-card
+            ><p class="muted">
+              No linked activities. Skills and manual proficiency work independently.
+            </p></pq-card
+          >
+        }
+      </div>
+    </section>
+    <section
+      id="skill-panel-evidence"
+      class="tab-panel stack"
+      role="tabpanel"
+      aria-labelledby="skill-tab-evidence"
+      tabindex="0"
+      [hidden]="tab() !== 'evidence'"
+    >
+      <div class="tab-actions">
+        <h3>Evidence</h3>
+        @if (editable()) {
+          <button class="button" [disabled]="busy()" (click)="evidence.emit(null)">
+            Add evidence
+          </button>
+        }
+      </div>
+      <div class="evidence-list">
+        @for (entry of skill().evidence; track entry.id) {
+          <article class="evidence">
+            <div class="row spread wrap">
+              <h3>{{ entry.title }}</h3>
+              <pq-badge tone="muted">{{
+                entry.type === 'note' ? 'Note' : 'External link'
+              }}</pq-badge>
+            </div>
+            <p class="description">{{ entry.description }}</p>
+            @if (entry.type === 'external_link' && entry.url) {
+              <a class="text-link" [href]="entry.url" target="_blank" rel="noopener noreferrer"
+                >Open evidence link</a
+              >
+            }
+            <p class="muted small">Created {{ entry.createdAt }} / Updated {{ entry.updatedAt }}</p>
+            @if (editable()) {
+              <div class="actions">
+                <button class="button" [disabled]="busy()" (click)="evidence.emit(entry)">
+                  Edit evidence</button
+                ><button class="button" [disabled]="busy()" (click)="removeEvidence.emit(entry)">
+                  Remove evidence
+                </button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <pq-card
+            ><p class="muted">
+              Evidence is optional. Add a note or supporting link when useful.
+            </p></pq-card
+          >
+        }
+      </div>
+    </section>
+    <section
+      id="skill-panel-history"
+      class="tab-panel stack"
+      role="tabpanel"
+      aria-labelledby="skill-tab-history"
+      tabindex="0"
+      [hidden]="tab() !== 'history'"
+    >
+      <pq-card
+        ><h3>Proficiency history</h3>
+        <ol class="history">
+          @for (entry of skill().proficiencyHistory; track entry.id) {
+            <li>
+              <strong>{{ entry.fromLevel }} → {{ entry.toLevel }}</strong
+              ><span>{{ entry.changedAt }}</span>
+              <p>{{ entry.justification || 'No justification added.' }}</p>
+            </li>
+          } @empty {
+            <li class="muted">No confirmed changes yet</li>
           }
-        </article>
-      } @empty {
-        <p class="muted">Evidence is optional. Add a note or supporting link when useful.</p>
-      }
-    </div></pq-card
-  >
-  <button type="button" class="button" (click)="returnToList.emit()">Back to selected skill</button>
+        </ol></pq-card
+      >
+    </section>
+  </div>
+  <footer class="drawer-footer">
+    <button type="button" class="text-link" [disabled]="busy()" (click)="returnToList.emit()">
+      Back to selected skill
+    </button>
+  </footer>
 </section>

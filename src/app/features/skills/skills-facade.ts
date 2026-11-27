@@ -17,6 +17,9 @@ export class SkillsFacade {
   readonly current = computed(
     () => this.tree().skills.find((s) => s.id === this.selectedId()) ?? null,
   );
+  categoryIcon(id: string) {
+    return this.tree().categories.find((category) => category.id === id)?.icon ?? 'skills';
+  }
   load(): void {
     this.request?.unsubscribe();
     this.loading.set(true);

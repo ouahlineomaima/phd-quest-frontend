@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import type { Skills } from './features/skills/skills';
 
 export const routes: Routes = [
   {
@@ -36,6 +37,7 @@ export const routes: Routes = [
       { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
       {
         path: 'skills',
+        canDeactivate: [(component: Skills) => component.canLeave()],
         loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
       },
       {

@@ -1,4 +1,5 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import type { ElementRef } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Card, EmptyState, Loading, PageHeader, Badge } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
 import { StaleConflict } from '../../shared/components/stale-conflict';
@@ -10,6 +11,7 @@ import { SkillDetail } from './skill-detail';
 import { PROFICIENCIES } from './skill.models';
 import type { ResearchSkill } from './skill.models';
 import { SKILL_LEVEL_VALUES } from '../../shared/models/domain.enums';
+import type { SkillDetailTab } from './skill-detail-tabs';
 @Component({
   selector: 'pq-skills',
   standalone: true,
@@ -27,12 +29,25 @@ import { SKILL_LEVEL_VALUES } from '../../shared/models/domain.enums';
   ],
   templateUrl: './skills.html',
   styleUrl: './skills.scss',
+  host: {
+    '[class.drawer-open]': '!!current()',
+    '[class.drawer-expanded]': 'expanded()',
+    '(window:beforeunload)': 'beforeUnload($event)',
+  },
 })
 export class Skills {
   readonly state = inject(SkillsFacade);
   readonly feedback = inject(EditorFeedback);
   private readonly destroy = inject(DestroyRef);
   private focusFrame = 0;
+  private readonly viewPositions = new Map<string, ReturnType<Skills['capturePosition']>>();
+  private readonly workspace = viewChild<ElementRef<HTMLElement>>('workspace');
+  private readonly detail = viewChild(SkillDetail);
+  private readonly editors = viewChild(SkillEditors);
+  readonly activeTab = signal<SkillDetailTab>('overview');
+  readonly expanded = signal(false);
+  readonly collapsedCategories = signal<ReadonlySet<string>>(new Set());
+  readonly unavailable = signal('');
   readonly tree = this.state.tree;
   readonly current = this.state.current;
   readonly selectedId = this.state.selectedId;
@@ -108,32 +123,133 @@ export class Skills {
   constructor() {
     this.state.load();
     this.destroy.onDestroy(() => cancelAnimationFrame(this.focusFrame));
+    effect(() => {
+      if (
+        this.state.loaded() &&
+        !this.loading() &&
+        this.selectedId() &&
+        !this.current() &&
+        !this.editors()?.dialogOpen()
+      ) {
+        this.selectedId.set('');
+        this.unavailable.set('The selected skill is no longer available. Choose another skill.');
+        this.queueFocus(() =>
+          document.getElementById('skill-search')?.focus({ preventScroll: true }),
+        );
+      }
+    });
   }
   load(): void {
     this.state.load();
   }
   select(id: string): void {
+    if (this.busy() || this.editors()?.dialogOpen() || !this.tree().skills.some((s) => s.id === id))
+      return;
+    if (id !== this.selectedId() && !this.discardRetainedDraft()) return;
+    const position = this.capturePosition();
+    const opening = !this.current();
+    this.detail()?.rememberScroll();
+    this.unavailable.set('');
     this.selectedId.set(id);
+    this.queueFocus(() => {
+      if (opening) this.restorePosition(position);
+      document.getElementById('skill-details')?.focus({ preventScroll: true });
+    });
+  }
+  closeDetails(): void {
+    if (this.busy() || this.editors()?.dialogOpen()) return;
+    if (!this.discardRetainedDraft()) return;
+    const id = this.selectedId(),
+      position = this.capturePosition();
+    this.selectedId.set('');
+    this.queueFocus(() => {
+      this.restorePosition(position);
+      this.focusSkill(id);
+    });
+  }
+  toggleExpanded(): void {
+    if (this.busy() || this.editors()?.dialogOpen()) return;
+    this.detail()?.prepareResize();
+    this.expanded.update((value) => !value);
+    this.queueFocus(() => this.detail()?.restoreScroll());
+  }
+  toggleCategory(id: string): void {
+    const categories = new Set(this.collapsedCategories());
+    if (!categories.delete(id)) categories.add(id);
+    this.collapsedCategories.set(categories);
+  }
+  changeView(view: 'tree' | 'list'): void {
+    if (this.busy() || this.editors()?.dialogOpen() || this.view() === view) return;
+    this.viewPositions.set(this.view(), this.capturePosition());
+    this.view.set(view);
+    this.queueFocus(() =>
+      this.restorePosition(this.viewPositions.get(view) ?? { top: 0, id: undefined, offset: 0 }),
+    );
+  }
+  canLeave(): boolean {
+    return this.editors()?.canLeave() ?? true;
+  }
+  beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.feedback.busy() || this.conflictDraft() || this.editors()?.hasUnsavedChanges()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+  private queueFocus(work: () => void): void {
     cancelAnimationFrame(this.focusFrame);
-    this.focusFrame = requestAnimationFrame(() => {
-      const panel = document.getElementById('skill-details');
-      panel?.focus({ preventScroll: true });
-      panel?.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        block: 'start',
-      });
+    this.focusFrame = requestAnimationFrame(work);
+  }
+  private capturePosition() {
+    const workspace = this.workspace()?.nativeElement;
+    const top = workspace?.getBoundingClientRect().top ?? 0;
+    const anchor = [
+      ...(workspace?.querySelectorAll<HTMLElement>('.node-select, .list-row') ?? []),
+    ].find(
+      (node) =>
+        node.getClientRects().length &&
+        node.getBoundingClientRect().top >= top &&
+        node.getBoundingClientRect().top < top + (workspace?.clientHeight ?? 0),
+    );
+    return {
+      top: workspace?.scrollTop ?? 0,
+      id: anchor?.id,
+      offset: (anchor?.getBoundingClientRect().top ?? top) - top,
+    };
+  }
+  private restorePosition(position: ReturnType<Skills['capturePosition']>): void {
+    const workspace = this.workspace()?.nativeElement;
+    if (!workspace) return;
+    const anchor = position.id ? document.getElementById(position.id) : null;
+    workspace.scrollTop = anchor?.getClientRects().length
+      ? workspace.scrollTop +
+        anchor.getBoundingClientRect().top -
+        workspace.getBoundingClientRect().top -
+        position.offset
+      : position.top;
+  }
+  private focusSkill(id: string): void {
+    const node = document.getElementById('skill-node-' + id);
+    (node?.getClientRects().length && !node.matches(':disabled')
+      ? node
+      : document.getElementById('skill-search')
+    )?.focus({
+      preventScroll: true,
     });
   }
   returnToList(): void {
-    (
-      document.getElementById('skill-node-' + this.selectedId()) ??
-      document.getElementById('skill-search')
-    )?.focus();
+    if (this.expanded() || window.matchMedia('(max-width: 760px)').matches) this.closeDetails();
+    else this.focusSkill(this.selectedId());
   }
   inspectLatest(): void {
     this.feedback.inspectLatest();
   }
   discardDraft(): void {
     this.feedback.discardDraft();
+  }
+  private discardRetainedDraft(): boolean {
+    if (!this.conflictDraft()) return true;
+    if (!window.confirm('Discard retained skill changes?')) return false;
+    this.feedback.discardDraft();
+    return true;
   }
 }

@@ -6,6 +6,13 @@ import {
   SKILL_LEVEL_LABELS,
 } from '../../shared/models/domain.enums';
 export const PROFICIENCIES = SKILL_LEVEL_LABELS;
+export const PROFICIENCY_MEANINGS = [
+  'No demonstrated experience yet',
+  'Understands foundational concepts',
+  'Can apply concepts with some guidance',
+  'Can work independently',
+  'Can critically evaluate, adapt and explain approaches',
+] as const;
 export const SOURCE_LABELS: Record<SkillSourceType, string> = {
   [SkillSourceType.WeeklyTask]: 'Weekly tasks',
   [SkillSourceType.ResearchGoal]: 'Research goals',

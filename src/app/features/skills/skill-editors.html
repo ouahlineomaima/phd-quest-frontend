@@ -1,13 +1,17 @@
-<dialog #categoriesDialog aria-labelledby="categories-title">
+<dialog
+  #categoriesDialog
+  aria-labelledby="categories-title"
+  (cancel)="cancel($event, categoriesDialog)"
+>
   <div class="stack">
     <div class="row spread wrap">
       <h2 id="categories-title">Skill categories</h2>
-      <button class="button" (click)="categoriesDialog.close()">Close</button>
+      <button class="button" (click)="requestClose(categoriesDialog)">Close</button>
     </div>
     <button
       class="button primary"
       [disabled]="busy()"
-      (click)="categoriesDialog.close(); openCategory(null, categoryEditor)"
+      (click)="requestClose(categoriesDialog) && openCategory(null, categoryEditor)"
     >
       Add category
     </button>
@@ -23,13 +27,13 @@
           <button
             class="button"
             [disabled]="busy()"
-            (click)="categoriesDialog.close(); openCategory(category, categoryEditor)"
+            (click)="requestClose(categoriesDialog) && openCategory(category, categoryEditor)"
           >
             Edit category</button
           ><button
             class="button"
             [disabled]="busy()"
-            (click)="categoriesDialog.close(); archiveCategory(category, confirmDialog)"
+            (click)="requestClose(categoriesDialog) && archiveCategory(category, confirmDialog)"
           >
             Archive category
           </button>
@@ -43,7 +47,7 @@
 <dialog
   #categoryEditor
   aria-labelledby="category-editor-title"
-  (cancel)="busy() && $event.preventDefault()"
+  (cancel)="cancel($event, categoryEditor)"
 >
   <form class="stack" (submit)="saveCategory($event, categoryEditor)">
     <h2 id="category-editor-title">{{ editingCategory ? 'Edit category' : 'Add category' }}</h2>
@@ -106,7 +110,12 @@
       <p class="muted small">Lower numbers appear first. Edit this order to rearrange branches.</p>
     </fieldset>
     <div class="actions">
-      <button type="button" class="button" [disabled]="busy()" (click)="categoryEditor.close()">
+      <button
+        type="button"
+        class="button"
+        [disabled]="busy()"
+        (click)="requestClose(categoryEditor)"
+      >
         Cancel</button
       ><button class="button primary" [disabled]="busy() || !categoryForm.name.trim()">
         Save category
@@ -118,7 +127,7 @@
   #skillEditor
   class="wide"
   aria-labelledby="skill-editor-title"
-  (cancel)="busy() && $event.preventDefault()"
+  (cancel)="cancel($event, skillEditor)"
 >
   <form class="stack" (submit)="saveSkill($event, skillEditor)">
     <h2 id="skill-editor-title">{{ editingSkill ? 'Edit skill' : 'Add skill' }}</h2>
@@ -202,7 +211,7 @@
       </fieldset>
     </fieldset>
     <div class="actions">
-      <button type="button" class="button" [disabled]="busy()" (click)="skillEditor.close()">
+      <button type="button" class="button" [disabled]="busy()" (click)="requestClose(skillEditor)">
         Cancel</button
       ><button
         class="button primary"
@@ -216,12 +225,12 @@
 <dialog
   #proficiencyDialog
   aria-labelledby="proficiency-title"
-  (cancel)="busy() && $event.preventDefault()"
+  (cancel)="cancel($event, proficiencyDialog)"
 >
   <form class="stack" (submit)="saveProficiency($event, proficiencyDialog)">
     <h2 id="proficiency-title">Confirm proficiency</h2>
     <p>
-      Self-assess {{ current()?.name }}. Activities and prerequisites provide context; evidence is
+      Self-assess {{ actionSkill?.name }}. Activities and prerequisites provide context; evidence is
       optional.
     </p>
     @if (error()) {
@@ -263,7 +272,12 @@
       >
     </fieldset>
     <div class="actions">
-      <button type="button" class="button" [disabled]="busy()" (click)="proficiencyDialog.close()">
+      <button
+        type="button"
+        class="button"
+        [disabled]="busy()"
+        (click)="requestClose(proficiencyDialog)"
+      >
         Cancel</button
       ><button class="button primary" [disabled]="busy() || !confirmed">Save proficiency</button>
     </div>
@@ -273,7 +287,7 @@
   #linkDialog
   class="wide"
   aria-labelledby="activity-title"
-  (cancel)="busy() ? $event.preventDefault() : pickerOpen.set(false)"
+  (cancel)="cancel($event, linkDialog)"
 >
   <form class="stack" (submit)="saveLinks($event, linkDialog)">
     <h2 id="activity-title">Link activity</h2>
@@ -378,22 +392,13 @@
       </p>
     </fieldset>
     <div class="actions">
-      <button
-        type="button"
-        class="button"
-        [disabled]="busy()"
-        (click)="pickerOpen.set(false); linkDialog.close()"
-      >
+      <button type="button" class="button" [disabled]="busy()" (click)="requestClose(linkDialog)">
         Cancel</button
       ><button class="button primary" [disabled]="busy()">Save activity links</button>
     </div>
   </form>
 </dialog>
-<dialog
-  #evidenceDialog
-  aria-labelledby="evidence-title"
-  (cancel)="busy() && $event.preventDefault()"
->
+<dialog #evidenceDialog aria-labelledby="evidence-title" (cancel)="cancel($event, evidenceDialog)">
   <form class="stack" (submit)="saveEvidence($event, evidenceDialog)">
     <h2 id="evidence-title">{{ editingEvidence ? 'Edit evidence' : 'Add evidence' }}</h2>
     @if (error()) {
@@ -444,7 +449,12 @@
       }
     </fieldset>
     <div class="actions">
-      <button type="button" class="button" [disabled]="busy()" (click)="evidenceDialog.close()">
+      <button
+        type="button"
+        class="button"
+        [disabled]="busy()"
+        (click)="requestClose(evidenceDialog)"
+      >
         Cancel</button
       ><button class="button primary" [disabled]="busy() || !evidenceForm.title.trim()">
         Save evidence
@@ -452,12 +462,16 @@
     </div>
   </form>
 </dialog>
-<dialog #confirmDialog aria-labelledby="skill-confirm-title">
+<dialog
+  #confirmDialog
+  aria-labelledby="skill-confirm-title"
+  (cancel)="cancel($event, confirmDialog)"
+>
   <div class="stack">
     <h2 id="skill-confirm-title">{{ confirmTitle }}</h2>
     <p>{{ confirmText }}</p>
     <div class="actions">
-      <button class="button" (click)="confirmDialog.close()">Cancel</button
+      <button class="button" (click)="requestClose(confirmDialog)">Cancel</button
       ><button class="button primary" (click)="confirm(confirmDialog)">Confirm</button>
     </div>
   </div>

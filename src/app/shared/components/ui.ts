@@ -23,6 +23,17 @@ export class Card {}
   </div>`,
   styles: [
     '.page-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:30px}.eyebrow{margin-bottom:9px}.description{font-size:12px;color:var(--muted);margin-top:10px;max-width:560px}.page-actions{display:flex;gap:10px;flex-wrap:wrap}@media(max-width:700px){.page-heading{align-items:flex-start;flex-direction:column;margin-bottom:24px}.page-actions:empty{display:none}}',
+    `
+      @container skills-workspace (max-width: 850px) {
+        .page-heading {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .page-actions {
+          max-width: 100%;
+        }
+      }
+    `,
   ],
 })
 export class PageHeader {

@@ -5,7 +5,7 @@
     "src/app/core/services/focus-{api,timer.service,timer-state}.ts",
     "src/app/features/focus/focus.ts",
     "src/app/features/weekly-plan/components/plan-task.ts",
-    "src/app/features/skills/{skills,skill-detail,skill-editors,skills-facade}.ts",
+    "src/app/features/skills/{skills,skill-detail,skill-detail-tabs,skill-editors,skills-facade}.ts",
     "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors,meetings-facade,meeting-clock,meeting-time-state,meeting.models}.ts",
     "src/app/shared/state/{editor-feedback,reference-options,research-references}.ts",
     "src/app/shared/components/reference-status.ts",

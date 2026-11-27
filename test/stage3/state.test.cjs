@@ -37,6 +37,79 @@ const { MeetingsFacade } = load('app/features/supervisor-meetings/meetings-facad
 const { calendarDate, nextDateBoundary } = load('app/core/services/gamification-calendar.ts');
 const { GamificationState, streakStatus } = load('app/core/services/gamification.service.ts');
 const { signal } = require('@angular/core');
+const { skillTabForKey } = load('app/features/skills/skill-detail-tabs.ts');
+const { SkillEditors } = load('app/features/skills/skill-editors.ts');
+
+test('skill detail tabs wrap with arrow keys and expose Home/End without claiming other shortcuts', () => {
+  assert.equal(skillTabForKey('overview', 'ArrowLeft'), 'history');
+  assert.equal(skillTabForKey('history', 'ArrowRight'), 'overview');
+  assert.equal(skillTabForKey('evidence', 'Home'), 'overview');
+  assert.equal(skillTabForKey('activities', 'End'), 'history');
+  assert.equal(skillTabForKey('activities', 'Escape'), null);
+});
+
+test('skill editor cancellation preserves a changed draft until explicit discard and blocks leaving during save', () => {
+  const editor = Object.create(SkillEditors.prototype);
+  const dialog = { open: true, getAttribute: () => 'skill-editor-title' };
+  editor.activeDialog = dialog;
+  editor.skillForm = { name: 'Original', description: '' };
+  editor.initialDraft = JSON.stringify(editor.skillForm);
+  editor.busy = signal(false);
+  editor.conflictDraft = signal('');
+  editor.pickerOpen = signal(true);
+  let closed = 0;
+  editor.closeDialog = () => closed++;
+  editor.feedback = { reset: () => {} };
+  const originalWindow = globalThis.window;
+  try {
+    globalThis.window = { confirm: () => false };
+    assert.equal(editor.hasUnsavedChanges(), false);
+    editor.skillForm.description = 'My unsaved research note';
+    assert.equal(editor.requestClose(dialog), false);
+    assert.equal(editor.skillForm.description, 'My unsaved research note');
+    assert.equal(closed, 0);
+    editor.skillForm.description = '';
+    editor.conflictDraft.set('{"associations":[]}');
+    assert.equal(editor.canLeave(), false);
+    editor.conflictDraft.set('');
+    globalThis.window.confirm = () => true;
+    editor.busy.set(true);
+    assert.equal(editor.canLeave(), false);
+    editor.busy.set(false);
+    assert.equal(editor.requestClose(dialog), true);
+    assert.equal(closed, 1);
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});
+
+test('proficiency and association saves keep the captured skill identity after current selection changes', () => {
+  const editor = Object.create(SkillEditors.prototype),
+    calls = [];
+  editor.actionSkill = { id: 'opened-skill', editVersion: 'captured-version' };
+  editor.current = () => ({ id: 'later-selection' });
+  editor.confirmed = true;
+  editor.proficiency = 2;
+  editor.justification = 'Reviewed';
+  editor.mutate = (...args) => calls.push(args);
+  editor.saveProficiency({ preventDefault() {} }, {});
+  assert.equal(calls[0][1], 'opened-skill/proficiency');
+  editor.saveAssociations(
+    [
+      {
+        sourceType: 'roadmap_checkpoint',
+        sourceId: '1:same-id',
+        targetLevel: null,
+        checkpointIdentity: 'immutable-uuid',
+      },
+    ],
+    {},
+    editor.actionSkill,
+  );
+  assert.equal(calls[1][1], 'opened-skill');
+  assert.equal(calls[1][2].associations[0].checkpointIdentity, 'immutable-uuid');
+});
 
 test('gamification refresh boundary follows local midnight through short and long DST dates', () => {
   for (const [at, zone, expected] of [
