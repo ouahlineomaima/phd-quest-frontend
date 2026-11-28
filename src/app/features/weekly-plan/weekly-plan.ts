@@ -1,9 +1,10 @@
+import { TaskStatus } from '../../shared/models/domain.enums';
 import { Notification } from '../../shared/components/notification';
 import { FocusApi } from '../../core/services/focus-api';
 import { ToastService } from '../../core/services/toast.service';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import type { Subscription } from 'rxjs';
 import {
   Badge,
   Card,
@@ -16,17 +17,23 @@ import {
 import { Icon } from '../../shared/components/icon/icon';
 import { PlanTask } from './components/plan-task';
 import { planError, WeeklyPlansApi } from './services/weekly-plans.service';
-import {
+import { weekDates } from './models/weekly-plan.models';
+import { GamificationState } from '../../core/services/gamification.service';
+import { ImportDialog } from './components/import-dialog';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { distinctUntilChanged, map } from 'rxjs';
+import { PlanningApi, watchPlanningChanges } from './services/planning-api';
+import { durationText } from './models/planning.models';
+import type { PlanningContext, PlanningKind } from './models/planning.models';
+import type {
+  SavedTask,
   PlanError,
   ProgressSnapshot,
   SavedWeeklyPlan,
   TaskAction,
   WeekSummary,
   WeeklyProgress,
-  weekDates,
 } from './models/weekly-plan.models';
-import { GamificationState } from '../../core/services/gamification.service';
-import { ImportDialog } from './components/import-dialog';
 @Component({
   selector: 'pq-weekly-plan',
   standalone: true,
@@ -42,11 +49,19 @@ import { ImportDialog } from './components/import-dialog';
     Icon,
     PlanTask,
     ImportDialog,
+    RouterLink,
   ],
   templateUrl: './weekly-plan.html',
   styleUrl: './weekly-plan.scss',
 })
 export class WeeklyPlan {
+  readonly planning = inject(PlanningApi);
+  private readonly route = inject(ActivatedRoute);
+  readonly browsing = signal<PlanningContext | null>(null);
+  readonly browseDate = signal('');
+  readonly durationText = durationText;
+  private browseRequest?: Subscription;
+  private skipPlanningEvent = false;
   private readonly toasts = inject(ToastService);
   private readonly api = inject(WeeklyPlansApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -94,7 +109,7 @@ export class WeeklyPlan {
       : (this.plan()?.tasks.filter((task) => task.date === this.today()) ?? []),
   );
   readonly todayCompleted = computed(
-    () => this.todayTasks().filter((task) => task.status === 'completed').length,
+    () => this.todayTasks().filter((task) => task.status === TaskStatus.Completed).length,
   );
   readonly tasks = computed(
     () => this.plan()?.tasks.filter((task) => task.date === this.dates()[this.selected()]) ?? [],
@@ -103,7 +118,7 @@ export class WeeklyPlan {
     this.tasks().reduce((sum, task) => sum + task.estimatedMinutes, 0),
   );
   readonly dayCompleted = computed(
-    () => this.tasks().filter((task) => task.status === 'completed').length,
+    () => this.tasks().filter((task) => task.status === TaskStatus.Completed).length,
   );
   readonly totalMinutes = computed(
     () => this.plan()?.tasks.reduce((sum, task) => sum + task.estimatedMinutes, 0) ?? 0,
@@ -112,7 +127,22 @@ export class WeeklyPlan {
     () => this.plan()?.tasks.reduce((sum, task) => sum + task.xpReward, 0) ?? 0,
   );
   constructor() {
-    this.loadWeeks();
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('week')),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((id) => this.loadWeeks(id ?? undefined));
+    watchPlanningChanges(() => {
+      if (this.skipPlanningEvent) {
+        this.skipPlanningEvent = false;
+        return;
+      }
+      const saved = this.planning.lastSaved();
+      this.loadWeeks(this.browsing()?.weekId === saved?.weekId ? saved?.id : this.selectedId());
+    });
+    this.destroyRef.onDestroy(() => this.browseRequest?.unsubscribe());
   }
   loadWeeks(preferredId?: string) {
     if (this.busyTask()) return;
@@ -145,8 +175,9 @@ export class WeeklyPlan {
         },
       });
   }
-  selectWeek(id: string, preserve = false) {
+  selectWeek(id: string, preserve = false, requestedDate?: string) {
     if (this.busyTask()) return;
+    this.browsing.set(null);
     this.message.set('');
     this.xpAwarded.set(0);
     this.detailRequest?.unsubscribe();
@@ -164,7 +195,11 @@ export class WeeklyPlan {
       .subscribe({
         next: (snapshot) => {
           this.accept(snapshot);
-          if (!preserve) this.selected.set(Math.max(0, this.todayIndex()));
+          if (requestedDate)
+            this.selected.set(
+              Math.max(0, weekDates(snapshot.plan.startDate).indexOf(requestedDate)),
+            );
+          else if (!preserve) this.selected.set(Math.max(0, this.todayIndex()));
           this.detailLoading.set(false);
         },
         error: (error) => {
@@ -190,6 +225,7 @@ export class WeeklyPlan {
     this.selectWeek((event.target as HTMLSelectElement).value);
   }
   onImported(plan: SavedWeeklyPlan) {
+    this.skipPlanningEvent = true;
     this.detailRequest?.unsubscribe();
     this.detailLoading.set(false);
     this.plan.set(plan);
@@ -261,5 +297,50 @@ export class WeeklyPlan {
     this.xpAwarded.set(0);
     this.message.set('');
     this.toasts.show('Task description saved.', 'success');
+  }
+  planningDate() {
+    return this.plan() ? this.dates()[this.selected()] : this.browseDate() || this.today() || '';
+  }
+  newTask() {
+    this.planning.open('create-task', { date: this.planningDate() });
+  }
+  newPlan() {
+    this.planning.open('create-plan', { date: this.planningDate() });
+  }
+  manageTask(kind: 'edit-task' | 'duplicate-task' | 'move-task' | 'delete-task', task: SavedTask) {
+    const plan = this.plan();
+    if (plan) this.planning.open(kind, { plan, task, date: task.date });
+  }
+  managePlan(kind: 'edit-plan' | 'workload' | 'delete-plan') {
+    const plan = this.plan();
+    if (plan) this.planning.open(kind, { plan });
+  }
+  manageObjective(kind: Exclude<PlanningKind, 'import'>, objectiveId?: string) {
+    const plan = this.plan();
+    if (plan) this.planning.open(kind, { plan, objectiveId });
+  }
+  browseWeek(event: Event) {
+    const date = (event.target as HTMLInputElement).value;
+    this.browseDate.set(date);
+    this.browseRequest?.unsubscribe();
+    if (!date || this.busyTask()) return;
+    this.browseRequest = this.planning
+      .context(date)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (context) => {
+          if (context.plan) {
+            this.selectWeek(context.plan.id, false, date);
+          } else {
+            this.detailRequest?.unsubscribe();
+            this.browsing.set(context);
+            this.plan.set(null);
+            this.progress.set(null);
+            this.selectedId.set('');
+            this.detailLoading.set(false);
+          }
+        },
+        error: (error) => this.error.set(planError(error)),
+      });
   }
 }

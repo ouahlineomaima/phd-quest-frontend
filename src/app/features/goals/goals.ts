@@ -1,3 +1,4 @@
+import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import { TaskLinksPicker } from './task-links-picker';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -31,6 +32,7 @@ export class Goals {
   readonly linkedTaskIds = signal<string[]>([]);
   readonly archiving = signal<Goal | null>(null);
   constructor() {
+    watchPlanningChanges(() => this.load());
     this.load();
   }
   load() {

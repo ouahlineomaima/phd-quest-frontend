@@ -1,3 +1,4 @@
+import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import { RouterLink } from '@angular/router';
 import { ImportedRoadmap, RoadmapImportDialog } from './roadmap-import-dialog';
@@ -72,6 +73,7 @@ export class Roadmap {
   evidence: Record<string, string> = {};
   confirm = false;
   constructor() {
+    watchPlanningChanges(() => this.load());
     this.load();
   }
   load() {

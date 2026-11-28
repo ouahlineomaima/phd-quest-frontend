@@ -1,3 +1,4 @@
+import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
@@ -123,6 +124,7 @@ export class Skills {
     return skill.targeted?.some((g) => g.ready && g.targetLevel > skill.proficiency);
   }
   constructor() {
+    watchPlanningChanges(() => this.state.load());
     this.state.load();
     this.destroy.onDestroy(() => cancelAnimationFrame(this.focusFrame));
     effect(() => {

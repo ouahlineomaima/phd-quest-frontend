@@ -1,4 +1,4 @@
-import { TaskStatus } from '../../../shared/models/domain.enums';
+import type { TaskStatus } from '../../../shared/models/domain.enums';
 // Wire format: backend docs/contracts/weekly-plan.v1.schema.json. No progress fields in imports.
 import type { GamificationSummary } from '../../../core/services/gamification.service';
 export interface PlanTaskInput {
@@ -23,6 +23,7 @@ export interface WeeklyPlanInput {
   notes?: string;
 }
 export interface SavedTask extends PlanTaskInput {
+  objectiveId?: string | null;
   status: TaskStatus;
   actualMinutes: number;
   completedAt: string | null;
@@ -52,10 +53,34 @@ export interface TaskAction {
   actualMinutes?: number;
 }
 export interface SavedWeeklyPlan extends Omit<WeeklyPlanInput, 'tasks'> {
+  editVersion: string;
+  capacityMinutes: number;
+  phase: string;
+  theme: string;
+  objectiveDetails: WeeklyObjective[];
+  workload: WorkloadMetrics;
   id: string;
   tasks: SavedTask[];
   createdAt: string;
   updatedAt: string;
+}
+export interface WeeklyObjective {
+  id: string;
+  title: string;
+  description: string;
+  deliverable: string;
+  goalId: string | null;
+  validatedAt: string | null;
+  firstValidatedAt: string | null;
+  importKey?: string;
+}
+export interface WorkloadMetrics {
+  capacityMinutes: number;
+  plannedMinutes: number;
+  remainingMinutes: number;
+  actualMinutes: number;
+  overallocated: boolean;
+  legacyCapacity: boolean;
 }
 export interface Workload {
   taskCount: number;

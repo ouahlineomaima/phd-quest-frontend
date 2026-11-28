@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { timeout } from 'rxjs';
-import {
+import type {
   ImportPreview,
   PlanError,
   ProgressSnapshot,
@@ -84,15 +84,20 @@ export function planError(error: unknown): PlanError {
   };
   const details: PlanError['details'] = [];
   if (Array.isArray(body?.details))
-    for (const item of body.details) {
-      if (!item || typeof item !== 'object') continue;
+    for (const entry of body.details as unknown[]) {
+      if (!entry || typeof entry !== 'object') continue;
+      const item = entry as Record<string, unknown>;
       const field = typeof item.field === 'string' ? item.field : 'plan';
       const message =
         typeof item.message === 'string'
           ? item.message
           : Array.isArray(item.rules)
             ? item.rules
-                .map((rule: string) => rules[rule] ?? 'Check this field against the import format.')
+                .map((rule: unknown) =>
+                  typeof rule === 'string'
+                    ? (rules[rule] ?? 'Check this field against the import format.')
+                    : 'Check this field against the import format.',
+                )
                 .join(' ')
             : 'Check this field.';
       details.push({ field, message });

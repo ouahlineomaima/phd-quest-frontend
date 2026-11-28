@@ -10,11 +10,22 @@ import { NAVIGATION } from '../navigation/navigation';
 import { Brand } from './brand';
 import { HealthService } from '../services/health.service';
 import { GamificationHeader } from './gamification-header';
+import { PlanningEditor } from '../../features/weekly-plan/components/planning-editor';
+import { PlanningApi } from '../../features/weekly-plan/services/planning-api';
+import { GamificationState } from '../services/gamification.service';
 
 @Component({
   selector: 'pq-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Brand, GamificationHeader],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Icon,
+    Brand,
+    GamificationHeader,
+    PlanningEditor,
+  ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -24,6 +35,11 @@ import { GamificationHeader } from './gamification-header';
   },
 })
 export class Shell {
+  readonly planning = inject(PlanningApi);
+  readonly calendar = inject(GamificationState);
+  readonly quickOpen = signal(false);
+  readonly quickTop = signal(60);
+  private readonly quick = viewChild<ElementRef<HTMLElement>>('quick');
   readonly focus = inject(FocusTimer);
   readonly theme = inject(ThemeService);
   readonly links = NAVIGATION;
@@ -90,5 +106,34 @@ export class Shell {
       event.preventDefault();
       first.focus();
     }
+  }
+  toggleQuick(event: Event) {
+    this.closeDrawer();
+    this.player()?.close(false);
+    const menu = this.quick()?.nativeElement;
+    if (!menu) return;
+    if (menu.matches(':popover-open')) {
+      menu.hidePopover();
+      return;
+    }
+    this.quickTop.set(
+      Math.max(
+        8,
+        Math.min(
+          window.innerHeight - 200,
+          (event.currentTarget as HTMLElement).getBoundingClientRect().bottom + 10,
+        ),
+      ),
+    );
+    menu.showPopover();
+    menu.querySelector<HTMLButtonElement>('button')?.focus();
+  }
+  closeQuick() {
+    const menu = this.quick()?.nativeElement;
+    if (menu?.matches(':popover-open')) menu.hidePopover();
+  }
+  quickCreate(kind: 'create-task' | 'create-plan') {
+    this.closeQuick();
+    this.planning.open(kind, { date: this.calendar.summary()?.todayActivity.date });
   }
 }

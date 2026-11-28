@@ -30,6 +30,14 @@ export class PlanTask {
   private readonly destroyRef = inject(DestroyRef);
   readonly descriptionSaved = output<SavedWeeklyPlan>();
   readonly descriptionBusy = output<boolean>();
+  readonly managed = output<'edit-task' | 'duplicate-task' | 'move-task' | 'delete-task'>();
+  readonly unstarted = computed(
+    () =>
+      this.saved()?.status === TaskStatus.Pending &&
+      !this.saved()?.firstCompletedAt &&
+      !this.saved()?.completedAt &&
+      !this.saved()?.actualMinutes,
+  );
   readonly editingDescription = signal(false);
   readonly descriptionDraft = signal('');
   readonly descriptionError = signal('');

@@ -1,3 +1,4 @@
+import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -91,6 +92,7 @@ export class SupervisorMeetings {
     });
   }
   constructor() {
+    watchPlanningChanges(() => this.load());
     this.clock.connect(this.meetings, () => this.state.loadSummary());
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.load());
   }

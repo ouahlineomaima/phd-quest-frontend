@@ -1,9 +1,15 @@
 <pq-page-header
   eyebrow="A little structure, a little clarity"
   title="Make space for good work."
-  subtitle="Import a plan, choose a week, and take it one focused day at a time."
-  ><button
-    class="button primary"
+  subtitle="Plan manually or import JSON, then take it one focused day at a time."
+  ><button class="button primary" [disabled]="loading() || !!busyTask()" (click)="newTask()">
+    New Task
+  </button>
+  <button class="button" [disabled]="loading() || !!busyTask()" (click)="newPlan()">
+    New Plan
+  </button>
+  <button
+    class="button"
     [disabled]="loading() || detailLoading() || busyTask() !== null"
     (click)="importOpen.set(true)"
   >
@@ -14,6 +20,13 @@
   <pq-import-dialog (closed)="closeImport()" (saved)="onImported($event)" />
 }
 <div class="stack">
+  <label class="browse-week"
+    >Browse a week by date<input
+      type="date"
+      [value]="browseDate()"
+      [disabled]="!!busyTask()"
+      (change)="browseWeek($event)"
+  /></label>
   @if (gamification.summary(); as player) {
     <div class="player-strip">
       <div class="player-xp">
@@ -129,6 +142,9 @@
         (change)="changeWeek($event)"
         [disabled]="loading() || detailLoading() || busyTask() !== null"
       >
+        @if (browsing()) {
+          <option value="">Choose a saved week</option>
+        }
         @for (week of weeks(); track week.id) {
           <option [value]="week.id" [selected]="week.id === selectedId()">
             {{ week.startDate }} — {{ week.title }}
@@ -138,10 +154,30 @@
     </div>
   }
   @if (plan(); as week) {
+    <div class="actions planning-actions">
+      <button class="button" [disabled]="!!busyTask()" (click)="managePlan('edit-plan')">
+        Edit Plan</button
+      ><button class="button" [disabled]="!!busyTask()" (click)="managePlan('workload')">
+        Manage Workload</button
+      ><button
+        class="button"
+        [disabled]="!!busyTask()"
+        (click)="manageObjective('upsert-objective')"
+      >
+        Add Objective</button
+      ><button class="button" [disabled]="!!busyTask()" (click)="managePlan('delete-plan')">
+        Delete Plan
+      </button>
+    </div>
     <div class="row spread wrap">
       <div class="week-label">
         <strong>{{ week.title }}</strong><span>{{ week.startDate }} – {{ week.endDate }}</span>
       </div>
+      @if (week.phase || week.theme) {
+        <p class="muted small">
+          {{ week.phase }}{{ week.phase && week.theme ? ' / ' : '' }}{{ week.theme }}
+        </p>
+      }
       <pq-badge tone="success">Saved plan</pq-badge>
     </div>
     <div class="day-navigation" aria-label="Days in saved week">
@@ -181,6 +217,9 @@
               <button class="text-link" (click)="readFocus()">Retry focus totals</button>
             </div>
           }
+          <button class="button" [disabled]="!!busyTask()" (click)="newTask()">
+            Add task for this day
+          </button>
           <div class="task-list">
             @for (task of tasks(); track task.id) {
               <pq-plan-task
@@ -188,6 +227,7 @@
                 [weekId]="plan()!.weekId"
                 [planId]="week.id"
                 (descriptionSaved)="onDescriptionSaved($event)"
+                (managed)="manageTask($event, task)"
                 (descriptionBusy)="busyTask.set($event ? task.id : null)"
                 [focusedMinutes]="focusTimes()?.[plan()!.weekId + ':' + task.id] ?? 0"
                 [interactive]="true"
@@ -224,13 +264,68 @@
       </div>
       <div class="stack">
         <pq-card
-          ><pq-section-heading title="Weekly objectives" />
+          ><pq-section-heading title="Weekly objectives"
+            ><button class="button" (click)="manageObjective('upsert-objective')">
+              Add Objective
+            </button></pq-section-heading
+          >
           <div class="objectives">
-            @for (objective of week.objectives; track $index) {
-              <div>
+            @for (objective of week.objectiveDetails; track objective.id) {
+              <div class="objective-card" [attr.data-objective-id]="objective.id">
                 <span>{{ $index + 1 }}</span>
-                <p>{{ objective }}</p>
+                <div>
+                  <strong>{{ objective.title }}</strong>
+                  @if (objective.description) {
+                    <p class="small muted">{{ objective.description }}</p>
+                  }
+                  @if (objective.deliverable) {
+                    <p class="small">Deliverable: {{ objective.deliverable }}</p>
+                  }
+                  @if (objective.goalId) {
+                    <a class="text-link small" routerLink="/goals" [title]="objective.goalId"
+                      >View linked Research Goal</a
+                    >
+                  } @else {
+                    <p class="muted small">Independent weekly objective</p>
+                  }
+                  <p class="muted small">
+                    {{ objective.validatedAt ? 'Objective validated' : 'Not yet validated' }} / goal
+                    completion is separate
+                  </p>
+                  <div class="actions">
+                    <button
+                      class="button"
+                      [disabled]="!!busyTask()"
+                      (click)="manageObjective('upsert-objective', objective.id)"
+                    >
+                      Edit objective</button
+                    ><button
+                      class="button"
+                      [disabled]="!!busyTask()"
+                      (click)="
+                        manageObjective(
+                          objective.validatedAt ? 'reopen-objective' : 'validate-objective',
+                          objective.id
+                        )
+                      "
+                    >
+                      {{
+                        objective.validatedAt ? 'Reopen objective' : 'Validate objective'
+                      }}</button
+                    ><button
+                      class="button"
+                      [disabled]="
+                        !!busyTask() || !!objective.firstValidatedAt || !!objective.goalId
+                      "
+                      (click)="manageObjective('delete-objective', objective.id)"
+                    >
+                      Delete objective
+                    </button>
+                  </div>
+                </div>
               </div>
+            } @empty {
+              <p class="muted small">No weekly objectives yet. Add one whenever you need it.</p>
             }
           </div></pq-card
         >
@@ -238,14 +333,56 @@
           ><span class="eyebrow">Protect your focus</span>
           <h2>Room to do good work.</h2>
           <div class="summary-row">
-            <span>Estimated workload</span><strong>{{ totalMinutes() }} min</strong>
+            <span>Weekly capacity</span><strong>{{ durationText(week.capacityMinutes) }}</strong>
           </div>
+          <div class="summary-row">
+            <span>Planned workload</span
+            ><strong>{{ durationText(week.workload.plannedMinutes) }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>{{
+              week.workload.remainingMinutes < 0 ? 'Overallocated by' : 'Remaining capacity'
+            }}</span><strong [class.warning]="week.workload.overallocated">{{
+              durationText(
+                week.workload.remainingMinutes < 0
+                  ? -week.workload.remainingMinutes
+                  : week.workload.remainingMinutes
+              )
+            }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Actual research time</span
+            ><strong>{{ durationText(week.workload.actualMinutes) }}</strong>
+          </div>
+          <pq-progress
+            [value]="
+              week.capacityMinutes
+                ? (week.workload.plannedMinutes / week.capacityMinutes) * 100
+                : week.workload.plannedMinutes
+                  ? 100
+                  : 0
+            "
+            label="Estimated workload allocation"
+          />
+          @if (week.workload.overallocated) {
+            <p class="warning">
+              This legacy week exceeds its planning capacity. You can complete tasks and record
+              actual time; reduce estimates or explicitly increase capacity before allocating new
+              work.
+            </p>
+          }
+          @if (week.workload.legacyCapacity) {
+            <p class="muted small">
+              This older plan has no stored capacity. The workspace default of 6 hours is shown;
+              existing estimates and progress are preserved.
+            </p>
+          }
           <div class="summary-row">
             <span>Potential XP</span><strong class="gold">{{ potentialXp() }}</strong>
           </div>
           <p>
-            6 hours per week is a reference, not a limit. Potential XP is planned metadata. Earned
-            XP comes only from confirmed task completions.
+            Capacity limits estimated allocations. Actual research time is independent of this
+            budget. Potential XP is planned metadata; earned XP comes only from task completion.
           </p></pq-card
         >
         @if (week.notes) {
@@ -260,11 +397,19 @@
     <pq-card
       ><pq-empty-state
         title="Your first week starts here."
-        message="No weekly plans are saved yet. Import a version 1 JSON plan to get started. Your existing records will never be overwritten."
+        [message]="
+          browsing()
+            ? 'No plan exists for ' +
+              browsing()!.startDate +
+              ' – ' +
+              browsing()!.endDate +
+              '. Add a task to create it automatically, or start with an empty weekly plan.'
+            : 'Create a weekly plan, add a research task or import JSON to get started.'
+        "
         icon="calendar"
-        ><button class="button" (click)="importOpen.set(true)">
-          Import Weekly Plan
-        </button></pq-empty-state
+        ><button class="button primary" (click)="newTask()">Add Research Task</button
+        ><button class="button" (click)="newPlan()">Create Weekly Plan</button
+        ><button class="button" (click)="importOpen.set(true)">Import JSON</button></pq-empty-state
       ></pq-card
     >
   }

@@ -382,3 +382,33 @@ pq-progress {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+.browse-week {
+  max-width: 300px;
+}
+.objective-card {
+  align-items: start !important;
+}
+.objective-card > div {
+  min-width: 0;
+}
+.objective-card strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.objective-card p {
+  margin-top: 6px;
+}
+.objective-card .actions {
+  margin-top: 10px;
+}
+.objective-card .button {
+  font-size: 10px;
+  min-height: 30px;
+  padding: 6px 9px;
+}
+.warning {
+  color: var(--warning);
+}
+.planning-actions {
+  flex-wrap: wrap;
+}

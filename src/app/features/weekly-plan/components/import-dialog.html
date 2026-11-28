@@ -73,12 +73,13 @@
     @if (preview(); as result) {
       @if (!result.canImport) {
         <div class="import-error" role="alert">
-          <h3>This week already exists.</h3>
+          <h3>Resolve the merge conflicts before confirming.</h3>
           @for (conflict of result.conflicts; track conflict.code) {
             <p>{{ conflict.message }}</p>
           }
           <p>
-            Close this dialog to browse the saved plan. Editing or replacing a week comes later.
+            Existing records and progress are preserved. Review identity choices and workload
+            adjustments below, then review this file again.
           </p>
         </div>
       }
@@ -102,6 +103,109 @@
           >
         </div>
       </div>
+      @if (lastMerge(); as merge) {
+        <section class="stack merge-review">
+          <h3>Safe weekly plan merge</h3>
+          <label
+            >Import behavior<select
+              aria-label="Import behavior"
+              [value]="importMode()"
+              (change)="modeChanged($event)"
+            >
+              <option value="merge">Merge plans (recommended)</option>
+              <option value="metadata">Update plan metadata only</option>
+            </select></label
+          >
+          @if (importMode() === 'merge') {
+            <label class="merge-check"
+              ><input
+                type="checkbox"
+                [checked]="updateMetadata()"
+                (change)="updateMetadata.set($any($event.target).checked); changed()"
+              />Also apply the imported plan title and notes</label
+            >
+          } @else {
+            <p class="muted small">
+              Only the imported title and notes are applied. Tasks, objectives, capacity, history
+              and research links are preserved.
+            </p>
+          }
+          <p class="muted small">
+            Tasks match only by their stable ID within this week. Objectives without reliable source
+            identity require explicit resolution; titles are never used to guess relationships.
+          </p>
+          <ul>
+            @for (change of merge.changes; track $index) {
+              <li>{{ change }}</li>
+            }
+          </ul>
+          @for (issue of merge.issues; track issue.id) {
+            @if (issue.code !== 'WORKLOAD_EXCEEDED') {
+              <label
+                >{{ issue.message
+                }}<select
+                  [value]="resolutionValue(issue.id)"
+                  (change)="resolution(issue.id, $event)"
+                >
+                  <option value="">Choose an explicit resolution</option>
+                  <option value="preserve">
+                    Preserve existing records / skip this incoming update
+                  </option>
+                  @if (issue.id.startsWith('objective:')) {
+                    <option value="new">Add as a new objective</option>
+                  }
+                </select></label
+              >
+            }
+          }
+          @for (plan of merge.plans; track plan.weekId) {
+            <p class="muted small">
+              Resulting week: {{ plan.tasks.length }} tasks /
+              {{ plan.objectiveDetails.length }} objectives. Actual research time is independent of
+              capacity.
+            </p>
+            @if (importMode() === 'merge') {
+              <pq-workload-editor
+                [plan]="plan"
+                [draft]="adjustment(plan.weekId)"
+                [version]="merge.versions[plan.weekId]"
+                (changed)="adjusted($event)"
+              />
+            }
+          }
+          @if (importMode() === 'merge') {
+            @if (!goalsOpen()) {
+              <button
+                type="button"
+                class="button"
+                [disabled]="!merge.canConfirm"
+                (click)="openGoals()"
+              >
+                Review optional Research Goal proposals
+              </button>
+            }
+            @if (goalsOpen()) {
+              <pq-reference-status label="Research goal" [status]="references.goals" />
+              @for (objective of goalProposals(); track objective.id; let index = $index) {
+                <details>
+                  <summary>Goal proposal: {{ objective.title }}</summary>
+                  <pq-objective-fields
+                    [draft]="objective"
+                    [tasks]="merge.plans[0].tasks"
+                    [weekId]="merge.selectedWeekId"
+                    [endDate]="merge.plans[0].endDate"
+                    [goals]="references.goals.data()"
+                    (changed)="goalChanged(index, $event)"
+                  />
+                </details>
+              }
+            }
+          }
+          <button type="button" class="button" [disabled]="busy()" (click)="validate()">
+            Review merge and workload changes
+          </button>
+        </section>
+      }
       <section class="objectives-preview">
         <h3>Weekly objectives</h3>
         <ul>
@@ -140,7 +244,10 @@
     }
   </div>
   <footer class="dialog-footer">
-    <span class="muted small">Only a new week can be imported.</span>
+    <span class="muted small"
+      >No records are saved before confirmation. Existing identities and history are
+      preserved.</span
+    >
     <div class="row">
       <button class="button" [disabled]="stage() === 'saving'" (click)="close()">Cancel</button
       ><button

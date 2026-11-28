@@ -164,11 +164,51 @@
       <pq-card
         ><h2 id="weekly-guide-title">Weekly planning and daily work</h2>
         <p>
-          Each saved plan covers a Sunday through the following Saturday. Import a version-1 weekly
-          JSON file of at most 500 KiB, review its dates, tasks and workload, then confirm it.
-          Importing does not award XP.
+          Each saved plan covers Sunday through Saturday. Use New Task, New Plan or the header's
+          Quick Create button from any page. Creating a task for a missing week creates that plan
+          atomically when you confirm; opening editors and previewing dates do not save records.
+          Empty plans are supported. Existing JSON files of at most 500 KiB remain supported.
         </p>
         <ul>
+          <li>
+            <strong>Plan precisely:</strong> use hours/minutes fields or duration shortcuts. New
+            tasks initially follow the XP suggestion until you customize the reward. Use Suggested
+            XP resumes that choice. Stored rewards remain unchanged when editing existing tasks
+            unless you explicitly change them.
+          </li>
+          <li>
+            <strong>Review workload:</strong> weekly capacity is an estimated-time budget,
+            defaulting to six hours. Planned workload includes every task, even completed and
+            optional tasks. Remaining capacity and actual research time are separate metrics. Actual
+            time may exceed the budget.
+          </li>
+          <li>
+            <strong>Make room atomically:</strong> Manage Workload adjusts capacity and pending task
+            estimates in one save. A full week offers the same editor while adding, duplicating,
+            rescheduling or importing work; review again after adjusting. Cancel leaves persisted
+            values unchanged. Non-pending estimates are protected and workload changes never alter
+            XP rewards.
+          </li>
+          <li>
+            <strong>Connect objectives deliberately:</strong> add or edit an objective, keep it
+            independent, create a corresponding Research Goal, or choose an existing goal. Review
+            the proposed goal fields and select contributing tasks explicitly. Future tasks may opt
+            into an objective's goal. Objective validation and goal completion remain independent.
+            Unlinking an objective preserves existing task-goal contributions.
+          </li>
+          <li>
+            <strong>Manage tasks safely:</strong> the task menu offers Edit, Duplicate, Reschedule
+            and protected Delete. Duplicates receive new IDs and no time/history or inherited
+            research links. Rescheduling keeps the existing task and migrates current goal, skill
+            and meeting references; choose a destination objective or remove the old association
+            explicitly. Timer/completion history and destination ID collisions can block a move.
+          </li>
+          <li>
+            <strong>Protect history:</strong> XP and estimates are read-only for non-pending tasks.
+            Reopened tasks keep their originally awarded reward. Task, objective and plan deletion
+            require explicit confirmation and are blocked by protected history or unresolved
+            references.
+          </li>
           <li>
             <strong>Find your day:</strong> use the Sunday-Saturday buttons or
             <strong>Jump to today</strong>. Today follows the server's configured calendar timezone,
@@ -195,12 +235,21 @@
           </li>
         </ul>
         <p class="important">
-          <strong>A saved week cannot be overwritten by importing it again.</strong> Duplicate
-          weekId values are rejected to protect task progress and rewards. Select the saved week to
-          continue using it. Decide explicitly how unfinished work should appear in a later week's
-          plan.
+          <strong>Import merges; it never replaces the whole week.</strong> Review retained records,
+          incoming tasks, metadata, protected-field conflicts and workload. Tasks match by stable ID
+          within their week. Identical ordered legacy objective lists can be recognized as repeats;
+          otherwise objective identities require an explicit preserve/new choice. Repeated
+          identifiable imports do not duplicate records. Metadata-only mode preserves tasks and
+          objectives. Optional Research Goal proposals require explicit confirmation. Stale previews
+          must be reviewed again.
         </p></pq-card
       >
+      <p class="muted small">
+        Older plans without stored capacity display the six-hour default. Existing overallocated
+        weeks remain readable and allow completion, actual-time recording and overload-reducing
+        adjustments; new allocations must fit the final capacity. Version-1 backups preserve the new
+        optional planning fields and restore older records without rewriting historical progress.
+      </p>
     </section>
     <section tabindex="-1" id="connected-guide" aria-labelledby="connected-guide-title">
       <pq-card

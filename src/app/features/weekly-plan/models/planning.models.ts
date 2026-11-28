@@ -1,0 +1,175 @@
+import { TaskStatus } from '../../../shared/models/domain.enums';
+import type { Goal } from '../../../core/services/research-api';
+import type {
+  PlanTaskInput,
+  SavedTask,
+  SavedWeeklyPlan,
+  WeeklyPlanInput,
+} from './weekly-plan.models';
+
+export type PlanningKind =
+  | 'create-plan'
+  | 'edit-plan'
+  | 'create-task'
+  | 'edit-task'
+  | 'duplicate-task'
+  | 'move-task'
+  | 'delete-task'
+  | 'upsert-objective'
+  | 'validate-objective'
+  | 'reopen-objective'
+  | 'delete-objective'
+  | 'delete-plan'
+  | 'workload'
+  | 'import';
+export interface TaskDraft extends Omit<PlanTaskInput, 'id'> {
+  id?: string;
+  objectiveId?: string | null;
+  goalIds?: string[];
+}
+export interface ObjectiveDraft {
+  id?: string;
+  title: string;
+  description?: string;
+  deliverable?: string;
+  goalMode?: 'independent' | 'existing' | 'create';
+  goalId?: string;
+  newGoal?: { title: string; description?: string; type: Goal['type']; targetDate?: string | null };
+  goalTaskIds?: string[];
+}
+export interface PlanDraft {
+  title?: string;
+  phase?: string;
+  theme?: string;
+  notes?: string;
+  capacityMinutes?: number;
+  objectives?: ObjectiveDraft[];
+  tasks?: TaskDraft[];
+}
+export interface WorkloadDraft {
+  weekId: string;
+  editVersion?: string;
+  capacityMinutes?: number;
+  estimates?: { taskId: string; estimatedMinutes: number }[];
+}
+export interface PlanningCommand {
+  requestId: string;
+  kind: PlanningKind;
+  planId?: string;
+  editVersion?: string;
+  taskId?: string;
+  objectiveId?: string;
+  date?: string;
+  plan?: PlanDraft;
+  task?: Partial<TaskDraft>;
+  objective?: ObjectiveDraft;
+  workload?: WorkloadDraft[];
+  importedPlan?: WeeklyPlanInput;
+  importMode?: 'merge' | 'metadata';
+  updateMetadata?: boolean;
+  resolutions?: { id: string; action: 'preserve' | 'new' }[];
+  confirmation?: string;
+}
+export interface PlanningPreview {
+  command: PlanningCommand;
+  revision: number;
+  digest: string;
+  canConfirm: boolean;
+  plans: SavedWeeklyPlan[];
+  changes: string[];
+  issues: { code: string; id: string; message: string }[];
+  selectedWeekId: string;
+  versions: Record<string, string>;
+}
+export interface PlanningResult {
+  plans: SavedWeeklyPlan[];
+  deletedPlanIds: string[];
+  selectedWeekId: string;
+  changes: string[];
+}
+export function objectiveCommand(draft: ObjectiveDraft): ObjectiveDraft {
+  const { id, title, description, deliverable, goalMode } = draft;
+  return {
+    id,
+    title,
+    description,
+    deliverable,
+    goalMode: goalMode ?? 'independent',
+    ...(goalMode === 'create'
+      ? { newGoal: draft.newGoal, goalTaskIds: draft.goalTaskIds ?? [] }
+      : goalMode === 'existing'
+        ? { goalId: draft.goalId, goalTaskIds: draft.goalTaskIds ?? [] }
+        : {}),
+  };
+}
+export interface PlanningContext {
+  weekId: string;
+  startDate: string;
+  endDate: string;
+  defaultCapacityMinutes: number;
+  plan: SavedWeeklyPlan | null;
+}
+export interface EditorRequest {
+  kind: Exclude<PlanningKind, 'import'>;
+  plan?: SavedWeeklyPlan;
+  task?: SavedTask;
+  objectiveId?: string;
+  date?: string;
+  requestId: string;
+}
+export function rebaseTaskDraft(
+  original: SavedTask,
+  latest: SavedTask,
+  draft: TaskDraft,
+): TaskDraft {
+  let result = { ...draft };
+  for (const field of [
+    'title',
+    'date',
+    'description',
+    'estimatedMinutes',
+    'xpReward',
+    'priority',
+    'isOptional',
+    'deliverable',
+    'objectiveId',
+  ] as const) {
+    const initial =
+      field === 'description'
+        ? (original[field] ?? '')
+        : field === 'objectiveId'
+          ? (original[field] ?? null)
+          : original[field];
+    if (draft[field] === initial)
+      result = {
+        ...result,
+        [field]:
+          latest[field] ??
+          (field === 'description' ? '' : field === 'objectiveId' ? null : latest[field]),
+      };
+  }
+  if (latest.status !== TaskStatus.Pending) result.estimatedMinutes = latest.estimatedMinutes;
+  if (latest.status !== TaskStatus.Pending || latest.firstCompletedAt)
+    result.xpReward = latest.xpReward;
+  return result;
+}
+export function suggestedXp(minutes: number): number {
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return 0;
+  return minutes <= 15
+    ? 2
+    : minutes <= 30
+      ? 5
+      : minutes <= 45
+        ? 8
+        : minutes <= 60
+          ? 10
+          : minutes <= 90
+            ? 15
+            : 20 + 5 * Math.ceil(Math.max(0, minutes - 120) / 30);
+}
+export function durationText(minutes: number): string {
+  if (!Number.isFinite(minutes)) return '—';
+  const sign = minutes < 0 ? '−' : '',
+    value = Math.abs(minutes);
+  return sign + (Math.floor(value / 60) ? Math.floor(value / 60) + 'h ' : '') + (value % 60) + 'm';
+}

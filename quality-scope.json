@@ -12,14 +12,16 @@
     "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors,meetings-facade,meeting-clock,meeting-time-state,meeting.models}.ts",
     "src/app/shared/state/{editor-feedback,reference-options,research-references}.ts",
     "src/app/shared/components/reference-status.ts",
-    "src/app/core/services/research-api.ts"
+    "src/app/core/services/research-api.ts",
+    "src/app/features/weekly-plan/**/*.ts"
   ],
   "templates": [
     "src/app/core/layout/{shell,gamification-header}.html",
     "src/app/features/focus/focus.html",
     "src/app/features/weekly-plan/components/plan-task.html",
     "src/app/features/skills/{skills,skill-detail,skill-editors}.html",
-    "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors}.html"
+    "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors}.html",
+    "src/app/features/weekly-plan/**/*.html"
   ],
   "javascript": [
     "test/integrated-timer.test.cjs",

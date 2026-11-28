@@ -50,8 +50,20 @@
       ><span class="timer-elapsed">{{ focus.elapsedDisplay() }} <small>elapsed</small></span>
     </a>
   }
-  <pq-gamification-header class="header-progress" (opening)="closeDrawer()" />
+  <pq-gamification-header class="header-progress" (opening)="closeDrawer(); closeQuick()" />
   <div class="header-actions">
+    <button
+      id="quick-create"
+      class="icon-button"
+      aria-label="Quick create"
+      title="Quick create"
+      [attr.aria-expanded]="quickOpen()"
+      aria-controls="quick-create-actions"
+      [disabled]="!calendar.summary()"
+      (click)="toggleQuick($event)"
+    >
+      <pq-icon name="plus" />
+    </button>
     <button
       class="icon-button"
       (click)="closeDrawer(); theme.toggle()"
@@ -101,6 +113,30 @@
     </a>
   </div>
 </header>
+<div
+  #quick
+  id="quick-create-actions"
+  popover="auto"
+  role="group"
+  aria-label="Quick create actions"
+  class="quick-create-menu"
+  [style.top.px]="quickTop()"
+  (toggle)="quickOpen.set(quick.matches(':popover-open'))"
+>
+  <button type="button" class="button" (click)="quickCreate('create-task')">
+    New Research Task
+  </button>
+  <button type="button" class="button" (click)="quickCreate('create-plan')">New Weekly Plan</button>
+  @if (planning.lastSaved(); as saved) {
+    <a
+      class="button"
+      [routerLink]="['/weekly-plan']"
+      [queryParams]="{ week: saved.id }"
+      (click)="closeQuick()"
+      >Open last saved week</a
+    >
+  }
+</div>
 <div class="shell-body">
   @if (drawer() && mobile()) {
     <button class="backdrop" aria-label="Close navigation" (click)="closeDrawer()"></button>
@@ -152,3 +188,4 @@
     </footer>
   </main>
 </div>
+<pq-planning-editor />

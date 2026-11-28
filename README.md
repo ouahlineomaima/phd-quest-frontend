@@ -7,7 +7,7 @@ Angular 22 standalone/signals frontend for a local PhD research workspace. Suppo
 | Route                                              | Purpose                                                                                                    |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `/dashboard`                                       | Current week, research and achievement summaries                                                           |
-| `/weekly-plan`                                     | Sunday-start weekly JSON import, tasks, completion/reopening and time                                      |
+| `/weekly-plan`                                     | Manual Sunday-start plans, objectives/tasks, workload budgets, safe JSON merge, completion and time        |
 | `/focus`                                           | Manual-control server timer, timestamp recovery, saved sessions, corrections and explicit time application |
 | `/supervisor-meetings`, `/supervisor-meetings/:id` | Profiles, meeting notes, actions, history and linked activity                                              |
 | `/skills`                                          | Categories, prerequisites, evidence, manual proficiency/history and readiness                              |
@@ -87,3 +87,5 @@ These default checks require no MongoDB and refuse unsupported Node versions. Fo
 `npm run test:browser` delegates to the sibling backend's owned disposable workflow, which requires Node 24, its dependencies, a frontend build, an explicit `TEST_MONGODB_URI` and an available Edge/Chrome/Chromium browser. Playwright Core is a local backend dev dependency; no external path or automatic browser download is required. [Frontend verification](docs/VERIFICATION.md) and the backend guide explain full regression commands and safety. Artifacts stay ignored.
 
 The Node 24 GitHub Actions workflow runs `npm ci` and `npm run verify` without production secrets or a database. Browser/integration suites are intentionally separate. Keep commits focused, do not commit research backups/secrets/generated artifacts, and never force-push.
+
+Manual planning uses one shared editor from Weekly Plan and the global Quick Create header action. It supports empty plans, automatic week creation, precise hours/minutes inputs, advisory XP with custom rewards, protected editing/deletion and atomic workload adjustments. Objective-to-goal relationships and selected contributions are explicit; goal completion stays manual. Imports preserve the v1 file contract and merge stable identities without replacing history. See Help ? Weekly planning for workflow, legacy capacity and backup details.

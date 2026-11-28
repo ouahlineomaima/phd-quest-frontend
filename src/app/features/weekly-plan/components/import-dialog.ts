@@ -1,35 +1,58 @@
 import { Notification } from '../../../shared/components/notification';
-import {
-  AfterViewInit,
-  Component,
-  DestroyRef,
-  ElementRef,
-  inject,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import type { AfterViewInit, ElementRef } from '@angular/core';
+import { Component, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse } from '@angular/common/http';
+import { map, switchMap } from 'rxjs';
 import { Badge, Loading } from '../../../shared/components/ui';
 import { Icon } from '../../../shared/components/icon/icon';
-import {
-  ImportPreview,
-  MAX_PLAN_FILE_BYTES,
-  PlanError,
-  SavedWeeklyPlan,
-} from '../models/weekly-plan.models';
+import type { ImportPreview, PlanError, SavedWeeklyPlan } from '../models/weekly-plan.models';
+import { MAX_PLAN_FILE_BYTES } from '../models/weekly-plan.models';
 import { planError, WeeklyPlansApi } from '../services/weekly-plans.service';
 import { PlanTask } from './plan-task';
+import { PlanningApi } from '../services/planning-api';
+import type {
+  ObjectiveDraft,
+  PlanningCommand,
+  PlanningPreview,
+  WorkloadDraft,
+} from '../models/planning.models';
+import { objectiveCommand } from '../models/planning.models';
+import { WorkloadEditor } from './workload-editor';
+import { ObjectiveFields } from './objective-fields';
+import { ResearchReferences } from '../../../shared/state/research-references';
+import { ReferenceStatusNotice } from '../../../shared/components/reference-status';
 
 @Component({
   selector: 'pq-import-dialog',
   standalone: true,
-  imports: [Notification, Badge, Loading, Icon, PlanTask],
+  imports: [
+    Notification,
+    Badge,
+    Loading,
+    Icon,
+    PlanTask,
+    WorkloadEditor,
+    ObjectiveFields,
+    ReferenceStatusNotice,
+  ],
+  providers: [ResearchReferences],
   templateUrl: './import-dialog.html',
   styleUrl: './import-dialog.scss',
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class ImportDialog implements AfterViewInit {
+  private readonly planning = inject(PlanningApi);
+  readonly references = inject(ResearchReferences);
+  readonly merge = signal<PlanningPreview | null>(null);
+  readonly lastMerge = signal<PlanningPreview | null>(null);
+  readonly importMode = signal<'merge' | 'metadata'>('merge');
+  readonly updateMetadata = signal(false);
+  readonly adjustments = signal<WorkloadDraft[]>([]);
+  readonly resolutions = signal<{ id: string; action: 'preserve' | 'new' }[]>([]);
+  readonly goalProposals = signal<ObjectiveDraft[]>([]);
+  readonly goalsOpen = signal(false);
+  readonly dirty = signal(false);
+  private requestId = crypto.randomUUID();
   private readonly api = inject(WeeklyPlansApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -52,6 +75,7 @@ export class ImportDialog implements AfterViewInit {
   }
   close() {
     if (this.stage() === 'saving') return;
+    if (this.dirty() && !window.confirm('Discard unsaved import merge adjustments?')) return;
     this.sequence++;
     this.dialog().nativeElement.close();
     this.closed.emit();
@@ -63,6 +87,19 @@ export class ImportDialog implements AfterViewInit {
   async choose(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file || this.busy()) return;
+    if (
+      this.dirty() &&
+      !window.confirm('Discard unsaved import merge adjustments and choose another file?')
+    )
+      return;
+    this.requestId = crypto.randomUUID();
+    this.merge.set(null);
+    this.lastMerge.set(null);
+    this.adjustments.set([]);
+    this.resolutions.set([]);
+    this.goalProposals.set([]);
+    this.goalsOpen.set(false);
+    this.dirty.set(false);
     const sequence = ++this.sequence;
     this.preview.set(null);
     this.error.set(null);
@@ -98,11 +135,26 @@ export class ImportDialog implements AfterViewInit {
     this.stage.set('validating');
     this.api
       .preview(this.source)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap((preview) =>
+          this.planning.preview(this.command(preview)).pipe(map((merge) => ({ preview, merge }))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: (preview) => {
-          this.preview.set(preview);
-          this.stage.set(preview.canImport ? 'preview' : 'conflict');
+        next: ({ preview, merge }) => {
+          this.merge.set(merge);
+          this.lastMerge.set(merge);
+          this.preview.set({
+            ...preview,
+            canImport: merge.canConfirm,
+            conflicts: merge.issues.map((issue) => ({
+              code: issue.code,
+              field: issue.id,
+              message: issue.message,
+            })),
+          });
+          this.stage.set(merge.canConfirm ? 'preview' : 'conflict');
         },
         error: (error) => {
           this.error.set(planError(error));
@@ -111,36 +163,26 @@ export class ImportDialog implements AfterViewInit {
       });
   }
   confirm() {
-    const preview = this.preview();
-    if (this.stage() !== 'preview' || !preview?.canImport) return;
+    const merge = this.merge();
+    if (this.stage() !== 'preview' || !merge?.canConfirm) return;
     this.stage.set('saving');
     this.error.set(null);
-    this.api
-      .confirm(preview.plan)
+    this.planning
+      .confirm(merge)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (plan) => {
+        next: (result) => {
           this.dialog().nativeElement.close();
+          const plan = result.plans.find((plan) => plan.weekId === result.selectedWeekId)!;
           this.saved.emit(plan);
+          this.planning.accept(result);
           this.closed.emit();
         },
         error: (error) => {
-          const failure = planError(error);
-          if (error instanceof HttpErrorResponse && error.status === 409) {
-            this.preview.update((current) =>
-              current
-                ? {
-                    ...current,
-                    canImport: false,
-                    conflicts: [{ code: 'WEEK_EXISTS', field: 'weekId', message: failure.message }],
-                  }
-                : null,
-            );
-            this.stage.set('conflict');
-          } else {
-            this.error.set(failure);
-            this.stage.set('error');
-          }
+          this.merge.set(null);
+          this.preview.update((preview) => (preview ? { ...preview, canImport: false } : null));
+          this.error.set(planError(error));
+          this.stage.set('error');
         },
       });
   }
@@ -149,6 +191,82 @@ export class ImportDialog implements AfterViewInit {
   }
   canValidate() {
     return this.source !== undefined;
+  }
+  private command(preview: ImportPreview): PlanningCommand {
+    return {
+      requestId: this.requestId,
+      kind: 'import',
+      importedPlan: preview.plan,
+      importMode: this.importMode(),
+      updateMetadata: this.updateMetadata(),
+      resolutions: this.resolutions(),
+      workload: this.importMode() === 'merge' ? this.adjustments() : [],
+      ...(this.importMode() === 'merge' && this.goalProposals().length
+        ? { plan: { objectives: this.goalProposals().map(objectiveCommand) } }
+        : {}),
+    };
+  }
+  changed() {
+    this.dirty.set(true);
+    this.merge.set(null);
+    this.preview.update((preview) => (preview ? { ...preview, canImport: false } : null));
+    this.stage.set('conflict');
+  }
+  modeChanged(event: Event) {
+    const mode = (event.target as HTMLSelectElement).value;
+    if (mode === 'merge' || mode === 'metadata') {
+      this.importMode.set(mode);
+      this.changed();
+    }
+  }
+  resolution(id: string, event: Event) {
+    const action = (event.target as HTMLSelectElement).value;
+    const resolution: { id: string; action: 'preserve' | 'new' } | null =
+      action === 'preserve' || action === 'new' ? { id, action } : null;
+    this.resolutions.update((items) => [
+      ...items.filter((item) => item.id !== id),
+      ...(resolution ? [resolution] : []),
+    ]);
+    this.changed();
+  }
+  resolutionValue(id: string) {
+    return this.resolutions().find((item) => item.id === id)?.action ?? '';
+  }
+  adjustment(weekId: string) {
+    return this.adjustments().find((item) => item.weekId === weekId);
+  }
+  adjusted(draft: WorkloadDraft) {
+    this.adjustments.update((items) => [
+      ...items.filter((item) => item.weekId !== draft.weekId),
+      draft,
+    ]);
+    this.changed();
+  }
+  openGoals() {
+    this.goalsOpen.set(true);
+    this.references.goals.load();
+    this.goalProposals.set(
+      (this.lastMerge()?.plans[0]?.objectiveDetails ?? []).map((objective) => ({
+        id: objective.id,
+        title: objective.title,
+        description: objective.description,
+        deliverable: objective.deliverable,
+        goalMode: objective.goalId ? 'existing' : 'independent',
+        ...(objective.goalId ? { goalId: objective.goalId } : {}),
+        goalTaskIds: [],
+      })),
+    );
+    this.changed();
+  }
+  goalChanged(index: number, draft: ObjectiveDraft) {
+    this.goalProposals.update((items) => items.map((item, i) => (i === index ? draft : item)));
+    this.changed();
+  }
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.dirty() || this.stage() === 'saving') {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   }
   private fail(message: string) {
     this.error.set({ message, details: [] });

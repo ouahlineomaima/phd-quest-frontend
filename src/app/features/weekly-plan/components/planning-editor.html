@@ -1,0 +1,330 @@
+<dialog #dialog class="planning-dialog" aria-labelledby="planning-title" (cancel)="cancel($event)">
+  @if (request(); as request) {
+    <form class="stack" (submit)="review($event)">
+      <header class="row spread wrap">
+        <h2 id="planning-title">{{ title() }}</h2>
+        <button type="button" class="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+      </header>
+      <fieldset [disabled]="busy()" class="stack">
+        @if (isPlan() && request.kind === 'create-plan') {
+          <label
+            >Choose a date in the week<input
+              type="date"
+              required
+              [value]="date()"
+              (input)="dateChanged($event)"
+          /></label>
+        }
+        @if (loading()) {
+          <pq-loading label="Checking the canonical weekly period" />
+        }
+        @if (context(); as context) {
+          <div class="period">
+            <strong>Sunday–Saturday: {{ context.startDate }} – {{ context.endDate }}</strong>
+            @if (!context.plan && (isTask() || request.kind === 'move-task')) {
+              <p>
+                Saving will automatically create this weekly plan. Opening this editor and
+                previewing dates do not save records.
+              </p>
+              <pq-duration-input
+                label="New weekly plan capacity"
+                [value]="plan().capacityMinutes ?? 360"
+                [min]="0"
+                [max]="10080"
+                [shortcuts]="false"
+                (changed)="planChanged({ capacityMinutes: $event })"
+              />
+            } @else if (context.plan) {
+              <p>
+                {{ context.plan.title }} / Capacity {{ text(context.plan.capacityMinutes) }} /
+                Planned {{ text(context.plan.workload.plannedMinutes) }} / Remaining
+                {{ text(context.plan.workload.remainingMinutes) }}
+              </p>
+              @if (request.kind === 'create-plan') {
+                <p>This week already has a plan.</p>
+                <button type="button" class="button" (click)="openWeek(context.plan)">
+                  Open existing plan
+                </button>
+              }
+            }
+          </div>
+        }
+        @if (isPlan()) {
+          <label
+            >Plan title<input
+              required
+              maxlength="160"
+              [value]="plan().title || ''"
+              (input)="planChanged({ title: value($event) })"
+          /></label>
+          <div class="form-grid">
+            <label
+              >Research phase (optional)<input
+                maxlength="160"
+                [value]="plan().phase || ''"
+                (input)="planChanged({ phase: value($event) })" /></label
+            ><label
+              >Weekly theme (optional)<input
+                maxlength="300"
+                [value]="plan().theme || ''"
+                (input)="planChanged({ theme: value($event) })"
+            /></label>
+          </div>
+          <pq-duration-input
+            label="Weekly capacity"
+            [value]="plan().capacityMinutes ?? 360"
+            [min]="0"
+            [max]="10080"
+            [shortcuts]="false"
+            (changed)="planChanged({ capacityMinutes: $event })"
+          />
+          <label
+            >Plan notes<textarea
+              rows="2"
+              maxlength="5000"
+              [value]="plan().notes || ''"
+              (input)="planChanged({ notes: value($event) })"
+            ></textarea>
+          </label>
+          @if (request.kind === 'create-plan') {
+            <section class="stack">
+              <h3>Initial objectives (optional)</h3>
+              @for (objective of plan().objectives || []; track objective.id; let index = $index) {
+                <details class="draft-item" open>
+                  <summary>Objective {{ index + 1 }}: {{ objective.title || 'Untitled' }}</summary>
+                  <pq-objective-fields
+                    [draft]="objective"
+                    [tasks]="plan().tasks || []"
+                    [goals]="references.goals.data()"
+                    [weekId]="context()?.weekId || ''"
+                    [endDate]="context()?.endDate || ''"
+                    (changed)="initialObjectiveChanged(index, $event)"
+                  /><button type="button" class="button" (click)="removeInitialObjective(index)">
+                    Remove draft objective
+                  </button>
+                </details>
+              }
+              <button
+                type="button"
+                class="button"
+                [disabled]="(plan().objectives?.length || 0) >= 20"
+                (click)="addObjective()"
+              >
+                Add initial objective
+              </button>
+            </section>
+            <section class="stack">
+              <h3>Initial tasks (optional)</h3>
+              @for (task of plan().tasks || []; track task.id; let index = $index) {
+                <details class="draft-item" open>
+                  <summary>Task {{ index + 1 }}: {{ task.title || 'Untitled' }}</summary>
+                  <pq-task-fields
+                    [draft]="task"
+                    [key]="task.id!"
+                    [objectives]="objectives()"
+                    [goals]="references.goals.data()"
+                    [minDate]="context()?.startDate || ''"
+                    [maxDate]="context()?.endDate || ''"
+                    (changed)="initialTaskChanged(index, $event)"
+                  /><button type="button" class="button" (click)="removeInitialTask(index)">
+                    Remove draft task
+                  </button>
+                </details>
+              }
+              <button
+                type="button"
+                class="button"
+                [disabled]="(plan().tasks?.length || 0) >= 200"
+                (click)="addTask()"
+              >
+                Add initial task
+              </button>
+            </section>
+            <p class="muted small">
+              You can save an empty plan now and enrich it later. Goal proposals and selected task
+              links are saved atomically with the plan.
+            </p>
+          }
+        }
+        @if (isTask()) {
+          <pq-task-fields
+            [draft]="task()"
+            [key]="request.requestId"
+            [existing]="request.kind === 'edit-task' ? existingTask() : null"
+            [initiallyCustom]="request.kind !== 'create-task'"
+            [dateReadonly]="request.kind === 'edit-task'"
+            [objectives]="objectives()"
+            [goals]="references.goals.ready() ? references.goals.data() : []"
+            (changed)="taskChanged($event)"
+          />
+        }
+        @if (request.kind === 'move-task') {
+          <p>{{ existingTask()?.title }}</p>
+          <p class="muted small">
+            Current week: {{ source()?.weekId }}. Current Research Goal, Skill Tree and meeting
+            action references are preserved when moving. Active or historical timer and completion
+            activity can block a move.
+          </p>
+          <label
+            >Destination date<input
+              type="date"
+              required
+              [value]="date()"
+              (input)="dateChanged($event)"
+          /></label>
+          <label
+            >Destination objective<select
+              aria-label="Destination objective"
+              [value]="task().objectiveId || ''"
+              (change)="moveObjectiveChanged($event)"
+            >
+              <option value="">Remove weekly objective association / independent task</option>
+              @if (task().objectiveId) {
+                <option [value]="task().objectiveId">
+                  Current association — confirm it belongs to the destination
+                </option>
+              }
+              @for (objective of objectives(); track objective.id) {
+                <option [value]="objective.id">{{ objective.title }}</option>
+              }
+            </select></label
+          >
+          <p class="muted small">
+            Choose a destination objective or explicitly keep the task independent. A different
+            week's objective is never reassigned by title.
+          </p>
+        }
+        @if (request.kind === 'upsert-objective') {
+          <pq-objective-fields
+            [draft]="objective()"
+            [tasks]="source()?.tasks || []"
+            [goals]="references.goals.data()"
+            [weekId]="source()?.weekId || ''"
+            [endDate]="source()?.endDate || ''"
+            (changed)="objectiveChanged($event)"
+          />
+        }
+        @if (isDeletion()) {
+          <p>Delete {{ existingTask()?.title || objective().title || source()?.title }}?</p>
+          <p class="muted small">
+            Only unstarted, unreferenced records without protected timer, XP or validation history
+            are eligible. No Research Goals or external records are deleted.
+          </p>
+          <label class="check-option"
+            ><input
+              type="checkbox"
+              required
+              [checked]="deletionConfirmed()"
+              (change)="deletionConfirmed.set($any($event.target).checked); changed()"
+            />I confirm deletion of this eligible record.</label
+          >
+        } @else if (request.kind === 'validate-objective' || request.kind === 'reopen-objective') {
+          <p>{{ title() }}: {{ objective().title }}.</p>
+          <p class="muted small">
+            This does not change Research Goal completion, task status or XP.
+          </p>
+        }
+        @if (isTask() || isPlan() || request.kind === 'upsert-objective') {
+          <pq-reference-status label="Research goal" [status]="references.goals" />
+        }
+        @if (request.kind === 'workload' || (lastProjection() && !isDeletion())) {
+          <details
+            class="workload-section"
+            [open]="request.kind === 'workload' || !!lastProjection()?.issues?.length"
+          >
+            <summary>Adjust workload without losing this draft</summary>
+            <p class="muted small">
+              Capacity and eligible estimate changes are kept locally. Review again after any
+              adjustment; one confirmation saves everything together.
+            </p>
+            @if (adjustments().length) {
+              <button type="button" class="button" (click)="discardWorkload()">
+                Discard workload adjustments
+              </button>
+            }
+            @for (plan of workloadPlans(); track plan.weekId) {
+              <pq-workload-editor
+                [plan]="plan"
+                [draft]="adjustment(plan.weekId)"
+                [version]="version(plan.weekId)"
+                (changed)="adjustmentChanged($event)"
+              />
+            }
+          </details>
+        }
+      </fieldset>
+      @if (error()) {
+        <p class="muted small">
+          The draft has been retained. Correct the fields or review the latest state before trying
+          again.
+        </p>
+        @if (stale() && source()) {
+          <button type="button" class="button" [disabled]="busy()" (click)="inspectLatest()">
+            Inspect latest weekly plan
+          </button>
+        }
+      }
+      @if (latest(); as latest) {
+        <section class="review stack">
+          <h3>Latest saved weekly plan</h3>
+          <p>
+            {{ latest.title }} / Capacity {{ text(latest.capacityMinutes) }} / Planned
+            {{ text(latest.workload.plannedMinutes) }}
+          </p>
+          @for (task of latest.tasks; track task.id) {
+            <p class="small">
+              {{ task.title }} / {{ task.status }} / {{ text(task.estimatedMinutes) }} /
+              {{ task.xpReward }} XP
+            </p>
+          }
+          <button type="button" class="button" (click)="rebase()">
+            Use latest plan version and keep my draft
+          </button>
+        </section>
+      }
+      @if (preview(); as preview) {
+        <section class="review stack" aria-label="Planning review">
+          <h3>Review before saving</h3>
+          <ul>
+            @for (change of preview.changes; track $index) {
+              <li>{{ change }}</li>
+            }
+          </ul>
+          @for (issue of preview.issues; track issue.id) {
+            <p class="warning" role="alert">{{ issue.message }}</p>
+          }
+          @for (plan of preview.plans; track plan.weekId) {
+            <p>
+              {{ plan.weekId }}: {{ text(plan.workload.plannedMinutes) }} planned /
+              {{ text(plan.capacityMinutes) }} capacity /
+              {{ text(plan.workload.remainingMinutes) }} remaining.
+            </p>
+          }
+          <button
+            type="button"
+            class="button primary"
+            [disabled]="busy() || !preview.canConfirm"
+            (click)="confirm()"
+          >
+            Confirm planning changes
+          </button>
+        </section>
+      }
+      <footer class="actions">
+        <button
+          type="submit"
+          class="button primary"
+          [disabled]="busy() || loading() || (request.kind === 'create-plan' && !!context()?.plan)"
+        >
+          {{ busy() ? 'Working…' : 'Review changes' }}</button><button
+          type="button"
+          class="button"
+          [disabled]="busy()"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>

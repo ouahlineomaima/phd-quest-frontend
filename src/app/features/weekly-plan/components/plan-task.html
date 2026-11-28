@@ -10,6 +10,49 @@
     >
   </div>
   <h3>{{ task().title }}</h3>
+  @if (interactive() && saved()) {
+    <details class="task-management">
+      <summary>Manage task</summary>
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          [disabled]="busy()"
+          (click)="managed.emit('edit-task')"
+        >
+          Edit task
+        </button>
+        <button
+          type="button"
+          class="button"
+          [disabled]="busy()"
+          (click)="managed.emit('duplicate-task')"
+        >
+          Duplicate task
+        </button>
+        <button
+          type="button"
+          class="button"
+          [disabled]="busy() || !unstarted()"
+          (click)="managed.emit('move-task')"
+        >
+          Reschedule task
+        </button>
+        <button
+          type="button"
+          class="button"
+          [disabled]="busy() || !unstarted()"
+          (click)="managed.emit('delete-task')"
+        >
+          Delete task
+        </button>
+      </div>
+      <p class="muted small">
+        Rescheduling and deletion require an unstarted pending task. The server also checks timer
+        history and research references.
+      </p>
+    </details>
+  }
   @if (editingDescription()) {
     <form class="description-editor" (submit)="saveDescription($event)">
       <label [for]="'description-' + task().id">Description (optional)</label>

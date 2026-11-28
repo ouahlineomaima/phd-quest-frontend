@@ -40,6 +40,98 @@ const { signal } = require('@angular/core');
 const { skillTabForKey } = load('app/features/skills/skill-detail-tabs.ts');
 const { SkillEditors } = load('app/features/skills/skill-editors.ts');
 const { ToastService } = load('app/core/services/toast.service.ts');
+const { suggestedXp, objectiveCommand, rebaseTaskDraft } = load(
+  'app/features/weekly-plan/models/planning.models.ts',
+);
+const { TaskFields } = load('app/features/weekly-plan/components/task-fields.ts');
+
+test('planning XP suggestions follow every duration boundary', () => {
+  for (const [minutes, xp] of [
+    [1, 2],
+    [15, 2],
+    [16, 5],
+    [30, 5],
+    [31, 8],
+    [45, 8],
+    [46, 10],
+    [60, 10],
+    [61, 15],
+    [90, 15],
+    [91, 20],
+    [120, 20],
+    [121, 25],
+    [150, 25],
+    [151, 30],
+    [1440, 240],
+    [0, 0],
+    [1441, 0],
+    [1.5, 0],
+  ])
+    assert.equal(suggestedXp(minutes), xp);
+});
+
+test('task rewards follow suggestions until customized and resume only on explicit request', () => {
+  const fields = Object.create(TaskFields.prototype);
+  let draft = { title: 'Read', estimatedMinutes: 30, xpReward: 5 };
+  Object.assign(fields, {
+    draft: () => draft,
+    follow: signal(true),
+    protectedXp: () => false,
+    suggestion: () => suggestedXp(draft.estimatedMinutes),
+    changed: {
+      emit: (value) => {
+        draft = value;
+      },
+    },
+  });
+  fields.estimate(45);
+  assert.equal(draft.xpReward, 8);
+  fields.reward({ target: { value: '17' } });
+  fields.estimate(90);
+  assert.equal(draft.xpReward, 17);
+  fields.useSuggestion();
+  assert.equal(draft.xpReward, 15);
+  fields.estimate(120);
+  assert.equal(draft.xpReward, 20);
+});
+
+test('objective commands omit inactive goal proposals without discarding their local draft', () => {
+  const draft = {
+    title: 'Read papers',
+    goalMode: 'independent',
+    newGoal: { title: '', type: 'weekly' },
+    goalTaskIds: ['task'],
+  };
+  const command = objectiveCommand(draft);
+  assert.equal(command.newGoal, undefined);
+  assert.equal(command.goalTaskIds, undefined);
+  assert.equal(draft.newGoal.title, '');
+});
+
+test('planning rebase preserves user edits and adopts authoritative protected task values', () => {
+  const original = {
+    title: 'Read',
+    description: '',
+    date: '2027-01-01',
+    estimatedMinutes: 30,
+    xpReward: 5,
+    status: 'pending',
+  };
+  const latest = {
+    ...original,
+    description: 'Saved elsewhere',
+    status: 'completed',
+    estimatedMinutes: 45,
+    xpReward: 8,
+    firstCompletedAt: '2027-01-01T12:00:00Z',
+  };
+  const draft = { ...original, title: 'My unsaved title', estimatedMinutes: 60, xpReward: 19 };
+  const result = rebaseTaskDraft(original, latest, draft);
+  assert.equal(result.title, 'My unsaved title');
+  assert.equal(result.description, 'Saved elsewhere');
+  assert.equal(result.estimatedMinutes, 45);
+  assert.equal(result.xpReward, 8);
+});
 
 test('the central toast queue deduplicates messages, caps visible items and keeps errors until dismissal', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });

@@ -1,3 +1,4 @@
+import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
@@ -61,6 +62,7 @@ export class Focus {
   private historyRequest?: Subscription;
   readonly time = timerText;
   constructor() {
+    watchPlanningChanges(() => this.loadWeeks());
     this.load();
     this.loadWeeks();
     effect(() => {

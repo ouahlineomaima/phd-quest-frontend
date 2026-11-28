@@ -136,3 +136,14 @@ input {
     width: 110px;
   }
 }
+:host .task-management {
+  margin: 12px 0;
+}
+:host .task-management summary {
+  cursor: pointer;
+  color: var(--primary-text);
+  font-size: 11px;
+}
+:host .task-management .actions {
+  margin: 10px 0;
+}

@@ -1,3 +1,4 @@
+import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { SkillsSummaryCard } from '../skills/skills-summary';
@@ -150,6 +151,7 @@ export class Dashboard {
     Math.max(60, ...(this.data()?.week.days.map((d) => d.plannedMinutes) ?? [])),
   );
   constructor() {
+    watchPlanningChanges(() => this.load());
     this.load();
   }
   load() {
