@@ -1,0 +1,134 @@
+import { Component, computed, input, output, signal } from '@angular/core';
+import { GoalStatus } from '../../shared/models/domain.enums';
+import { Icon } from '../../shared/components/icon/icon';
+import { goalFitsDate, goalPeriod, scopeOf, goalTypeLabel } from './goal.models';
+import type { GoalChoice } from './goal.models';
+@Component({
+  selector: 'pq-goal-picker',
+  standalone: true,
+  imports: [Icon],
+  template: `<section class="stack goal-picker" aria-label="Contributing goals">
+    <div>
+      <h3>Contributing goals</h3>
+      <p class="muted small">Select the goals this task helps achieve. Links are optional.</p>
+    </div>
+    <label
+      >Search goals<input type="search" [value]="search()" (input)="search.set(value($event))"
+    /></label>
+    <div class="goal-options">
+      @for (goal of filtered(); track goal.id) {
+        <label class="goal-option"
+          ><input
+            type="checkbox"
+            [checked]="selected()?.includes(goal.id)"
+            [disabled]="goal.status === archived"
+            (change)="toggle(goal.id, $event)"
+          /><pq-icon name="target" /><span
+            ><strong>{{ goal.title }}</strong
+            ><small
+              >{{ scope(goal) }} Goal · {{ period(goal)
+              }}{{ goal.status ? ' · ' + goal.status : '' }}</small
+            >
+            @if (date() && !fits(goal, date())) {
+              <small class="promotion-note"
+                >Outside this period — review explicit promotion before saving</small
+              >
+            }
+          </span></label
+        >
+      } @empty {
+        <p class="muted small">No matching goals. You can create one from Quick create.</p>
+      }
+    </div>
+    <p class="muted small">
+      {{ selected()?.length || 0 }} contributing goal{{ selected()?.length === 1 ? '' : 's' }}
+      selected
+    </p>
+  </section>`,
+  styles: [
+    `
+      :host {
+        display: block;
+        min-width: 0;
+      }
+      .goal-picker {
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .goal-picker h3 {
+        font-size: 13px;
+      }
+      .goal-options {
+        display: grid;
+        gap: 6px;
+        max-height: 240px;
+        overflow: auto;
+      }
+      .goal-option {
+        display: flex;
+        align-items: start;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 8px;
+        background: var(--surface-raised);
+      }
+      .goal-option input {
+        width: auto;
+        margin-top: 3px;
+      }
+      .goal-option pq-icon {
+        color: var(--primary-text);
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+      }
+      .goal-option span {
+        min-width: 0;
+      }
+      .goal-option strong {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .goal-option small {
+        display: block;
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .goal-option .promotion-note {
+        color: var(--warning);
+      }
+    `,
+  ],
+})
+export class GoalPicker {
+  readonly goals = input<GoalChoice[]>([]);
+  readonly selected = input<string[] | undefined>([]);
+  readonly date = input('');
+  readonly changed = output<string[]>();
+  readonly search = signal('');
+  readonly archived = GoalStatus.Archived;
+  readonly period = goalPeriod;
+  readonly scope = (goal: GoalChoice) => goalTypeLabel(scopeOf(goal));
+  readonly fits = goalFitsDate;
+  readonly filtered = computed(() =>
+    this.goals()
+      .filter(
+        (goal) =>
+          (goal.status !== GoalStatus.Archived || this.selected()?.includes(goal.id)) &&
+          goal.title.toLowerCase().includes(this.search().trim().toLowerCase()),
+      )
+      .sort((a, b) => Number(goalFitsDate(b, this.date())) - Number(goalFitsDate(a, this.date()))),
+  );
+  value(event: Event) {
+    return (event.target as HTMLInputElement).value;
+  }
+  toggle(id: string, event: Event) {
+    this.changed.emit(
+      (event.target as HTMLInputElement).checked
+        ? [...new Set([...(this.selected() ?? []), id])]
+        : (this.selected() ?? []).filter((value) => value !== id),
+    );
+  }
+}

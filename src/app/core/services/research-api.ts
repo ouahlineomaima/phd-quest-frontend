@@ -61,6 +61,24 @@ export interface ResearchLevel {
   completedAt: string | null;
 }
 export interface Goal {
+  scope?: GoalType;
+  weekId?: string | null;
+  month?: string | null;
+  deliverable?: string;
+  editVersion?: string;
+  firstCompletedAt?: string | null;
+  migrationSources?: {
+    planId: string;
+    weekId: string;
+    objectiveId: string;
+    title: string;
+    description: string;
+    deliverable: string;
+    validatedAt: string | null;
+    firstValidatedAt: string | null;
+    originalGoalId: string | null;
+    taskIds: string[];
+  }[];
   linkedTaskIds?: string[];
   linkedTasks?: LinkedTask[];
   progress?: GoalProgress;

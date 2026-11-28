@@ -1,6 +1,20 @@
 import { Component, computed, input } from '@angular/core';
 
 const paths: Record<string, readonly string[]> = {
+  more: ['M5 12h.01M12 12h.01M19 12h.01'],
+  edit: ['m16 3 5 5-12 12-6 1 1-6Z', 'm14 5 5 5'],
+  copy: ['M8 8h13v13H8z', 'M16 8V3H3v13h5'],
+  trash: ['M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7'],
+  archive: ['M3 3h18v5H3zM5 8v13h14V8M10 12h4'],
+  play: ['m8 4 12 8-12 8Z'],
+  timer: ['M10 2h4M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8M12 10v4l3 2'],
+  graduation: ['m2 9 10-6 10 6-10 6Z', 'M6 12v6c4 3 8 3 12 0v-6M22 9v9'],
+  'chevron-down': ['m6 9 6 6 6-6'],
+  'task-plus': ['M4 5h10M4 11h8M4 17h8M18 12v10M13 17h10'],
+  'calendar-plus': [
+    'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z',
+    'M12 12v6M9 15h6',
+  ],
   skills: [
     'M12 3v6M5 14V9h14v5M12 9v5',
     'M3 14h4v6H3zM10 14h4v6h-4zM17 14h4v6h-4z',

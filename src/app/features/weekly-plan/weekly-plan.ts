@@ -1,3 +1,7 @@
+import { ResearchApi, researchError } from '../../core/services/research-api';
+import type { Goal } from '../../core/services/research-api';
+import { WeeklyGoals } from '../goals/weekly-goals';
+import { canonicalWeek } from '../goals/goal.models';
 import { TaskStatus } from '../../shared/models/domain.enums';
 import { Notification } from '../../shared/components/notification';
 import { FocusApi } from '../../core/services/focus-api';
@@ -20,11 +24,11 @@ import { planError, WeeklyPlansApi } from './services/weekly-plans.service';
 import { weekDates } from './models/weekly-plan.models';
 import { GamificationState } from '../../core/services/gamification.service';
 import { ImportDialog } from './components/import-dialog';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 import { PlanningApi, watchPlanningChanges } from './services/planning-api';
 import { durationText } from './models/planning.models';
-import type { PlanningContext, PlanningKind } from './models/planning.models';
+import type { PlanningContext } from './models/planning.models';
 import type {
   SavedTask,
   PlanError,
@@ -49,12 +53,46 @@ import type {
     Icon,
     PlanTask,
     ImportDialog,
-    RouterLink,
+    WeeklyGoals,
   ],
   templateUrl: './weekly-plan.html',
   styleUrl: './weekly-plan.scss',
 })
 export class WeeklyPlan {
+  private readonly research = inject(ResearchApi);
+  private goalRequest?: Subscription;
+  readonly goals = signal<Goal[]>([]);
+  readonly goalsLoading = signal(false);
+  readonly goalsError = signal('');
+  readonly selectedPeriod = computed(
+    () =>
+      this.plan()?.weekId ??
+      this.browsing()?.weekId ??
+      canonicalWeek(this.browseDate() || this.today() || ''),
+  );
+  loadGoals() {
+    this.goalRequest?.unsubscribe();
+    this.goalsLoading.set(true);
+    this.goalsError.set('');
+    this.goalRequest = this.research
+      .get<Goal[]>('goals')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (goals) => {
+          this.goals.set(goals);
+          this.goalsLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.goalsError.set(researchError(error));
+          this.goalsLoading.set(false);
+        },
+      });
+  }
+  goalsForTask(task: SavedTask) {
+    const ref = this.plan()?.weekId + ':' + task.id;
+    return this.goals().filter((goal) => goal.linkedTaskIds?.includes(ref));
+  }
+
   readonly planning = inject(PlanningApi);
   private readonly route = inject(ActivatedRoute);
   readonly browsing = signal<PlanningContext | null>(null);
@@ -145,6 +183,7 @@ export class WeeklyPlan {
     this.destroyRef.onDestroy(() => this.browseRequest?.unsubscribe());
   }
   loadWeeks(preferredId?: string) {
+    this.loadGoals();
     if (this.busyTask()) return;
     this.listRequest?.unsubscribe();
     this.loading.set(true);
@@ -270,6 +309,7 @@ export class WeeklyPlan {
       .subscribe({
         next: (response) => {
           this.accept(response);
+          this.loadGoals();
           this.busyTask.set(null);
           this.xpAwarded.set(
             response.changed && event.action === 'complete' && response.xpAwarded > 0
@@ -307,17 +347,22 @@ export class WeeklyPlan {
   newPlan() {
     this.planning.open('create-plan', { date: this.planningDate() });
   }
-  manageTask(kind: 'edit-task' | 'duplicate-task' | 'move-task' | 'delete-task', task: SavedTask) {
+  manageTask(
+    kind: 'edit-task' | 'duplicate-task' | 'move-task' | 'delete-task' | 'link-goal',
+    task: SavedTask,
+  ) {
     const plan = this.plan();
-    if (plan) this.planning.open(kind, { plan, task, date: task.date });
+    if (plan)
+      this.planning.open(kind === 'link-goal' ? 'edit-task' : kind, {
+        plan,
+        task,
+        date: task.date,
+        focusGoals: kind === 'link-goal',
+      });
   }
   managePlan(kind: 'edit-plan' | 'workload' | 'delete-plan') {
     const plan = this.plan();
     if (plan) this.planning.open(kind, { plan });
-  }
-  manageObjective(kind: Exclude<PlanningKind, 'import'>, objectiveId?: string) {
-    const plan = this.plan();
-    if (plan) this.planning.open(kind, { plan, objectiveId });
   }
   browseWeek(event: Event) {
     const date = (event.target as HTMLInputElement).value;

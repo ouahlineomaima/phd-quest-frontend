@@ -10,6 +10,9 @@ import type {
   PlanningResult,
 } from '../models/planning.models';
 import type { SavedTask, SavedWeeklyPlan } from '../models/weekly-plan.models';
+import type { Goal } from '../../../core/services/research-api';
+import type { GoalPlanningKind } from '../models/planning.models';
+import type { GoalType } from '../../../shared/models/domain.enums';
 
 @Injectable({ providedIn: 'root' })
 export class PlanningEvents {
@@ -34,10 +37,23 @@ export class PlanningApi {
   private readonly http = inject(HttpClient);
   private readonly events = inject(PlanningEvents);
   readonly request = signal<EditorRequest | null>(null);
+  readonly details = signal<Goal | null>(null);
+  showGoal(goal: Goal) {
+    if (!this.request() && !document.querySelector('dialog:modal')) this.details.set(goal);
+  }
   readonly lastSaved = signal<{ id: string; weekId: string } | null>(null);
   open(
-    kind: Exclude<PlanningKind, 'import'>,
-    options: { plan?: SavedWeeklyPlan; task?: SavedTask; objectiveId?: string; date?: string } = {},
+    kind: Exclude<PlanningKind, 'import'> | GoalPlanningKind,
+    options: {
+      plan?: SavedWeeklyPlan;
+      task?: SavedTask;
+      objectiveId?: string;
+      date?: string;
+      goal?: Goal;
+      goalAction?: 'complete' | 'reopen' | 'archive';
+      focusGoals?: boolean;
+      goalScope?: GoalType;
+    } = {},
   ) {
     if (this.request() || document.querySelector('dialog:modal')) return;
     this.request.set({ ...options, kind, requestId: crypto.randomUUID() });

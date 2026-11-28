@@ -159,12 +159,6 @@
         Edit Plan</button
       ><button class="button" [disabled]="!!busyTask()" (click)="managePlan('workload')">
         Manage Workload</button
-      ><button
-        class="button"
-        [disabled]="!!busyTask()"
-        (click)="manageObjective('upsert-objective')"
-      >
-        Add Objective</button
       ><button class="button" [disabled]="!!busyTask()" (click)="managePlan('delete-plan')">
         Delete Plan
       </button>
@@ -199,36 +193,42 @@
     <div class="plan-grid">
       <div class="stack">
         <pq-card
-          ><pq-section-heading
-            [title]="dayNames[selected()] + ' focus'"
-            [subtitle]="
-              dayMinutes() +
-              ' estimated minutes · ' +
-              tasks().length +
-              (tasks().length === 1 ? ' task' : ' tasks')
-            " />
-          <p class="preview-note phase-note">
-            {{ dayCompleted() }} / {{ tasks().length }} tasks completed for the selected day.
-            Activity streaks use actual completion dates.
-          </p>
+          ><div class="daily-focus-heading">
+            <pq-section-heading
+              [title]="dayNames[selected()] + ' focus'"
+              [subtitle]="
+                dayMinutes() +
+                ' estimated minutes · ' +
+                tasks().length +
+                (tasks().length === 1 ? ' task' : ' tasks')
+              "
+            /><button class="button create-outline" [disabled]="!!busyTask()" (click)="newTask()">
+              <pq-icon name="plus" />Add task
+            </button>
+          </div>
+          <div class="daily-completion">
+            <pq-progress
+              [value]="tasks().length ? (100 * dayCompleted()) / tasks().length : 0"
+              label="Daily completion"
+              tone="success"
+            /><span>{{ dayCompleted() }}/{{ tasks().length }} completed</span>
+          </div>
+          <p class="muted small streak-help">Activity streaks use actual completion dates.</p>
           @if (focusError()) {
             <div>
               <pq-notification message="Applied focus totals unavailable." />
               <button class="text-link" (click)="readFocus()">Retry focus totals</button>
             </div>
           }
-          <button class="button" [disabled]="!!busyTask()" (click)="newTask()">
-            Add task for this day
-          </button>
+
           <div class="task-list">
             @for (task of tasks(); track task.id) {
               <pq-plan-task
                 [task]="task"
+                [linkedGoals]="goalsForTask(task)"
                 [weekId]="plan()!.weekId"
                 [planId]="week.id"
-                (descriptionSaved)="onDescriptionSaved($event)"
                 (managed)="manageTask($event, task)"
-                (descriptionBusy)="busyTask.set($event ? task.id : null)"
                 [focusedMinutes]="focusTimes()?.[plan()!.weekId + ':' + task.id] ?? 0"
                 [interactive]="true"
                 [busy]="busyTask() !== null || detailLoading()"
@@ -263,72 +263,13 @@
         </pq-card>
       </div>
       <div class="stack">
-        <pq-card
-          ><pq-section-heading title="Weekly objectives"
-            ><button class="button" (click)="manageObjective('upsert-objective')">
-              Add Objective
-            </button></pq-section-heading
-          >
-          <div class="objectives">
-            @for (objective of week.objectiveDetails; track objective.id) {
-              <div class="objective-card" [attr.data-objective-id]="objective.id">
-                <span>{{ $index + 1 }}</span>
-                <div>
-                  <strong>{{ objective.title }}</strong>
-                  @if (objective.description) {
-                    <p class="small muted">{{ objective.description }}</p>
-                  }
-                  @if (objective.deliverable) {
-                    <p class="small">Deliverable: {{ objective.deliverable }}</p>
-                  }
-                  @if (objective.goalId) {
-                    <a class="text-link small" routerLink="/goals" [title]="objective.goalId"
-                      >View linked Research Goal</a
-                    >
-                  } @else {
-                    <p class="muted small">Independent weekly objective</p>
-                  }
-                  <p class="muted small">
-                    {{ objective.validatedAt ? 'Objective validated' : 'Not yet validated' }} / goal
-                    completion is separate
-                  </p>
-                  <div class="actions">
-                    <button
-                      class="button"
-                      [disabled]="!!busyTask()"
-                      (click)="manageObjective('upsert-objective', objective.id)"
-                    >
-                      Edit objective</button
-                    ><button
-                      class="button"
-                      [disabled]="!!busyTask()"
-                      (click)="
-                        manageObjective(
-                          objective.validatedAt ? 'reopen-objective' : 'validate-objective',
-                          objective.id
-                        )
-                      "
-                    >
-                      {{
-                        objective.validatedAt ? 'Reopen objective' : 'Validate objective'
-                      }}</button
-                    ><button
-                      class="button"
-                      [disabled]="
-                        !!busyTask() || !!objective.firstValidatedAt || !!objective.goalId
-                      "
-                      (click)="manageObjective('delete-objective', objective.id)"
-                    >
-                      Delete objective
-                    </button>
-                  </div>
-                </div>
-              </div>
-            } @empty {
-              <p class="muted small">No weekly objectives yet. Add one whenever you need it.</p>
-            }
-          </div></pq-card
-        >
+        <pq-weekly-goals
+          [weekId]="week.weekId"
+          [goals]="goals()"
+          [loading]="goalsLoading()"
+          [error]="goalsError()"
+          (retry)="loadGoals()"
+        />
         <pq-card class="workload"
           ><span class="eyebrow">Protect your focus</span>
           <h2>Room to do good work.</h2>
@@ -414,3 +355,14 @@
     >
   }
 </div>
+
+@if (!plan() && selectedPeriod()) {
+  <pq-weekly-goals
+    class="unsaved-goals"
+    [weekId]="selectedPeriod()"
+    [goals]="goals()"
+    [loading]="goalsLoading()"
+    [error]="goalsError()"
+    (retry)="loadGoals()"
+  />
+}

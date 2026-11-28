@@ -1,3 +1,4 @@
+import { goalTypeLabel } from '../../goals/goal.models';
 import { Notification } from '../../../shared/components/notification';
 import type { AfterViewInit, ElementRef } from '@angular/core';
 import { Component, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
@@ -10,47 +11,27 @@ import { MAX_PLAN_FILE_BYTES } from '../models/weekly-plan.models';
 import { planError, WeeklyPlansApi } from '../services/weekly-plans.service';
 import { PlanTask } from './plan-task';
 import { PlanningApi } from '../services/planning-api';
-import type {
-  ObjectiveDraft,
-  PlanningCommand,
-  PlanningPreview,
-  WorkloadDraft,
-} from '../models/planning.models';
-import { objectiveCommand } from '../models/planning.models';
+import type { PlanningCommand, PlanningPreview, WorkloadDraft } from '../models/planning.models';
 import { WorkloadEditor } from './workload-editor';
-import { ObjectiveFields } from './objective-fields';
-import { ResearchReferences } from '../../../shared/state/research-references';
-import { ReferenceStatusNotice } from '../../../shared/components/reference-status';
 
 @Component({
   selector: 'pq-import-dialog',
   standalone: true,
-  imports: [
-    Notification,
-    Badge,
-    Loading,
-    Icon,
-    PlanTask,
-    WorkloadEditor,
-    ObjectiveFields,
-    ReferenceStatusNotice,
-  ],
-  providers: [ResearchReferences],
+  imports: [Notification, Badge, Loading, Icon, PlanTask, WorkloadEditor],
   templateUrl: './import-dialog.html',
   styleUrl: './import-dialog.scss',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class ImportDialog implements AfterViewInit {
+  readonly scopeLabel = goalTypeLabel;
   private readonly planning = inject(PlanningApi);
-  readonly references = inject(ResearchReferences);
   readonly merge = signal<PlanningPreview | null>(null);
   readonly lastMerge = signal<PlanningPreview | null>(null);
   readonly importMode = signal<'merge' | 'metadata'>('merge');
   readonly updateMetadata = signal(false);
   readonly adjustments = signal<WorkloadDraft[]>([]);
   readonly resolutions = signal<{ id: string; action: 'preserve' | 'new' }[]>([]);
-  readonly goalProposals = signal<ObjectiveDraft[]>([]);
-  readonly goalsOpen = signal(false);
+  readonly goalResolutions = signal<NonNullable<PlanningCommand['goalResolutions']>>([]);
   readonly dirty = signal(false);
   private requestId = crypto.randomUUID();
   private readonly api = inject(WeeklyPlansApi);
@@ -97,8 +78,7 @@ export class ImportDialog implements AfterViewInit {
     this.lastMerge.set(null);
     this.adjustments.set([]);
     this.resolutions.set([]);
-    this.goalProposals.set([]);
-    this.goalsOpen.set(false);
+    this.goalResolutions.set([]);
     this.dirty.set(false);
     const sequence = ++this.sequence;
     this.preview.set(null);
@@ -201,9 +181,7 @@ export class ImportDialog implements AfterViewInit {
       updateMetadata: this.updateMetadata(),
       resolutions: this.resolutions(),
       workload: this.importMode() === 'merge' ? this.adjustments() : [],
-      ...(this.importMode() === 'merge' && this.goalProposals().length
-        ? { plan: { objectives: this.goalProposals().map(objectiveCommand) } }
-        : {}),
+      goalResolutions: this.goalResolutions(),
     };
   }
   changed() {
@@ -242,25 +220,19 @@ export class ImportDialog implements AfterViewInit {
     ]);
     this.changed();
   }
-  openGoals() {
-    this.goalsOpen.set(true);
-    this.references.goals.load();
-    this.goalProposals.set(
-      (this.lastMerge()?.plans[0]?.objectiveDetails ?? []).map((objective) => ({
-        id: objective.id,
-        title: objective.title,
-        description: objective.description,
-        deliverable: objective.deliverable,
-        goalMode: objective.goalId ? 'existing' : 'independent',
-        ...(objective.goalId ? { goalId: objective.goalId } : {}),
-        goalTaskIds: [],
-      })),
-    );
+  resolveGoal(goalId: string, event: Event) {
+    const scope = (event.target as HTMLSelectElement).value;
+    const choice = this.lastMerge()
+      ?.issues.find((issue) => issue.goalId === goalId)
+      ?.promotions?.find((option) => String(option.scope) === scope);
+    this.goalResolutions.update((items) => [
+      ...items.filter((item) => item.goalId !== goalId),
+      ...(choice ? [{ goalId, action: 'promote' as const, ...choice }] : []),
+    ]);
     this.changed();
   }
-  goalChanged(index: number, draft: ObjectiveDraft) {
-    this.goalProposals.update((items) => items.map((item, i) => (i === index ? draft : item)));
-    this.changed();
+  goalResolutionValue(goalId: string) {
+    return this.goalResolutions().find((item) => item.goalId === goalId)?.scope ?? '';
   }
   beforeUnload(event: BeforeUnloadEvent) {
     if (this.dirty() || this.stage() === 'saving') {

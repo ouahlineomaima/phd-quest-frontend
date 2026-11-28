@@ -5,7 +5,7 @@
         <h2 id="planning-title">{{ title() }}</h2>
         <button type="button" class="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
       </header>
-      <fieldset [disabled]="busy()" class="stack">
+      <fieldset class="stack" [disabled]="busy()">
         @if (isPlan() && request.kind === 'create-plan') {
           <label
             >Choose a date in the week<input
@@ -18,36 +18,38 @@
         @if (loading()) {
           <pq-loading label="Checking the canonical weekly period" />
         }
-        @if (context(); as context) {
-          <div class="period">
-            <strong>Sunday–Saturday: {{ context.startDate }} – {{ context.endDate }}</strong>
-            @if (!context.plan && (isTask() || request.kind === 'move-task')) {
-              <p>
-                Saving will automatically create this weekly plan. Opening this editor and
-                previewing dates do not save records.
-              </p>
-              <pq-duration-input
-                label="New weekly plan capacity"
-                [value]="plan().capacityMinutes ?? 360"
-                [min]="0"
-                [max]="10080"
-                [shortcuts]="false"
-                (changed)="planChanged({ capacityMinutes: $event })"
-              />
-            } @else if (context.plan) {
-              <p>
-                {{ context.plan.title }} / Capacity {{ text(context.plan.capacityMinutes) }} /
-                Planned {{ text(context.plan.workload.plannedMinutes) }} / Remaining
-                {{ text(context.plan.workload.remainingMinutes) }}
-              </p>
-              @if (request.kind === 'create-plan') {
-                <p>This week already has a plan.</p>
-                <button type="button" class="button" (click)="openWeek(context.plan)">
-                  Open existing plan
-                </button>
+        @if (!isGoal() && !isGoalAction()) {
+          @if (context(); as context) {
+            <div class="period">
+              <strong>Sunday–Saturday: {{ context.startDate }} – {{ context.endDate }}</strong>
+              @if (!context.plan && (isTask() || request.kind === 'move-task')) {
+                <p>
+                  Saving will automatically create this weekly plan. Previewing does not save
+                  records.
+                </p>
+                <pq-duration-input
+                  label="New weekly plan capacity"
+                  [value]="plan().capacityMinutes ?? 360"
+                  [min]="0"
+                  [max]="10080"
+                  [shortcuts]="false"
+                  (changed)="planChanged({ capacityMinutes: $event })"
+                />
+              } @else if (context.plan) {
+                <p>
+                  {{ context.plan.title }} / Capacity {{ text(context.plan.capacityMinutes) }} /
+                  Planned {{ text(context.plan.workload.plannedMinutes) }} / Remaining
+                  {{ text(context.plan.workload.remainingMinutes) }}
+                </p>
+                @if (request.kind === 'create-plan') {
+                  <p>This week already has a plan.</p>
+                  <button type="button" class="button" (click)="openWeek(context.plan)">
+                    Open existing plan
+                  </button>
+                }
               }
-            }
-          </div>
+            </div>
+          }
         }
         @if (isPlan()) {
           <label
@@ -77,8 +79,7 @@
             [max]="10080"
             [shortcuts]="false"
             (changed)="planChanged({ capacityMinutes: $event })"
-          />
-          <label
+          /><label
             >Plan notes<textarea
               rows="2"
               maxlength="5000"
@@ -88,29 +89,30 @@
           </label>
           @if (request.kind === 'create-plan') {
             <section class="stack">
-              <h3>Initial objectives (optional)</h3>
-              @for (objective of plan().objectives || []; track objective.id; let index = $index) {
+              <h3>Weekly Goals (optional)</h3>
+              <p class="muted small">
+                Define outcomes directly, or select compatible existing goals when adding tasks.
+                Goals already associated with this week remain available without duplication.
+              </p>
+              @for (goal of plan().goals || []; track goal.draftId; let index = $index) {
                 <details class="draft-item" open>
-                  <summary>Objective {{ index + 1 }}: {{ objective.title || 'Untitled' }}</summary>
-                  <pq-objective-fields
-                    [draft]="objective"
-                    [tasks]="plan().tasks || []"
-                    [goals]="references.goals.data()"
-                    [weekId]="context()?.weekId || ''"
-                    [endDate]="context()?.endDate || ''"
-                    (changed)="initialObjectiveChanged(index, $event)"
-                  /><button type="button" class="button" (click)="removeInitialObjective(index)">
-                    Remove draft objective
+                  <summary>Goal {{ index + 1 }}: {{ goal.title || 'Untitled' }}</summary>
+                  <pq-goal-fields
+                    [draft]="goal"
+                    [lockedWeek]="context()?.weekId || ''"
+                    (changed)="initialGoalChanged(index, $event)"
+                  /><button type="button" class="button" (click)="removeInitialGoal(index)">
+                    Remove draft goal
                   </button>
                 </details>
               }
               <button
                 type="button"
-                class="button"
-                [disabled]="(plan().objectives?.length || 0) >= 20"
-                (click)="addObjective()"
+                class="button create-outline"
+                [disabled]="(plan().goals?.length || 0) >= 20"
+                (click)="addGoal()"
               >
-                Add initial objective
+                Add Weekly Goal
               </button>
             </section>
             <section class="stack">
@@ -121,8 +123,7 @@
                   <pq-task-fields
                     [draft]="task"
                     [key]="task.id!"
-                    [objectives]="objectives()"
-                    [goals]="references.goals.data()"
+                    [goals]="goalChoices()"
                     [minDate]="context()?.startDate || ''"
                     [maxDate]="context()?.endDate || ''"
                     (changed)="initialTaskChanged(index, $event)"
@@ -141,8 +142,8 @@
               </button>
             </section>
             <p class="muted small">
-              You can save an empty plan now and enrich it later. Goal proposals and selected task
-              links are saved atomically with the plan.
+              Empty plans are supported. Goals, tasks and selected contributions save in one
+              transaction.
             </p>
           }
         }
@@ -153,18 +154,12 @@
             [existing]="request.kind === 'edit-task' ? existingTask() : null"
             [initiallyCustom]="request.kind !== 'create-task'"
             [dateReadonly]="request.kind === 'edit-task'"
-            [objectives]="objectives()"
-            [goals]="references.goals.ready() ? references.goals.data() : []"
+            [goals]="goalChoices()"
             (changed)="taskChanged($event)"
           />
         }
         @if (request.kind === 'move-task') {
           <p>{{ existingTask()?.title }}</p>
-          <p class="muted small">
-            Current week: {{ source()?.weekId }}. Current Research Goal, Skill Tree and meeting
-            action references are preserved when moving. Active or historical timer and completion
-            activity can block a move.
-          </p>
           <label
             >Destination date<input
               type="date"
@@ -172,43 +167,40 @@
               [value]="date()"
               (input)="dateChanged($event)"
           /></label>
-          <label
-            >Destination objective<select
-              aria-label="Destination objective"
-              [value]="task().objectiveId || ''"
-              (change)="moveObjectiveChanged($event)"
-            >
-              <option value="">Remove weekly objective association / independent task</option>
-              @if (task().objectiveId) {
-                <option [value]="task().objectiveId">
-                  Current association — confirm it belongs to the destination
-                </option>
-              }
-              @for (objective of objectives(); track objective.id) {
-                <option [value]="objective.id">{{ objective.title }}</option>
-              }
-            </select></label
-          >
           <p class="muted small">
-            Choose a destination objective or explicitly keep the task independent. A different
-            week's objective is never reassigned by title.
+            Goal, Skill Tree and meeting references migrate atomically. Goals outside their period
+            require explicit promotion or unlinking during review. Timer and completion history
+            remain protected.
           </p>
         }
-        @if (request.kind === 'upsert-objective') {
-          <pq-objective-fields
-            [draft]="objective()"
-            [tasks]="source()?.tasks || []"
-            [goals]="references.goals.data()"
-            [weekId]="source()?.weekId || ''"
-            [endDate]="source()?.endDate || ''"
-            (changed)="objectiveChanged($event)"
+        @if (isGoal()) {
+          <pq-goal-fields
+            [draft]="goal()"
+            [defaultDate]="date()"
+            [showActivities]="true"
+            [existingTasks]="sourceGoal()?.linkedTasks || []"
+            (changed)="goalChanged($event)"
           />
+          <p class="muted small">
+            Goal progress and manual validation are independent. Creating a goal does not create a
+            weekly plan or award XP.
+          </p>
+        }
+        @if (isGoalAction()) {
+          <p>{{ title() }}: {{ sourceGoal()?.title }}</p>
+          <p class="muted small">
+            {{
+              request.goalAction === 'archive'
+                ? 'Archiving preserves history and is permanent under the existing goal policy. Archived goals cannot be edited or reopened.'
+                : 'This action changes manual validation only. Task status, derived progress and earned XP remain independent.'
+            }}
+          </p>
         }
         @if (isDeletion()) {
-          <p>Delete {{ existingTask()?.title || objective().title || source()?.title }}?</p>
+          <p>Delete {{ existingTask()?.title || source()?.title }}?</p>
           <p class="muted small">
-            Only unstarted, unreferenced records without protected timer, XP or validation history
-            are eligible. No Research Goals or external records are deleted.
+            Only eligible records without protected timer, completion or research references can be
+            deleted. Goals and research history are preserved.
           </p>
           <label class="check-option"
             ><input
@@ -218,24 +210,19 @@
               (change)="deletionConfirmed.set($any($event.target).checked); changed()"
             />I confirm deletion of this eligible record.</label
           >
-        } @else if (request.kind === 'validate-objective' || request.kind === 'reopen-objective') {
-          <p>{{ title() }}: {{ objective().title }}.</p>
-          <p class="muted small">
-            This does not change Research Goal completion, task status or XP.
-          </p>
         }
-        @if (isTask() || isPlan() || request.kind === 'upsert-objective') {
-          <pq-reference-status label="Research goal" [status]="references.goals" />
+        @if (isTask() || isPlan()) {
+          <pq-reference-status label="Goal" [status]="references.goals" />
         }
-        @if (request.kind === 'workload' || (lastProjection() && !isDeletion())) {
+        @if (request.kind === 'workload' || (lastProjection()?.plans?.length && !isDeletion())) {
           <details
             class="workload-section"
             [open]="request.kind === 'workload' || !!lastProjection()?.issues?.length"
           >
             <summary>Adjust workload without losing this draft</summary>
             <p class="muted small">
-              Capacity and eligible estimate changes are kept locally. Review again after any
-              adjustment; one confirmation saves everything together.
+              Review again after adjusting capacity or pending estimates. One confirmation saves
+              everything together.
             </p>
             @if (adjustments().length) {
               <button type="button" class="button" (click)="discardWorkload()">
@@ -255,22 +242,23 @@
       </fieldset>
       @if (error()) {
         <p class="muted small">
-          The draft has been retained. Correct the fields or review the latest state before trying
-          again.
+          Your draft is retained. Correct its fields or inspect the latest saved state.
         </p>
         @if (stale() && source()) {
           <button type="button" class="button" [disabled]="busy()" (click)="inspectLatest()">
             Inspect latest weekly plan
           </button>
         }
+        @if (stale() && sourceGoal()) {
+          <button type="button" class="button" [disabled]="busy()" (click)="inspectLatestGoal()">
+            Inspect latest goal
+          </button>
+        }
       }
       @if (latest(); as latest) {
         <section class="review stack">
           <h3>Latest saved weekly plan</h3>
-          <p>
-            {{ latest.title }} / Capacity {{ text(latest.capacityMinutes) }} / Planned
-            {{ text(latest.workload.plannedMinutes) }}
-          </p>
+          <p>{{ latest.title }} / Planned {{ text(latest.workload.plannedMinutes) }}</p>
           @for (task of latest.tasks; track task.id) {
             <p class="small">
               {{ task.title }} / {{ task.status }} / {{ text(task.estimatedMinutes) }} /
@@ -281,6 +269,49 @@
             Use latest plan version and keep my draft
           </button>
         </section>
+      }
+      @if (latestGoal(); as latest) {
+        <section class="review stack">
+          <h3>Latest saved goal</h3>
+          <p>{{ latest.title }} / {{ latest.scope }} / {{ latest.status }}</p>
+          <p>{{ latest.description }}</p>
+          <button type="button" class="button" (click)="rebaseGoal()">
+            Use latest goal version and keep my draft
+          </button>
+        </section>
+      }
+      @if (lastProjection(); as projection) {
+        @for (issue of projection.issues; track issue.id) {
+          @if (issue.goalId && issue.promotions?.length) {
+            <section class="review stack promotion" aria-label="Goal promotion">
+              <h3>Resolve goal period</h3>
+              <p>{{ issue.message }}</p>
+              <label
+                >Resolution for this goal<select
+                  aria-label="Resolution for this goal"
+                  [value]="goalResolutionValue(issue.goalId)"
+                  (change)="resolveGoal(issue.goalId, $event)"
+                >
+                  <option value="">Choose an explicit resolution</option>
+                  @for (option of issue.promotions; track option.scope) {
+                    <option [value]="option.scope">
+                      Promote to {{ scopeLabel(option.scope) }} Goal{{
+                        option.month ? ' / ' + option.month : ''
+                      }}
+                    </option>
+                  }
+                  @if (isTask() || request.kind === 'move-task') {
+                    <option value="unlink">Unlink this task and preserve the goal</option>
+                  }
+                </select></label
+              >
+              <p class="muted small">
+                Review again, then confirm to apply the association and promotion atomically. Cancel
+                leaves saved data untouched.
+              </p>
+            </section>
+          }
+        }
       }
       @if (preview(); as preview) {
         <section class="review stack" aria-label="Planning review">
@@ -316,7 +347,7 @@
           class="button primary"
           [disabled]="busy() || loading() || (request.kind === 'create-plan' && !!context()?.plan)"
         >
-          {{ busy() ? 'Working…' : 'Review changes' }}</button><button
+          {{ busy() ? 'Working...' : 'Review changes' }}</button><button
           type="button"
           class="button"
           [disabled]="busy()"

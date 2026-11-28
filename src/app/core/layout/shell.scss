@@ -468,3 +468,66 @@ main {
     transition: none;
   }
 }
+
+.quick-create-trigger {
+  white-space: nowrap;
+  gap: 7px;
+  font-size: 11px;
+  padding: 8px 12px;
+  min-height: 36px;
+}
+.quick-create-trigger pq-icon {
+  width: 15px;
+  height: 15px;
+}
+.quick-create-trigger .quick-chevron {
+  width: 12px;
+  height: 12px;
+}
+.quick-create-menu > button {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.quick-create-menu > button:hover {
+  background: var(--primary-soft);
+}
+.quick-create-menu > button > pq-icon {
+  color: var(--primary-text);
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.quick-create-menu > button strong {
+  font-size: 12px;
+  display: block;
+}
+.quick-create-menu > button small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.quick-create-menu {
+  width: 280px;
+}
+@media (max-width: 1200px) {
+  .quick-create-trigger > span,
+  .quick-create-trigger .quick-chevron {
+    display: none;
+  }
+  .quick-create-trigger {
+    width: 36px;
+    padding: 8px;
+    justify-content: center;
+  }
+}

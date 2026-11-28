@@ -126,8 +126,8 @@
             >
           } @else {
             <p class="muted small">
-              Only the imported title and notes are applied. Tasks, objectives, capacity, history
-              and research links are preserved.
+              Only the imported title and notes are applied. Tasks, goals, capacity, history and
+              research links are preserved.
             </p>
           }
           <p class="muted small">
@@ -140,7 +140,23 @@
             }
           </ul>
           @for (issue of merge.issues; track issue.id) {
-            @if (issue.code !== 'WORKLOAD_EXCEEDED') {
+            @if (issue.goalId && issue.promotions?.length) {
+              <label
+                >{{ issue.message
+                }}<select
+                  aria-label="Goal promotion"
+                  [value]="goalResolutionValue(issue.goalId)"
+                  (change)="resolveGoal(issue.goalId, $event)"
+                >
+                  <option value="">Choose an explicit promotion</option>
+                  @for (option of issue.promotions; track option.scope) {
+                    <option [value]="option.scope">
+                      Promote to {{ scopeLabel(option.scope) }} Goal {{ option.month || '' }}
+                    </option>
+                  }
+                </select></label
+              >
+            } @else if (issue.code !== 'WORKLOAD_EXCEEDED') {
               <label
                 >{{ issue.message
                 }}<select
@@ -152,7 +168,7 @@
                     Preserve existing records / skip this incoming update
                   </option>
                   @if (issue.id.startsWith('objective:')) {
-                    <option value="new">Add as a new objective</option>
+                    <option value="new">Add as a new Weekly Goal</option>
                   }
                 </select></label
               >
@@ -161,8 +177,8 @@
           @for (plan of merge.plans; track plan.weekId) {
             <p class="muted small">
               Resulting week: {{ plan.tasks.length }} tasks /
-              {{ plan.objectiveDetails.length }} objectives. Actual research time is independent of
-              capacity.
+              {{ plan.objectiveDetails.length }} legacy goal sources. Actual research time is
+              independent of capacity.
             </p>
             @if (importMode() === 'merge') {
               <pq-workload-editor
@@ -173,41 +189,14 @@
               />
             }
           }
-          @if (importMode() === 'merge') {
-            @if (!goalsOpen()) {
-              <button
-                type="button"
-                class="button"
-                [disabled]="!merge.canConfirm"
-                (click)="openGoals()"
-              >
-                Review optional Research Goal proposals
-              </button>
-            }
-            @if (goalsOpen()) {
-              <pq-reference-status label="Research goal" [status]="references.goals" />
-              @for (objective of goalProposals(); track objective.id; let index = $index) {
-                <details>
-                  <summary>Goal proposal: {{ objective.title }}</summary>
-                  <pq-objective-fields
-                    [draft]="objective"
-                    [tasks]="merge.plans[0].tasks"
-                    [weekId]="merge.selectedWeekId"
-                    [endDate]="merge.plans[0].endDate"
-                    [goals]="references.goals.data()"
-                    (changed)="goalChanged(index, $event)"
-                  />
-                </details>
-              }
-            }
-          }
-          <button type="button" class="button" [disabled]="busy()" (click)="validate()">
-            Review merge and workload changes
-          </button>
         </section>
       }
       <section class="objectives-preview">
-        <h3>Weekly objectives</h3>
+        <h3>Weekly Goals</h3>
+        <p class="muted small">
+          Legacy objectives become unified Weekly Goals with stable source mappings. Review identity
+          conflicts before saving.
+        </p>
         <ul>
           @for (objective of result.plan.objectives; track $index) {
             <li>{{ objective }}</li>

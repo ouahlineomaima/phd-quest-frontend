@@ -15,7 +15,6 @@ import type { Subscription } from 'rxjs';
 import { PlanningApi } from '../services/planning-api';
 import type {
   EditorRequest,
-  ObjectiveDraft,
   PlanDraft,
   PlanningCommand,
   PlanningContext,
@@ -23,10 +22,10 @@ import type {
   TaskDraft,
   WorkloadDraft,
 } from '../models/planning.models';
-import type { SavedWeeklyPlan, WeeklyObjective } from '../models/weekly-plan.models';
-import { durationText, objectiveCommand, rebaseTaskDraft } from '../models/planning.models';
+import type { SavedWeeklyPlan } from '../models/weekly-plan.models';
+import { durationText, rebaseTaskDraft } from '../models/planning.models';
 import { WeeklyPlansApi } from '../services/weekly-plans.service';
-import { researchError } from '../../../core/services/research-api';
+import { ResearchApi, researchError } from '../../../core/services/research-api';
 import { GamificationState } from '../../../core/services/gamification.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ResearchReferences } from '../../../shared/state/research-references';
@@ -34,21 +33,18 @@ import { ReferenceStatusNotice } from '../../../shared/components/reference-stat
 import { Loading } from '../../../shared/components/ui';
 import { DurationInput } from './duration-input';
 import { TaskFields } from './task-fields';
-import { ObjectiveFields } from './objective-fields';
+import { GoalFields } from '../../goals/goal-fields';
+import { goalDraft, canonicalWeek, goalTypeLabel } from '../../goals/goal.models';
+import type { GoalDraft, GoalChoice } from '../../goals/goal.models';
+import type { Goal } from '../../../core/services/research-api';
+import { GoalType, GoalStatus } from '../../../shared/models/domain.enums';
 import { WorkloadEditor } from './workload-editor';
 
 @Component({
   selector: 'pq-planning-editor',
   standalone: true,
   providers: [ResearchReferences],
-  imports: [
-    Loading,
-    DurationInput,
-    TaskFields,
-    ObjectiveFields,
-    WorkloadEditor,
-    ReferenceStatusNotice,
-  ],
+  imports: [Loading, DurationInput, TaskFields, GoalFields, WorkloadEditor, ReferenceStatusNotice],
   templateUrl: './planning-editor.html',
   styleUrl: './planning-editor.scss',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -74,12 +70,17 @@ export class PlanningEditor {
   readonly date = signal('');
   readonly plan = signal<PlanDraft>({});
   readonly task = signal<TaskDraft>(this.emptyTask(''));
-  readonly objective = signal<ObjectiveDraft>({ title: '' });
+  readonly goal = signal<GoalDraft>({ title: '', scope: GoalType.Research });
+  readonly sourceGoal = signal<Goal | null>(null);
+  readonly latestGoal = signal<Goal | null>(null);
+  readonly goalResolutions = signal<NonNullable<PlanningCommand['goalResolutions']>>([]);
+  private readonly research = inject(ResearchApi);
   readonly adjustments = signal<WorkloadDraft[]>([]);
   readonly preview = signal<PlanningPreview | null>(null);
   readonly lastProjection = signal<PlanningPreview | null>(null);
   readonly deletionConfirmed = signal(false);
   readonly text = durationText;
+  readonly scopeLabel = goalTypeLabel;
   private opener: HTMLElement | null = null;
   private contextRequest?: Subscription;
   private commandRequest?: Subscription;
@@ -97,10 +98,22 @@ export class PlanningEditor {
   readonly isPlan = computed(() =>
     ['create-plan', 'edit-plan'].includes(this.request()?.kind ?? ''),
   );
+  readonly isGoal = computed(() =>
+    ['create-goal', 'edit-goal'].includes(this.request()?.kind ?? ''),
+  );
+  readonly isGoalAction = computed(() => this.request()?.kind === 'goal-action');
   readonly isDeletion = computed(() => this.request()?.kind.startsWith('delete-') ?? false);
   readonly title = computed(
     () =>
       ({
+        'create-goal': 'New goal',
+        'edit-goal': 'Edit goal',
+        'goal-action':
+          this.request()?.goalAction === 'complete'
+            ? 'Validate goal'
+            : this.request()?.goalAction === 'reopen'
+              ? 'Reopen goal'
+              : 'Archive goal',
         'create-plan': 'New Weekly Plan',
         'edit-plan': 'Edit Weekly Plan',
         'create-task': 'New Research Task',
@@ -118,19 +131,16 @@ export class PlanningEditor {
         'reopen-objective': 'Reopen Weekly Objective',
       })[this.request()?.kind ?? 'create-task'],
   );
-  readonly objectives = computed<WeeklyObjective[]>(() =>
-    this.request()?.kind === 'create-plan'
-      ? (this.plan().objectives ?? []).map((item) => ({
-          id: item.id!,
-          title: item.title,
-          description: item.description ?? '',
-          deliverable: item.deliverable ?? '',
-          goalId: item.goalMode === 'existing' ? (item.goalId ?? null) : null,
-          validatedAt: null,
-          firstValidatedAt: null,
-        }))
-      : (this.context()?.plan?.objectiveDetails ?? this.source()?.objectiveDetails ?? []),
-  );
+  readonly goalChoices = computed<GoalChoice[]>(() => [
+    ...this.references.goals.data(),
+    ...(this.plan().goals ?? []).map((goal) => ({
+      ...goal,
+      id: goal.draftId!,
+      weekId: this.context()?.weekId,
+      scope: GoalType.Weekly,
+      status: GoalStatus.Active,
+    })),
+  ]);
   readonly workloadPlans = computed(
     () =>
       this.lastProjection()?.plans ??
@@ -182,7 +192,6 @@ export class PlanningEditor {
       priority: 'medium',
       isOptional: false,
       deliverable: '',
-      objectiveId: null,
       goalIds: [],
     };
   }
@@ -219,7 +228,6 @@ export class PlanningEditor {
             priority: task.priority,
             isOptional: task.isOptional,
             deliverable: task.deliverable,
-            objectiveId: request.kind === 'duplicate-task' ? null : (task.objectiveId ?? null),
             ...(request.kind === 'edit-task' ? {} : { goalIds: [] }),
           }
         : this.emptyTask(date),
@@ -239,38 +247,41 @@ export class PlanningEditor {
             theme: '',
             notes: '',
             capacityMinutes: 360,
-            objectives: [],
+            goals: [],
             tasks: [],
           },
     );
-    const objective = request.plan?.objectiveDetails.find(
-      (item) => item.id === request.objectiveId,
-    );
-    this.objective.set(
-      objective
-        ? {
-            id: objective.id,
-            title: objective.title,
-            description: objective.description,
-            deliverable: objective.deliverable,
-            goalMode: objective.goalId ? 'existing' : 'independent',
-            ...(objective.goalId ? { goalId: objective.goalId } : {}),
-            goalTaskIds: [],
-          }
+    this.sourceGoal.set(request.goal ?? null);
+    this.latestGoal.set(null);
+    this.goalResolutions.set([]);
+    const scope = request.goalScope ?? GoalType.Research;
+    this.goal.set(
+      request.goal
+        ? goalDraft(request.goal)
         : {
-            id: 'o-' + crypto.randomUUID().replaceAll('-', ''),
             title: '',
             description: '',
             deliverable: '',
-            goalMode: 'independent',
-            goalTaskIds: [],
+            scope,
+            weekId: scope === GoalType.Weekly ? canonicalWeek(date) : null,
+            month: scope === GoalType.Monthly ? date.slice(0, 7) : null,
+            linkedTaskIds: [],
           },
     );
     this.references.goals.load();
-    this.loadContext(date);
+    if (this.isGoal() || this.isGoalAction()) this.loading.set(false);
+    else this.loadContext(date);
     queueMicrotask(() => {
       const dialog = this.dialog().nativeElement;
       if (!dialog.open) dialog.showModal();
+      if (request.focusGoals)
+        requestAnimationFrame(() => {
+          const field = dialog.querySelector<HTMLElement>(
+            'pq-goal-picker input, pq-task-links-picker input, pq-task-links-picker select',
+          );
+          field?.scrollIntoView({ block: 'center' });
+          field?.focus();
+        });
     });
   }
   loadContext(date = this.date(), acceptWorkloadVersions = false) {
@@ -340,47 +351,60 @@ export class PlanningEditor {
     this.plan.update((draft) => ({ ...draft, ...fields }));
     this.changed();
   }
-  objectiveChanged(objective: ObjectiveDraft) {
-    this.objective.set(objective);
+  goalChanged(goal: GoalDraft) {
+    this.goal.set(goal);
     this.changed();
   }
-  moveObjectiveChanged(event: Event) {
-    this.task.update((task) => ({ ...task, objectiveId: this.value(event) || null }));
-    this.changed();
-  }
-  addObjective() {
+  addGoal() {
     this.planChanged({
-      objectives: [
-        ...(this.plan().objectives ?? []),
+      goals: [
+        ...(this.plan().goals ?? []),
         {
-          id: 'o-' + crypto.randomUUID().replaceAll('-', ''),
+          draftId: 'g-' + crypto.randomUUID().replaceAll('-', ''),
           title: '',
-          goalMode: 'independent',
-          goalTaskIds: [],
+          scope: GoalType.Weekly,
+          weekId: this.context()?.weekId ?? canonicalWeek(this.date()),
+          month: null,
         },
       ],
     });
   }
-  initialObjectiveChanged(index: number, objective: ObjectiveDraft) {
-    this.planChanged({
-      objectives: this.plan().objectives!.map((item, i) => (i === index ? objective : item)),
-    });
+  initialGoalChanged(index: number, goal: GoalDraft) {
+    this.planChanged({ goals: this.plan().goals!.map((item, i) => (i === index ? goal : item)) });
   }
-  removeInitialObjective(index: number) {
-    const id = this.plan().objectives![index].id;
+  removeInitialGoal(index: number) {
+    const id = this.plan().goals![index].draftId;
     if (
-      this.plan().tasks?.some((task) => task.objectiveId === id) &&
-      !window.confirm(
-        'Remove this draft objective and clear its associations from unsaved draft tasks?',
-      )
+      this.plan().tasks?.some((task) => task.goalIds?.includes(id!)) &&
+      !window.confirm('Remove this unsaved goal and its draft task associations?')
     )
       return;
     this.planChanged({
-      objectives: this.plan().objectives!.filter((_item, i) => i !== index),
-      tasks: this.plan().tasks?.map((task) =>
-        task.objectiveId === id ? { ...task, objectiveId: null } : task,
-      ),
+      goals: this.plan().goals!.filter((_item, i) => i !== index),
+      tasks: this.plan().tasks?.map((task) => ({
+        ...task,
+        goalIds: task.goalIds?.filter((goalId) => goalId !== id),
+      })),
     });
+  }
+  resolveGoal(goalId: string, event: Event) {
+    const value = this.value(event);
+    const issue = this.lastProjection()?.issues.find((issue) => issue.goalId === goalId);
+    const choice =
+      value === 'unlink'
+        ? { goalId, action: 'unlink' as const }
+        : issue?.promotions?.find((option) => String(option.scope) === value);
+    this.goalResolutions.update((items) => [
+      ...items.filter((item) => item.goalId !== goalId),
+      ...(choice
+        ? ['action' in choice ? choice : { goalId, action: 'promote' as const, ...choice }]
+        : []),
+    ]);
+    this.changed();
+  }
+  goalResolutionValue(goalId: string) {
+    const choice = this.goalResolutions().find((item) => item.goalId === goalId);
+    return choice?.action === 'unlink' ? 'unlink' : (choice?.scope ?? '');
   }
   addTask() {
     this.planChanged({
@@ -391,26 +415,10 @@ export class PlanningEditor {
     });
   }
   initialTaskChanged(index: number, task: TaskDraft) {
-    this.planChanged({
-      tasks: this.plan().tasks!.map((item, i) => (i === index ? task : item)),
-      objectives: this.plan().objectives?.map((objective) => ({
-        ...objective,
-        goalTaskIds:
-          objective.id === task.objectiveId
-            ? objective.goalTaskIds
-            : objective.goalTaskIds?.filter((id) => id !== task.id),
-      })),
-    });
+    this.planChanged({ tasks: this.plan().tasks!.map((item, i) => (i === index ? task : item)) });
   }
   removeInitialTask(index: number) {
-    const id = this.plan().tasks![index].id;
-    this.planChanged({
-      tasks: this.plan().tasks!.filter((_item, i) => i !== index),
-      objectives: this.plan().objectives?.map((objective) => ({
-        ...objective,
-        goalTaskIds: objective.goalTaskIds?.filter((taskId) => taskId !== id),
-      })),
-    });
+    this.planChanged({ tasks: this.plan().tasks!.filter((_item, i) => i !== index) });
   }
   adjustmentChanged(draft: WorkloadDraft) {
     this.adjustments.update((drafts) => [
@@ -450,6 +458,7 @@ export class PlanningEditor {
       ...(request.objectiveId ? { objectiveId: request.objectiveId } : {}),
       date: this.date(),
       workload: this.adjustments(),
+      goalResolutions: this.goalResolutions(),
     };
     if (this.isPlan())
       command.plan = {
@@ -457,7 +466,10 @@ export class PlanningEditor {
         ...(request.kind === 'create-plan'
           ? {
               tasks: this.plan().tasks?.map((task) => this.cleanTask(task)),
-              objectives: this.plan().objectives?.map(objectiveCommand),
+              goals: this.plan().goals?.map((goal) => ({
+                ...goal,
+                weekId: this.context()?.weekId,
+              })),
             }
           : {}),
       };
@@ -467,10 +479,20 @@ export class PlanningEditor {
         command.plan = { capacityMinutes: this.plan().capacityMinutes };
     }
     if (request.kind === 'move-task') {
-      command.task = { objectiveId: this.task().objectiveId ?? null };
       command.plan = { capacityMinutes: this.plan().capacityMinutes };
     }
-    if (request.kind === 'upsert-objective') command.objective = objectiveCommand(this.objective());
+    if (this.isGoal()) {
+      command.goal = this.goal();
+      if (this.sourceGoal()) {
+        command.goalId = this.sourceGoal()!.id;
+        command.goalVersion = this.sourceGoal()!.editVersion;
+      }
+    }
+    if (this.isGoalAction()) {
+      command.goalId = this.sourceGoal()!.id;
+      command.goalVersion = this.sourceGoal()!.editVersion;
+      command.goalAction = request.goalAction;
+    }
     if (this.isDeletion() && this.deletionConfirmed())
       command.confirmation =
         request.kind === 'delete-plan'
@@ -574,31 +596,6 @@ export class PlanningEditor {
           draft = { ...draft, [field]: latest[field] };
       this.plan.set(draft);
     }
-    if (request.objectiveId && original) {
-      const before = original.objectiveDetails.find((item) => item.id === request.objectiveId),
-        current = latest.objectiveDetails.find((item) => item.id === request.objectiveId);
-      if (!current || !before) {
-        this.toasts.show(
-          'This objective is no longer available. Your draft is retained; choose the current objective explicitly.',
-          'error',
-        );
-        return;
-      }
-      let draft = { ...this.objective() };
-      for (const field of ['title', 'description', 'deliverable'] as const)
-        if ((draft[field] ?? '') === before[field]) draft = { ...draft, [field]: current[field] };
-      if (
-        (draft.goalId ?? null) === before.goalId &&
-        draft.goalMode !== 'create' &&
-        draft.goalMode === (before.goalId ? 'existing' : 'independent')
-      )
-        draft = {
-          ...draft,
-          goalMode: current.goalId ? 'existing' : 'independent',
-          goalId: current.goalId ?? undefined,
-        };
-      this.objective.set(draft);
-    }
     this.source.set(latest);
     this.latest.set(null);
     this.stale.set(false);
@@ -612,6 +609,60 @@ export class PlanningEditor {
     this.loadContext(this.date(), true);
     this.toasts.show(
       'Untouched fields now use the latest saved values. Your edits and workload drafts are retained; protected task values remain authoritative. Review again before saving.',
+      'info',
+    );
+  }
+  inspectLatestGoal() {
+    const goal = this.sourceGoal();
+    if (!goal || this.busy()) return;
+    this.busy.set(true);
+    this.research
+      .get<Goal[]>('goals')
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (items) => {
+          const latest = items.find((item) => item.id === goal.id);
+          this.latestGoal.set(latest ?? null);
+          this.busy.set(false);
+          if (!latest)
+            this.toasts.show('The goal no longer exists. Your draft is retained.', 'error');
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.fail(error);
+        },
+      });
+  }
+  rebaseGoal() {
+    const current = this.latestGoal(),
+      old = this.sourceGoal();
+    if (!current || !old) return;
+    const before = goalDraft(old),
+      after = goalDraft(current);
+    let draft = { ...this.goal() };
+    for (const field of [
+      'title',
+      'description',
+      'deliverable',
+      'scope',
+      'weekId',
+      'month',
+      'targetDate',
+      'relatedWeekId',
+      'relatedRoadmapLevel',
+      'linkedTaskIds',
+    ] as const)
+      if (JSON.stringify(draft[field] ?? null) === JSON.stringify(before[field] ?? null))
+        draft = { ...draft, [field]: after[field] };
+    this.goal.set(draft);
+    this.sourceGoal.set(current);
+    this.latestGoal.set(null);
+    this.stale.set(false);
+    this.preview.set(null);
+    this.lastProjection.set(null);
+    this.goalResolutions.set([]);
+    this.toasts.show(
+      'Untouched goal fields now use the latest values. Review your retained edits again.',
       'info',
     );
   }

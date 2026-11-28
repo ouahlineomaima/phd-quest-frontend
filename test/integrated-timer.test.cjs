@@ -28,6 +28,50 @@ const {
   displayedSeconds,
   elapsedSinceResponse,
 } = require('../src/app/core/services/focus-timer-state.ts');
+const {
+  canonicalWeek,
+  scopeOf,
+  goalFitsDate,
+  goalDraft,
+  weekLabel,
+} = require('../src/app/features/goals/goal.models.ts');
+const { GoalType } = require('../src/app/shared/models/domain.enums.ts');
+const { TaskCardDetailsState } = require('../src/app/features/weekly-plan/components/plan-task.ts');
+test('goal periods use calendar dates across Sunday, leap-day and year boundaries', () => {
+  assert.equal(canonicalWeek('2026-11-28'), '2026-11-22');
+  assert.equal(canonicalWeek('2026-11-29'), '2026-11-29');
+  assert.equal(canonicalWeek('2027-01-01'), '2026-12-27');
+  assert.equal(canonicalWeek('2024-02-29'), '2024-02-25');
+  for (const invalid of ['2026-02-29', '2026-11-31', '2026-2-03'])
+    assert.equal(canonicalWeek(invalid), '');
+  const weekly = { scope: GoalType.Weekly, weekId: '2026-11-29' };
+  assert.equal(goalFitsDate(weekly, '2026-12-01'), true);
+  assert.equal(goalFitsDate(weekly, '2026-12-06'), false);
+  assert.equal(goalFitsDate({ scope: GoalType.Monthly, month: '2026-11' }, '2026-12-01'), false);
+  assert.equal(goalFitsDate({ scope: GoalType.Monthly, month: '2026-12' }, '2026-12-01'), true);
+  assert.match(weekLabel('2026-12-27'), /2026.*2027/);
+});
+test('legacy classification never narrows goal scope and editing clones task selections', () => {
+  const legacy = {
+    title: 'Existing research',
+    type: GoalType.Weekly,
+    linkedTaskIds: ['2026-11-22:read'],
+  };
+  assert.equal(scopeOf(legacy), GoalType.Research);
+  assert.equal(goalFitsDate(legacy, '2027-01-01'), true);
+  const draft = goalDraft(legacy);
+  draft.linkedTaskIds.push('2026-12-06:write');
+  assert.equal(legacy.linkedTaskIds.length, 1);
+  assert.equal(draft.scope, GoalType.Research);
+});
+test('task details expansion is independent for identical task IDs in different weeks', () => {
+  const state = new TaskCardDetailsState();
+  state.set('2026-11-22:read', false);
+  assert.equal(state.values().get('2026-11-22:read'), false);
+  assert.equal(state.values().get('2026-11-29:read') ?? true, true);
+  state.set('2026-11-29:read', true);
+  assert.equal(state.values().get('2026-11-22:read'), false);
+});
 const { FocusTimer } = require('../src/app/core/services/focus-timer.service.ts');
 const { FocusApi } = require('../src/app/core/services/focus-api.ts');
 const { Focus } = require('../src/app/features/focus/focus.ts');

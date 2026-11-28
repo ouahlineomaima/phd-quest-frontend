@@ -1,3 +1,4 @@
+import { GoalDetails } from '../../features/goals/goal-details';
 import { FocusTimer } from '../services/focus-timer.service';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
@@ -25,6 +26,7 @@ import { GamificationState } from '../services/gamification.service';
     Brand,
     GamificationHeader,
     PlanningEditor,
+    GoalDetails,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -132,7 +134,7 @@ export class Shell {
     const menu = this.quick()?.nativeElement;
     if (menu?.matches(':popover-open')) menu.hidePopover();
   }
-  quickCreate(kind: 'create-task' | 'create-plan') {
+  quickCreate(kind: 'create-task' | 'create-plan' | 'create-goal') {
     this.closeQuick();
     this.planning.open(kind, { date: this.calendar.summary()?.todayActivity.date });
   }

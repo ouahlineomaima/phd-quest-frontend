@@ -45,6 +45,16 @@
       <pq-notification [message]="error()" tone="error" />
     }
     @if (preview(); as p) {
+      @if (p.goalMigration && (p.goalMigration.created || p.goalMigration.reused)) {
+        <p class="notice">
+          Legacy weekly outcomes will become unified Goals during this atomic restore:
+          {{ p.goalMigration.created }} Weekly Goals created,
+          {{ p.goalMigration.reused }} compatible goals reused.
+          {{ p.goalMigration.validated }} historical validations and
+          {{ p.goalMigration.taskAssociations }} explicit task associations are preserved. No
+          migration XP or achievements are awarded.
+        </p>
+      }
       @if (p.preparationCampAdded) {
         <p class="notice">
           This older backup has twelve research chapters. A new, uncompleted Preparation Camp will

@@ -21,6 +21,7 @@ interface BackupPreview {
   schemaVersion: number;
   settings: { timezone: string };
   preparationCampAdded?: boolean;
+  goalMigration?: { created: number; reused: number; validated: number; taskAssociations: number };
   counts: Record<string, number>;
   digest: string;
   revision: number;

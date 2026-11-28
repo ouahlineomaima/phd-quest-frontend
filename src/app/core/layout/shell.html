@@ -54,7 +54,7 @@
   <div class="header-actions">
     <button
       id="quick-create"
-      class="icon-button"
+      class="button create-outline quick-create-trigger"
       aria-label="Quick create"
       title="Quick create"
       [attr.aria-expanded]="quickOpen()"
@@ -62,7 +62,8 @@
       [disabled]="!calendar.summary()"
       (click)="toggleQuick($event)"
     >
-      <pq-icon name="plus" />
+      <pq-icon name="plus" /><span>Quick create</span
+      ><pq-icon class="quick-chevron" name="chevron-down" />
     </button>
     <button
       class="icon-button"
@@ -123,10 +124,19 @@
   [style.top.px]="quickTop()"
   (toggle)="quickOpen.set(quick.matches(':popover-open'))"
 >
-  <button type="button" class="button" (click)="quickCreate('create-task')">
-    New Research Task
+  <button type="button" (click)="quickCreate('create-task')">
+    <pq-icon name="task-plus" /><span
+      ><strong>New task</strong><small>Schedule a research activity.</small></span
+    ></button
+  ><button type="button" (click)="quickCreate('create-plan')">
+    <pq-icon name="calendar-plus" /><span
+      ><strong>New weekly plan</strong><small>Prepare a new research week.</small></span
+    ></button
+  ><button type="button" (click)="quickCreate('create-goal')">
+    <pq-icon name="target" /><span
+      ><strong>New goal</strong><small>Define a research outcome.</small></span
+    >
   </button>
-  <button type="button" class="button" (click)="quickCreate('create-plan')">New Weekly Plan</button>
   @if (planning.lastSaved(); as saved) {
     <a
       class="button"
@@ -189,3 +199,5 @@
   </main>
 </div>
 <pq-planning-editor />
+
+<pq-goal-details />

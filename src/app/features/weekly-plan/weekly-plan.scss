@@ -412,3 +412,48 @@ pq-progress {
 .planning-actions {
   flex-wrap: wrap;
 }
+
+.daily-focus-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.daily-focus-heading > pq-section-heading {
+  flex: 1;
+  min-width: 0;
+}
+.daily-focus-heading .button {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 11px;
+}
+.daily-focus-heading .button pq-icon {
+  width: 14px;
+  height: 14px;
+}
+.daily-completion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 7px;
+}
+.daily-completion pq-progress {
+  flex: 1;
+  min-width: 0;
+}
+.daily-completion > span {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.streak-help {
+  font-size: 9px;
+  margin-bottom: 18px;
+}
+.unsaved-goals {
+  display: block;
+  max-width: 660px;
+  margin-top: 20px;
+}

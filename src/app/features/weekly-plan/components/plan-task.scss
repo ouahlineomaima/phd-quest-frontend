@@ -1,149 +1,213 @@
-:host {
-  display: block;
-  min-width: 0;
-}
 article {
+  padding: 20px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 18px;
   background: var(--background);
+  min-width: 0;
 }
-article.completed {
-  border-color: var(--success);
+.task-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.task-badges {
+  gap: 7px;
+  min-width: 0;
+}
+.task-status {
+  gap: 6px;
+  flex-shrink: 0;
 }
 h3 {
   font-size: 15px;
-  margin: 16px 0 9px;
+  line-height: 1.6;
+  margin: 14px 0 7px;
   overflow-wrap: anywhere;
 }
 .description {
-  white-space: pre-wrap;
-  color: var(--muted);
   font-size: 12px;
-  line-height: 1.8;
+  line-height: 1.85;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.description-editor {
-  display: grid;
-  margin-top: 12px;
-  gap: 8px;
-}
-textarea {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 9px;
-  font: inherit;
+  color: var(--muted);
 }
 .task-meta {
   display: flex;
+  gap: 18px;
   flex-wrap: wrap;
-  gap: 16px;
-  margin: 17px 0;
-  font-size: 11px;
+  margin: 16px 0;
   color: var(--muted);
+  font-size: 11px;
 }
-.task-meta > span {
-  display: flex;
+.task-meta span {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-pq-icon {
+.task-meta pq-icon {
   width: 15px;
   height: 15px;
 }
-.deliverable {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
+.task-meta .gold {
+  color: var(--xp-gold);
+}
+.task-details {
   border-top: 1px solid var(--border);
-  padding-top: 14px;
 }
-.deliverable > pq-icon {
+.details-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 14px 0;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.details-toggle > pq-icon:first-child {
   color: var(--accent);
-  margin-top: 3px;
+  width: 16px;
+  height: 16px;
 }
-.deliverable span {
-  font-size: 9px;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.details-toggle > span {
+  flex: 1;
 }
-.deliverable p {
-  font-size: 12px;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
+.details-toggle > pq-icon:last-child {
+  width: 13px;
+  height: 13px;
+  transform: rotate(90deg);
 }
-.task-bottom {
-  margin-top: 16px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+.details-toggle > pq-icon.expanded:last-child {
+  transform: rotate(-90deg);
 }
-code {
-  font-size: 9px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-label {
+.details-body {
   display: grid;
-  gap: 5px;
-  font-size: 10px;
+  gap: 12px;
+  padding: 0 0 16px;
 }
-input {
-  width: 125px;
-  max-width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 9px;
-  font: inherit;
+.details-body > p {
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
+.details-body .small,
 .completion-time {
+  font-size: 10px !important;
+  color: var(--muted);
+}
+.linked-goal {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  border: 0;
+  background: none;
+  color: var(--primary-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+.linked-goal pq-icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.linked-goal span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.execution-row {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.execution-row form {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-left: auto;
+}
+.execution-row label {
+  width: 126px;
   font-size: 10px;
-  color: var(--success);
-  margin-bottom: 16px;
+}
+.execution-row small {
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.execution-row input {
+  height: 38px;
+  padding: 8px 10px;
+}
+.execution-row .button {
+  min-height: 38px;
+  font-size: 11px;
+  gap: 6px;
+}
+.execution-row .button pq-icon {
+  width: 15px;
+  height: 15px;
+}
+.complete-action {
+  white-space: nowrap;
+}
+.preview-note {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
 }
 .field-error {
   color: var(--warning);
   font-size: 11px;
   margin-top: 10px;
 }
-@media (max-width: 500px) {
-  form {
-    width: 100%;
+.completed {
+  border-color: color-mix(in srgb, var(--success) 30%, var(--border));
+}
+@media (max-width: 600px) {
+  article {
+    padding: 14px;
+  }
+  .task-header {
+    gap: 7px;
+  }
+  .task-meta {
+    gap: 9px 14px;
+  }
+  .execution-row {
+    align-items: stretch;
+    gap: 14px;
+  }
+  .execution-row form {
+    margin-left: 0;
+    flex: 1;
     justify-content: space-between;
+    flex-wrap: wrap;
   }
-  form .button {
-    font-size: 10px;
-    padding: 10px;
+  .execution-row label {
+    flex: 1;
+    min-width: 95px;
   }
-  input {
-    width: 110px;
+  .complete-action {
+    flex: 1;
   }
-}
-:host .task-management {
-  margin: 12px 0;
-}
-:host .task-management summary {
-  cursor: pointer;
-  color: var(--primary-text);
-  font-size: 11px;
-}
-:host .task-management .actions {
-  margin: 10px 0;
+  .execution-row .timer-action {
+    width: 100%;
+    justify-content: center;
+  }
+  h3 {
+    font-size: 14px;
+  }
 }

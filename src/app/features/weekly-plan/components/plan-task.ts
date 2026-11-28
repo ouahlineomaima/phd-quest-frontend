@@ -1,23 +1,34 @@
-import { Component, DestroyRef, computed, effect, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  Injectable,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { Router } from '@angular/router';
 import { Badge } from '../../../shared/components/ui';
 import { Icon } from '../../../shared/components/icon/icon';
-import type {
-  PlanTaskInput,
-  SavedTask,
-  SavedWeeklyPlan,
-  TaskAction,
-} from '../models/weekly-plan.models';
-import { planError, WeeklyPlansApi } from '../services/weekly-plans.service';
+import { ActionMenu } from '../../../shared/components/action-menu';
+import type { MenuAction } from '../../../shared/components/action-menu';
 import { FocusTimer } from '../../../core/services/focus-timer.service';
-import { Router } from '@angular/router';
-import { inject } from '@angular/core';
+import { PlanningApi } from '../services/planning-api';
+import type { Goal } from '../../../core/services/research-api';
 import { TaskStatus } from '../../../shared/models/domain.enums';
-
+import type { PlanTaskInput, SavedTask, TaskAction } from '../models/weekly-plan.models';
+@Injectable({ providedIn: 'root' })
+export class TaskCardDetailsState {
+  readonly values = signal(new Map<string, boolean>());
+  set(key: string, value: boolean) {
+    this.values.update((values) => new Map(values).set(key, value));
+  }
+}
 @Component({
   selector: 'pq-plan-task',
   standalone: true,
-  imports: [Badge, Icon],
+  imports: [Badge, Icon, ActionMenu],
   templateUrl: './plan-task.html',
   styleUrl: './plan-task.scss',
 })
@@ -26,38 +37,19 @@ export class PlanTask {
   readonly focusedMinutes = input(0);
   readonly weekId = input('');
   readonly planId = input('');
-  private readonly api = inject(WeeklyPlansApi);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly descriptionSaved = output<SavedWeeklyPlan>();
-  readonly descriptionBusy = output<boolean>();
-  readonly managed = output<'edit-task' | 'duplicate-task' | 'move-task' | 'delete-task'>();
-  readonly unstarted = computed(
-    () =>
-      this.saved()?.status === TaskStatus.Pending &&
-      !this.saved()?.firstCompletedAt &&
-      !this.saved()?.completedAt &&
-      !this.saved()?.actualMinutes,
-  );
-  readonly editingDescription = signal(false);
-  readonly descriptionDraft = signal('');
-  readonly descriptionError = signal('');
-  readonly savingDescription = signal(false);
-  readonly timer = inject(FocusTimer);
-  private readonly router = inject(Router);
-  async openTimer() {
-    if (!this.timer.snapshot() && this.timer.ready())
-      await this.timer.start('stopwatch', 25, this.weekId() + ':' + this.task().id);
-    else if (this.timer.snapshot()?.taskRef !== this.weekId() + ':' + this.task().id)
-      this.timer.error.set(
-        'A running or paused session already exists. Resume it or explicitly stop it before starting another task.',
-      );
-    void this.router.navigate(['/focus']);
-  }
+  readonly linkedGoals = input<Goal[]>([]);
   readonly interactive = input(false);
   readonly busy = input(false);
   readonly saving = input(false);
   readonly timezone = input('Africa/Casablanca');
   readonly requested = output<TaskAction>();
+  readonly managed = output<
+    'edit-task' | 'duplicate-task' | 'move-task' | 'delete-task' | 'link-goal'
+  >();
+  readonly timer = inject(FocusTimer);
+  private readonly router = inject(Router);
+  readonly planning = inject(PlanningApi);
+  private readonly details = inject(TaskCardDetailsState);
   readonly draft = signal('');
   readonly inputError = signal('');
   readonly saved = computed(() => {
@@ -68,7 +60,18 @@ export class PlanTask {
   readonly status = computed(() =>
     this.saved() ? (this.completed() ? 'Completed' : 'Pending') : 'Pending on import',
   );
-  private readonly taskState = computed(() => this.task().id + ':' + this.status());
+  readonly unstarted = computed(
+    () =>
+      this.saved()?.status === TaskStatus.Pending &&
+      !this.saved()?.firstCompletedAt &&
+      !this.saved()?.completedAt &&
+      !this.saved()?.actualMinutes &&
+      !this.saved()?.hasFocusHistory &&
+      this.timer.snapshot()?.taskRef !== this.identity(),
+  );
+  readonly identity = computed(() => this.weekId() + ':' + this.task().id);
+  readonly expanded = computed(() => this.details.values().get(this.identity()) ?? true);
+  private readonly taskState = computed(() => this.identity() + ':' + this.status());
   constructor() {
     effect(() => {
       this.taskState();
@@ -76,51 +79,53 @@ export class PlanTask {
       this.inputError.set('');
     });
   }
+  readonly actions = computed<MenuAction[]>(() => [
+    { id: 'edit-task', label: 'Edit task', icon: 'edit', disabled: this.busy() },
+    { id: 'duplicate-task', label: 'Duplicate task', icon: 'copy', disabled: this.busy() },
+    {
+      id: 'move-task',
+      label: 'Reschedule task',
+      icon: 'calendar',
+      disabled: this.busy() || !this.unstarted(),
+      reason: !this.unstarted() ? 'Timer or completion history is protected.' : undefined,
+    },
+    { id: 'link-goal', label: 'Link to goal', icon: 'target', disabled: this.busy() },
+    {
+      id: 'delete-task',
+      label: 'Delete task',
+      icon: 'trash',
+      disabled: this.busy() || !this.unstarted(),
+      danger: true,
+      reason: !this.unstarted() ? 'Timer or completion history is protected.' : undefined,
+    },
+  ]);
+  action(action: string) {
+    if (
+      action === 'edit-task' ||
+      action === 'duplicate-task' ||
+      action === 'move-task' ||
+      action === 'delete-task' ||
+      action === 'link-goal'
+    )
+      this.managed.emit(action);
+  }
+  toggleDetails() {
+    this.details.set(this.identity(), !this.expanded());
+  }
   edit(event: Event) {
     this.draft.set((event.target as HTMLInputElement).value);
     this.inputError.set('');
   }
-  editDescription() {
-    if (!this.interactive() || this.busy() || !this.saved()) return;
-    this.descriptionDraft.set(this.task().description ?? '');
-    this.descriptionError.set('');
-    this.editingDescription.set(true);
+  async openTimer() {
+    if (!this.timer.snapshot() && this.timer.ready())
+      await this.timer.start('stopwatch', 25, this.weekId() + ':' + this.task().id);
+    else if (this.timer.snapshot()?.taskRef !== this.weekId() + ':' + this.task().id)
+      this.timer.error.set(
+        'A running or paused session already exists. Resume it or explicitly stop it before starting another task.',
+      );
+    void this.router.navigate(['/focus']);
   }
-  updateDescriptionDraft(event: Event) {
-    this.descriptionDraft.set((event.target as HTMLTextAreaElement).value);
-    this.descriptionError.set('');
-  }
-  cancelDescription() {
-    if (!this.savingDescription()) this.editingDescription.set(false);
-  }
-  saveDescription(event: Event) {
-    event.preventDefault();
-    if (!this.interactive() || this.busy() || !this.saved() || !this.planId()) return;
-    const description = this.descriptionDraft().trim();
-    if (description.length > 2000) {
-      this.descriptionError.set('Use up to 2,000 characters.');
-      return;
-    }
-    this.savingDescription.set(true);
-    this.descriptionBusy.emit(true);
-    this.descriptionError.set('');
-    this.api
-      .updateDescription(this.planId(), this.task().id, description)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (plan) => {
-          this.descriptionSaved.emit(plan);
-          this.editingDescription.set(false);
-          this.savingDescription.set(false);
-          this.descriptionBusy.emit(false);
-        },
-        error: (error: unknown) => {
-          this.descriptionError.set(planError(error).message);
-          this.savingDescription.set(false);
-          this.descriptionBusy.emit(false);
-        },
-      });
-  }
+
   complete(event: Event) {
     event.preventDefault();
     if (!this.interactive() || this.busy() || this.completed()) return;

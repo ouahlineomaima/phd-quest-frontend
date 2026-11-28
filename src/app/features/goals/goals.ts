@@ -1,123 +1,87 @@
-import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
-import { Notification } from '../../shared/components/notification';
-import { TaskLinksPicker } from './task-links-picker';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Badge, Card, EmptyState, Loading, PageHeader, Progress } from '../../shared/components/ui';
-import { Goal, ResearchApi, researchError } from '../../core/services/research-api';
+import { ActivatedRoute } from '@angular/router';
+import type { Subscription } from 'rxjs';
+import { GoalType } from '../../shared/models/domain.enums';
+import { Notification } from '../../shared/components/notification';
+import { Loading, PageHeader, EmptyState } from '../../shared/components/ui';
+import { Icon } from '../../shared/components/icon/icon';
+import { ResearchApi, researchError } from '../../core/services/research-api';
+import type { Goal } from '../../core/services/research-api';
+import { PlanningApi, watchPlanningChanges } from '../weekly-plan/services/planning-api';
+import { GoalCard } from './goal-card';
+import { scopeOf, canonicalWeek } from './goal.models';
 @Component({
   selector: 'pq-goals',
   standalone: true,
-  imports: [Notification, Badge, Card, EmptyState, Loading, PageHeader, Progress, TaskLinksPicker],
+  imports: [Notification, Loading, PageHeader, EmptyState, Icon, GoalCard],
   templateUrl: './goals.html',
   styleUrl: './goals.scss',
 })
 export class Goals {
+  readonly planning = inject(PlanningApi);
   private readonly api = inject(ResearchApi);
   private readonly destroy = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private request?: Subscription;
   readonly goals = signal<Goal[]>([]);
   readonly loading = signal(true);
-  readonly busy = signal(false);
   readonly error = signal('');
-  status = 'active';
-  type = '';
-  editing: Goal | null = null;
-  title = '';
-  description = '';
-  goalType = 'research';
-  targetDate = '';
-  relatedWeekId = '';
-  relatedRoadmapLevel = '';
-  readonly editorOpen = signal(false);
-  readonly linkedTaskIds = signal<string[]>([]);
-  readonly archiving = signal<Goal | null>(null);
+  readonly type = signal('');
+  readonly status = signal('active');
+  readonly periodWeek = signal('');
+  readonly periodMonth = signal('');
+  readonly search = signal('');
+  readonly types = [
+    { value: '', label: 'All' },
+    { value: GoalType.Weekly, label: 'Weekly' },
+    { value: GoalType.Monthly, label: 'Monthly' },
+    { value: GoalType.Research, label: 'Research' },
+  ];
+  readonly filtered = computed(() =>
+    this.goals().filter(
+      (goal) =>
+        (!this.type() || String(scopeOf(goal)) === this.type()) &&
+        (!this.status() || String(goal.status) === this.status()) &&
+        (!this.search() || goal.title.toLowerCase().includes(this.search().toLowerCase())) &&
+        (this.type() !== 'weekly' || !this.periodWeek() || goal.weekId === this.periodWeek()) &&
+        (this.type() !== 'monthly' || !this.periodMonth() || goal.month === this.periodMonth()),
+    ),
+  );
   constructor() {
     watchPlanningChanges(() => this.load());
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
+      const scope = params.get('scope');
+      if (scope && this.types.some((type) => type.value === scope)) this.type.set(scope);
+      if (params.has('status')) this.status.set(params.get('status') ?? '');
+      this.periodWeek.set(params.get('weekId') ?? '');
+      this.periodMonth.set(params.get('month') ?? '');
+    });
     this.load();
+    this.destroy.onDestroy(() => this.request?.unsubscribe());
   }
   load() {
+    this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.api
-      .get<Goal[]>(
-        'goals?' +
-          new URLSearchParams({
-            ...(this.status ? { status: this.status } : {}),
-            ...(this.type ? { type: this.type } : {}),
-          }),
-      )
+    this.request = this.api
+      .get<Goal[]>('goals')
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: (items) => {
-          this.goals.set(items);
+        next: (goals) => {
+          this.goals.set(goals);
           this.loading.set(false);
         },
-        error: (e) => {
-          this.error.set(researchError(e));
+        error: (error: unknown) => {
+          this.error.set(researchError(error));
           this.loading.set(false);
         },
       });
   }
-  open(goal: Goal | null, dialog: HTMLDialogElement) {
-    this.editing = goal;
-    this.title = goal?.title ?? '';
-    this.description = goal?.description ?? '';
-    this.goalType = goal?.type ?? 'research';
-    this.targetDate = goal?.targetDate ?? '';
-    this.relatedWeekId = goal?.relatedWeekId ?? '';
-    this.relatedRoadmapLevel = goal?.relatedRoadmapLevel?.toString() ?? '';
-    this.linkedTaskIds.set([...(goal?.linkedTaskIds ?? [])]);
-    this.editorOpen.set(true);
-    this.error.set('');
-    dialog.showModal();
+  value(event: Event) {
+    return (event.target as HTMLInputElement).value;
   }
-  save(event: Event, dialog: HTMLDialogElement) {
-    event.preventDefault();
-    this.mutate(
-      this.editing ? 'PATCH' : 'POST',
-      this.editing ? 'goals/' + this.editing.id : 'goals',
-      {
-        linkedTaskIds: this.linkedTaskIds(),
-        title: this.title.trim(),
-        description: this.description.trim(),
-        type: this.goalType,
-        targetDate: this.targetDate || null,
-        relatedWeekId: this.relatedWeekId || null,
-        relatedRoadmapLevel: this.relatedRoadmapLevel ? Number(this.relatedRoadmapLevel) : null,
-      },
-      dialog,
-    );
-  }
-  action(goal: Goal, action: 'complete' | 'reopen') {
-    this.mutate('PATCH', `goals/${goal.id}/${action}`, {});
-  }
-  archive(dialog: HTMLDialogElement) {
-    const goal = this.archiving();
-    if (goal) this.mutate('PATCH', `goals/${goal.id}/archive`, {}, dialog);
-  }
-  private mutate(
-    method: 'POST' | 'PATCH',
-    path: string,
-    body: unknown,
-    dialog?: HTMLDialogElement,
-  ) {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    this.api
-      .change(method, path, body)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          dialog?.close();
-          this.editorOpen.set(false);
-          this.load();
-        },
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(researchError(e));
-        },
-      });
+  weekChanged(event: Event) {
+    this.periodWeek.set(canonicalWeek(this.value(event)));
   }
 }

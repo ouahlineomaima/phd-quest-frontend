@@ -23,6 +23,7 @@ export interface WeeklyPlanInput {
   notes?: string;
 }
 export interface SavedTask extends PlanTaskInput {
+  hasFocusHistory?: boolean;
   objectiveId?: string | null;
   status: TaskStatus;
   actualMinutes: number;

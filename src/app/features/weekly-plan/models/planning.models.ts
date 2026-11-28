@@ -1,5 +1,7 @@
 import { TaskStatus } from '../../../shared/models/domain.enums';
 import type { Goal } from '../../../core/services/research-api';
+import type { GoalDraft } from '../../goals/goal.models';
+import type { GoalType } from '../../../shared/models/domain.enums';
 import type {
   PlanTaskInput,
   SavedTask,
@@ -22,6 +24,7 @@ export type PlanningKind =
   | 'delete-plan'
   | 'workload'
   | 'import';
+export type GoalPlanningKind = 'create-goal' | 'edit-goal' | 'goal-action';
 export interface TaskDraft extends Omit<PlanTaskInput, 'id'> {
   id?: string;
   objectiveId?: string | null;
@@ -38,6 +41,7 @@ export interface ObjectiveDraft {
   goalTaskIds?: string[];
 }
 export interface PlanDraft {
+  goals?: GoalDraft[];
   title?: string;
   phase?: string;
   theme?: string;
@@ -54,7 +58,17 @@ export interface WorkloadDraft {
 }
 export interface PlanningCommand {
   requestId: string;
-  kind: PlanningKind;
+  kind: PlanningKind | GoalPlanningKind;
+  goal?: GoalDraft;
+  goalId?: string;
+  goalVersion?: string;
+  goalAction?: 'complete' | 'reopen' | 'archive';
+  goalResolutions?: {
+    goalId: string;
+    action: 'promote' | 'unlink';
+    scope?: GoalType;
+    month?: string;
+  }[];
   planId?: string;
   editVersion?: string;
   taskId?: string;
@@ -77,7 +91,13 @@ export interface PlanningPreview {
   canConfirm: boolean;
   plans: SavedWeeklyPlan[];
   changes: string[];
-  issues: { code: string; id: string; message: string }[];
+  issues: {
+    code: string;
+    id: string;
+    message: string;
+    goalId?: string;
+    promotions?: { scope: GoalType; month?: string }[];
+  }[];
   selectedWeekId: string;
   versions: Record<string, string>;
 }
@@ -103,6 +123,7 @@ export function objectiveCommand(draft: ObjectiveDraft): ObjectiveDraft {
   };
 }
 export interface PlanningContext {
+  goals?: Goal[];
   weekId: string;
   startDate: string;
   endDate: string;
@@ -110,7 +131,11 @@ export interface PlanningContext {
   plan: SavedWeeklyPlan | null;
 }
 export interface EditorRequest {
-  kind: Exclude<PlanningKind, 'import'>;
+  kind: Exclude<PlanningKind, 'import'> | GoalPlanningKind;
+  goal?: Goal;
+  goalAction?: 'complete' | 'reopen' | 'archive';
+  focusGoals?: boolean;
+  goalScope?: GoalType;
   plan?: SavedWeeklyPlan;
   task?: SavedTask;
   objectiveId?: string;

@@ -190,24 +190,25 @@
             XP rewards.
           </li>
           <li>
-            <strong>Connect objectives deliberately:</strong> add or edit an objective, keep it
-            independent, create a corresponding Research Goal, or choose an existing goal. Review
-            the proposed goal fields and select contributing tasks explicitly. Future tasks may opt
-            into an objective's goal. Objective validation and goal completion remain independent.
-            Unlinking an objective preserves existing task-goal contributions.
+            <strong>Plan outcomes as Goals:</strong> add Weekly Goals directly to the selected
+            Sunday–Saturday period, even before a plan or tasks exist. Monthly Goals use actual task
+            dates within one calendar month; Research Goals may span weeks and months. Use the one
+            Contributing goals selector to choose task links explicitly. Goal progress never
+            automatically validates the goal.
           </li>
           <li>
             <strong>Manage tasks safely:</strong> the task menu offers Edit, Duplicate, Reschedule
-            and protected Delete. Duplicates receive new IDs and no time/history or inherited
-            research links. Rescheduling keeps the existing task and migrates current goal, skill
-            and meeting references; choose a destination objective or remove the old association
-            explicitly. Timer/completion history and destination ID collisions can block a move.
+            Link to goal and protected Delete. Edit task also edits its description, including
+            completed tasks without changing protected XP or estimates. Duplicates receive new IDs
+            and no time/history or inherited research links. Rescheduling keeps the existing task
+            and migrates current goal, skill and meeting references. An out-of-period goal requires
+            an explicit eligible promotion or unlink choice; review and confirm these changes
+            atomically. Timer/completion history and destination ID collisions can block a move.
           </li>
           <li>
             <strong>Protect history:</strong> XP and estimates are read-only for non-pending tasks.
-            Reopened tasks keep their originally awarded reward. Task, objective and plan deletion
-            require explicit confirmation and are blocked by protected history or unresolved
-            references.
+            Reopened tasks keep their originally awarded reward. Task and plan deletion require
+            explicit confirmation and are blocked by protected history or unresolved references.
           </li>
           <li>
             <strong>Find your day:</strong> use the Sunday-Saturday buttons or
@@ -279,6 +280,34 @@
             validation state. Goal chapter references alone are not checkpoint links.
           </li>
         </ol>
+        <h3>Weekly, Monthly and Research Goals</h3>
+        <p>
+          Use All, Weekly, Monthly and Research filters on Goals, with week or month filters as
+          needed. Weekly Plan shows the selected period’s Weekly goals beside daily focus. Broader
+          contributing goals is collapsed by default and includes only Monthly or Research Goals
+          with actual task contributions in that week. Its percentage is overall goal progress.
+        </p>
+        <p>
+          When a link or reschedule falls outside a goal’s period, review the offered promotion
+          choices. Weekly-to-Monthly is offered only when the original week and every contribution
+          fit one unambiguous calendar month; otherwise use Research. Cancel changes nothing.
+          Promotion preserves the goal’s identity, validation, history and external references.
+          Removing contributions never downgrades a goal automatically.
+        </p>
+        <p>
+          The violet Add task button uses the selected day. Add goal uses the selected week. The
+          global violet Quick create menu opens New task, New weekly plan or New goal without
+          leaving your current page or stopping a timer. Task actions are in the three-dot menu;
+          DELIVERABLE &amp; LINKED GOALS starts expanded and remembers your per-card choice during
+          normal updates.
+        </p>
+        <p>
+          Older weekly objectives are preserved as read-only source history and migrated into
+          unified Goals through stable mappings. Historical validations do not create new XP, streak
+          activity or achievements. Old version-1 backups and JSON plans remain supported: the JSON
+          <code>objectives</code> array now supplies Weekly Goal titles; there is no conversion step
+          in the planning UI.
+        </p>
         <h3>A concrete example</h3>
         <p>
           <strong>Checkpoint:</strong> Complete initial literature review.<br /><strong
@@ -296,7 +325,8 @@
         <ul>
           <li>
             A goal with four linked tasks and three completed shows 75%. The same task may
-            contribute once to several goals; a goal may include tasks from several weeks.
+            contribute once to several goals. Weekly Goals contain tasks from their week; Monthly
+            Goals may span weeks within their calendar month; Research Goals may span any period.
           </li>
           <li>
             A checkpoint averages its linked goals equally. Goals at 100%, 50% and 0% contribute 50%

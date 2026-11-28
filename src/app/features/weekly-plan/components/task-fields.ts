@@ -1,14 +1,15 @@
-import { GoalStatus, TaskStatus } from '../../../shared/models/domain.enums';
+import { TaskStatus } from '../../../shared/models/domain.enums';
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { DurationInput } from './duration-input';
-import type { Goal } from '../../../core/services/research-api';
-import type { SavedTask, WeeklyObjective } from '../models/weekly-plan.models';
+import type { GoalChoice } from '../../goals/goal.models';
+import { GoalPicker } from '../../goals/goal-picker';
+import type { SavedTask } from '../models/weekly-plan.models';
 import type { TaskDraft } from '../models/planning.models';
 import { suggestedXp } from '../models/planning.models';
 @Component({
   selector: 'pq-task-fields',
   standalone: true,
-  imports: [DurationInput],
+  imports: [DurationInput, GoalPicker],
   template: `<div class="stack">
     <label
       >Task title<input
@@ -70,8 +71,14 @@ import { suggestedXp } from '../models/planning.models';
         (input)="patch({ description: value($event) })"
       ></textarea>
     </label>
+    <pq-goal-picker
+      [goals]="goals()"
+      [selected]="draft().goalIds"
+      [date]="draft().date"
+      (changed)="patch({ goalIds: $event })"
+    />
     <details>
-      <summary>Additional task details and research links</summary>
+      <summary>Additional task details</summary>
       <div class="stack additional">
         <label
           >Priority<select
@@ -98,52 +105,6 @@ import { suggestedXp } from '../models/planning.models';
             (input)="patch({ deliverable: value($event) })"
             placeholder="Defaults to the task title"
         /></label>
-        <label
-          >Weekly objective (optional)<select
-            aria-label="Weekly objective (optional)"
-            [value]="draft().objectiveId || ''"
-            (change)="patch({ objectiveId: value($event) || null })"
-          >
-            <option value="">Independent task</option>
-            @for (objective of objectives(); track objective.id) {
-              <option [value]="objective.id">{{ objective.title }}</option>
-            }
-          </select></label
-        >
-        @if (suggestedGoal()) {
-          <p class="muted small">
-            This objective has a Research Goal. Select it below if this task should contribute; no
-            link is added automatically.
-          </p>
-        }
-        <label
-          >Search Research Goals<input
-            type="search"
-            [value]="search()"
-            (input)="search.set(value($event))"
-        /></label>
-        <div class="goal-options">
-          @for (goal of filteredGoals(); track goal.id) {
-            <label class="check-option"
-              ><input
-                type="checkbox"
-                [checked]="draft().goalIds?.includes(goal.id)"
-                [disabled]="goal.status === 'archived'"
-                (change)="goalChanged(goal.id, checked($event))"
-              /><span
-                >{{ goal.title
-                }}<small
-                  >{{ goal.status
-                  }}{{
-                    goal.id === suggestedGoal() ? ' / proposed by selected objective' : ''
-                  }}</small
-                ></span
-              ></label
-            >
-          } @empty {
-            <p class="muted small">No matching Research Goals. Goal links are optional.</p>
-          }
-        </div>
       </div>
     </details>
   </div>`,
@@ -194,13 +155,11 @@ export class TaskFields {
   readonly key = input.required<string>();
   readonly existing = input<SavedTask | null>(null);
   readonly initiallyCustom = input(false);
-  readonly objectives = input<WeeklyObjective[]>([]);
-  readonly goals = input<Goal[]>([]);
+  readonly goals = input<GoalChoice[]>([]);
   readonly dateReadonly = input(false);
   readonly minDate = input('');
   readonly maxDate = input('');
   readonly changed = output<TaskDraft>();
-  readonly search = signal('');
   private readonly follow = signal(true);
   readonly suggestion = computed(() => suggestedXp(this.draft().estimatedMinutes));
   readonly protectedEstimate = computed(
@@ -209,21 +168,10 @@ export class TaskFields {
   readonly protectedXp = computed(
     () => this.protectedEstimate() || !!this.existing()?.firstCompletedAt,
   );
-  readonly suggestedGoal = computed(
-    () => this.objectives().find((item) => item.id === this.draft().objectiveId)?.goalId,
-  );
-  readonly filteredGoals = computed(() =>
-    this.goals().filter(
-      (goal) =>
-        (goal.status !== GoalStatus.Archived || this.draft().goalIds?.includes(goal.id)) &&
-        goal.title.toLowerCase().includes(this.search().toLowerCase()),
-    ),
-  );
   constructor() {
     effect(() => {
       this.key();
       this.follow.set(!this.initiallyCustom());
-      this.search.set('');
     });
   }
   value(event: Event) {
@@ -255,12 +203,5 @@ export class TaskFields {
     const priority = this.value(event);
     if (priority === 'low' || priority === 'medium' || priority === 'high')
       this.patch({ priority });
-  }
-  goalChanged(id: string, checked: boolean) {
-    this.patch({
-      goalIds: checked
-        ? [...new Set([...(this.draft().goalIds ?? []), id])]
-        : (this.draft().goalIds ?? []).filter((value) => value !== id),
-    });
   }
 }

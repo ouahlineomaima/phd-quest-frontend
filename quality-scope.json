@@ -13,7 +13,9 @@
     "src/app/shared/state/{editor-feedback,reference-options,research-references}.ts",
     "src/app/shared/components/reference-status.ts",
     "src/app/core/services/research-api.ts",
-    "src/app/features/weekly-plan/**/*.ts"
+    "src/app/features/weekly-plan/**/*.ts",
+    "src/app/features/goals/{goals,goal-card,goal-details,goal-fields,goal-picker,goal.models,weekly-goals}.ts",
+    "src/app/shared/components/action-menu.ts"
   ],
   "templates": [
     "src/app/core/layout/{shell,gamification-header}.html",
@@ -21,7 +23,9 @@
     "src/app/features/weekly-plan/components/plan-task.html",
     "src/app/features/skills/{skills,skill-detail,skill-editors}.html",
     "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors}.html",
-    "src/app/features/weekly-plan/**/*.html"
+    "src/app/features/weekly-plan/**/*.html",
+    "src/app/features/goals/goals.html",
+    "src/app/features/settings/backup-panel.html"
   ],
   "javascript": [
     "test/integrated-timer.test.cjs",
