@@ -1,0 +1,39 @@
+{
+  "observedAt": "2026-11-30T22:16:13.890Z",
+  "originalStrictPreservationPassed": false,
+  "databases": [
+    {
+      "database": "phd_quest",
+      "beforeRevision": 463,
+      "recoveryRevision": 465,
+      "afterRevision": 465,
+      "recoveryChangedCollections": ["_application_control"],
+      "collections": 13,
+      "records": 141,
+      "indexes": 30,
+      "allResearchAndAccountRecordsPreserved": true,
+      "allIndexesPreserved": true,
+      "resumedTestMutations": 0,
+      "naturallyExpiredTransientRowsSinceRecovery": 0
+    },
+    {
+      "database": "phd_quest_auth_dev",
+      "recoveryChangedCollections": [],
+      "collections": 21,
+      "records": 10,
+      "indexes": 54,
+      "allResearchAndAccountRecordsPreserved": true,
+      "allIndexesPreserved": true,
+      "resumedTestMutations": 0,
+      "naturallyExpiredTransientRowsSinceRecovery": 0
+    }
+  ],
+  "mailpit": {
+    "originalMessages": 53,
+    "recoveryMessages": 0,
+    "originalMessagesMissingAfterExternalRecovery": 53,
+    "finalMessages": 6,
+    "postRecoveryMessagesPreserved": true
+  },
+  "externalRecoveryDifferences": "Legacy startup control revision 463 to 465; volatile Mailpit mailbox cleared during Docker recovery. Strict preservation is not a PASS."
+}

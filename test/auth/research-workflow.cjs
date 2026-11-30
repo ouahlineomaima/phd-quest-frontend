@@ -1,6 +1,5 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const fs = require('node:fs');
 const path = require('node:path');
 
 // Runs only inside auth.browser.cjs's owned UUID database and transient proxy.
@@ -63,7 +62,10 @@ module.exports = async function researchWorkflow({
       settings: 'Settings',
       help: 'Help & Guide',
     };
-    assert.equal(await p.locator('nav.breadcrumb strong').innerText(), labels[route]);
+    const expected = route.startsWith('supervisor-meetings/')
+      ? 'Meeting details'
+      : labels[route.split('?')[0]];
+    assert.equal(await p.locator('nav.breadcrumb strong').innerText(), expected);
   }
   async function synthetic(address, name) {
     const client = h.client();
@@ -557,6 +559,14 @@ module.exports = async function researchWorkflow({
       await page.locator('pq-shell main h1').waitFor();
       assert.ok(calls.filter((c) => c.path === '/api/auth/me').length > before);
       await page.getByRole('heading', { name: 'A private research outcome' }).waitFor();
+      // Finish bootstrap/reference reads before asking Chromium to admit this document.
+      await page.waitForLoadState('networkidle');
+      const cacheSession = await page.context().newCDPSession(page);
+      const cacheMisses = [];
+      await cacheSession.send('Page.enable');
+      cacheSession.on('Page.backForwardCacheNotUsed', (event) => {
+        cacheMisses.push(...event.notRestoredExplanations.map((item) => item.reason));
+      });
       await page.evaluate(() => {
         globalThis.__cacheReturn = null;
         globalThis.addEventListener('pageshow', (event) => {
@@ -566,10 +576,12 @@ module.exports = async function researchWorkflow({
       await page.goto('about:blank');
       await page.goBack({ waitUntil: 'commit' });
       await page.locator('pq-shell main h1').waitFor();
+      await cacheSession.detach();
       assert.equal(
         await page.evaluate(() => globalThis.__cacheReturn),
         true,
-        'Actual BFCache return must revalidate before presentation',
+        'Actual BFCache return must revalidate before presentation; non-admission reasons: ' +
+          JSON.stringify(cacheMisses),
       );
     },
   );
@@ -702,20 +714,19 @@ module.exports = async function researchWorkflow({
           }
         },
       );
+  await require('./research-editors-workflow.cjs')({
+    t,
+    h,
+    page,
+    b,
+    origin,
+    api,
+    go,
+    ok,
+    screenshotDir,
+  });
   await go(page, 'account');
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Sign out of all sessions' }).click();
   await page.getByRole('heading', { name: 'Welcome back.' }).waitFor();
-  fs.writeFileSync(
-    path.join(screenshotDir, '../browser-evidence.json'),
-    JSON.stringify(
-      {
-        runtime: 'owned UUID database; native 4300; signed mock OIDC; Mailpit',
-        screenshots: fs.readdirSync(screenshotDir).filter((n) => n.endsWith('.png')),
-        note: 'Persisted event path and an actual browser BFCache hit verified; live provider and final accessibility acceptance remain Mission 3.',
-      },
-      null,
-      2,
-    ) + '\n',
-  );
 };

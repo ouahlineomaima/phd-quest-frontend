@@ -11,12 +11,20 @@ const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'))
 const { MailpitEmail } = require(
   path.join(backend, 'dist-auth/modules/email/business/services/email-delivery'),
 );
-const origin = 'http://localhost:4300';
+const testPort = Number(process.env.PHDQ_AUTH_BROWSER_PORT ?? 4301);
+if (
+  !Number.isInteger(testPort) ||
+  testPort < 1024 ||
+  testPort > 65535 ||
+  [3000, 3100, 4200, 4300, 27017].includes(testPort)
+)
+  throw Error('Use an unoccupied isolated test frontend port, never an existing app port');
+const origin = 'http://localhost:' + testPort;
 const password = '  an exact research passphrase 🧪  ';
 const nextPassword = '  an even better research passphrase 🧪  ';
 const root = path.resolve(__dirname, '../..');
 async function waitForFrontend(child) {
-  const deadline = Date.now() + 120000;
+  const deadline = Date.now() + 180000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw Error('Owned Angular process exited before readiness');
     try {
@@ -59,15 +67,15 @@ async function signOut(page) {
   await page.getByRole('heading', { name: 'Welcome back.' }).waitFor();
 }
 test(
-  'Stage E Mission 2: native Angular, private research and owned authenticated workflows',
-  { timeout: 600000 },
+  'Stage E Mission 3: isolated providers and comprehensive authenticated research workflows',
+  { timeout: 900000 },
   async (t) => {
-    // Refuse an occupied 4300; never stop or proxy an unrelated process.
+    // Retain the user's 4300 runtime. Refuse an occupied test port; never stop unrelated processes.
     try {
       await fetch(origin, { signal: globalThis.AbortSignal.timeout(1000) });
-      throw Error('Port 4300 is already in use');
+      throw Error('Test frontend port is already in use');
     } catch (error) {
-      if (error.message === 'Port 4300 is already in use') throw error;
+      if (error.message === 'Test frontend port is already in use') throw error;
     }
     const provider = await mockOidc();
     t.after(() => provider.close());
@@ -82,6 +90,13 @@ test(
       AUTH_RATE_SESSION_ACCOUNT: '1000',
     });
     t.after(() => h.close());
+    t.beforeEach(async () => {
+      // Each independent case gets fresh limiter fixtures in this owned UUID database.
+      // Runtime limits and dedicated backend rate-limit assertions remain unchanged.
+      assert.equal(h.env.APP_RUNTIME_MODE, 'auth-test');
+      assert.match(h.repo.connection.name, /^phd_quest_auth_test_[a-f0-9]{32}$/);
+      await h.repo.rates.deleteMany({});
+    });
     // Allow deterministic elapsed-time advancement without future-dating portable exports.
     h.clock.advance(-120000);
     const previousNow = h.repo.connection.base.now;
@@ -101,10 +116,13 @@ test(
     const email = 'e-m1-' + suffix + '@example.test';
     const screenshotDir = path.join(
       root,
-      'docs/architecture/feature-3.10/stage-e/mission-2/screenshots',
+      'docs/architecture/feature-3.10/stage-e/mission-3/screenshots',
     );
     fs.mkdirSync(screenshotDir, { recursive: true });
-    const log = fs.openSync(path.join(root, '.artifacts/e-m2-angular-browser.log'), 'w');
+    const log = fs.openSync(path.join(root, '.artifacts/e-m3-angular-browser.log'), 'w');
+    const childEnvironment = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !/^(AUTH_|RESEND_|GOOGLE_)/.test(name)),
+    );
     const child = spawn(
       process.execPath,
       [
@@ -113,13 +131,20 @@ test(
         '--host',
         'localhost',
         '--port',
-        '4300',
+        String(testPort),
         '--proxy-config',
         'proxy.auth.cjs',
       ],
       {
         cwd: root,
-        env: { ...process.env, PHDQ_AUTH_PROXY_TARGET: h.base, NG_CLI_ANALYTICS: 'false' },
+        // CI mode disables the local persistent cache shared with the retained dev server.
+        env: {
+          ...childEnvironment,
+          PHDQ_AUTH_PROXY_TARGET: h.base,
+          NG_CLI_ANALYTICS: 'false',
+          NG_BUILD_MAX_WORKERS: '2',
+          CI: '1',
+        },
         stdio: ['ignore', log, log],
         windowsHide: true,
       },
@@ -130,6 +155,7 @@ test(
     });
     await waitForFrontend(child);
     const browser = await launchBrowser({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+    const browsers = { primaryChromium: browser.version() };
     t.after(() => browser.close());
     const calls = [];
     const headerReads = [];
@@ -276,6 +302,35 @@ test(
       signIn,
       signOut,
     });
+    const chrome = path.join(
+      process.env.ProgramFiles ?? '',
+      'Google/Chrome/Application/chrome.exe',
+    );
+    if (fs.existsSync(chrome))
+      await t.test(
+        'installed Chrome: authenticated mobile shell, account and logout smoke',
+        async () => {
+          const chromeBrowser = await launchBrowser({ executablePath: chrome });
+          browsers.chromeChromium = chromeBrowser.version();
+          try {
+            const chromeContext = await chromeBrowser.newContext({
+              viewport: { width: 390, height: 844 },
+              reducedMotion: 'reduce',
+            });
+            const p = await chromeContext.newPage();
+            p.setDefaultTimeout(12000);
+            await signIn(p, email);
+            await p.goto(origin + '/app/account');
+            await p.getByRole('heading', { name: 'Connected Accounts', exact: true }).waitFor();
+            assert.ok((await chromeContext.cookies()).some((cookie) => cookie.httpOnly));
+            assert.ok(await p.locator('main h1').isVisible());
+            await signOut(p);
+            assert.equal(await p.locator('pq-shell').count(), 0);
+          } finally {
+            await chromeBrowser.close();
+          }
+        },
+      );
     await t.test(
       'password recovery is non-enumerating and reset never signs in automatically',
       async () => {
@@ -575,6 +630,24 @@ test(
         const stored = await page.evaluate(() => Object.keys(globalThis.localStorage));
         assert.ok(stored.every((key) => key === 'phd-quest-theme'));
       },
+    );
+    fs.writeFileSync(
+      path.join(screenshotDir, '../browser-evidence.json'),
+      JSON.stringify(
+        {
+          runtime:
+            'owned UUID database; native 4301; temporary actual API; signed mock OIDC; synthetic Mailpit',
+          browsers,
+          unavailableEngines: ['Firefox', 'WebKit'],
+          screenshots: fs
+            .readdirSync(screenshotDir)
+            .filter((name) => name.endsWith('.png'))
+            .sort(),
+          note: 'Actual BFCache return and persisted event verified. Live providers and manual screen-reader/visual acceptance remain pending.',
+        },
+        null,
+        2,
+      ) + '\n',
     );
   },
 );

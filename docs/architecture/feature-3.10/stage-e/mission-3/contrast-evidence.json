@@ -1,0 +1,229 @@
+{
+  "scope": "Page headings and page-header descriptions only; not a WCAG audit",
+  "measurements": [
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "dashboard",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "weekly-plan",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "goals",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "roadmap",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "skills",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "supervisor-meetings",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "focus",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "route": "achievements",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "dashboard",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "weekly-plan",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "goals",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "roadmap",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "skills",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "supervisor-meetings",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "focus",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "route": "achievements",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "dashboard",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "weekly-plan",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "goals",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "roadmap",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "skills",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "supervisor-meetings",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "focus",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "route": "achievements",
+      "headingContrast": 18.095148740806835,
+      "descriptionContrast": 7.383857519318451
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "dashboard",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "weekly-plan",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "goals",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "roadmap",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "skills",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "supervisor-meetings",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "focus",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "route": "achievements",
+      "headingContrast": 14.768722969258661,
+      "descriptionContrast": 5.798157129820713
+    }
+  ]
+}
