@@ -1,0 +1,19 @@
+# Mission 3 implementation
+
+**Automated verification complete; ready for local credential entry.** Live activation and manual acceptance remain pending. Strict preservation is not a PASS because Docker recovery cleared Mailpit and changed the legacy control revision; the verification report discloses the differences. Mission 2 is accepted as authorized by the Mission 3 brief. Its disclosed TTL expiry remains a recorded baseline difference, not a reason to recreate transient records.
+
+The frontend retains the existing authenticated application. Mission 3 expands the actual Angular/API browser harness to cover the retained research editors, signed imports, connected progress, manual completion, focus application and restored research graph. No new product feature, frontend provider credentials, dependency or infrastructure is added.
+
+The expanded combined run exposed an existing timing defect: opening a goal editor before the shell's calendar summary arrived sent `date: ""` in a planning command, causing request validation to fail. The editor now omits an unavailable optional date while preserving the goal's selected period. A focused regression failed before the fix and passed afterward; browser coverage deliberately holds the header response during goal creation. No date validation or goal-period rules are relaxed server-side.
+
+The harness owns a disposable UUID database, temporary API, signed mock OIDC provider and native Angular process on 4301. It preserves the user's existing frontend 4300 and backend 3100. Provider environment names are removed from the Angular child's inherited environment. Automated delivery remains synthetic Mailpit plus in-memory email; Resend adapter checks inject fake HTTP.
+
+Each independent browser case resets only rate-limit fixtures inside its proven owned test database, so the expanded set does not exhaust a shared synthetic window. Runtime limits and dedicated backend limiter regressions remain unchanged. The test Angular process uses CI mode to disable the local disk cache shared with the retained dev server, and two build workers to limit resource pressure. No persistent CLI configuration is changed.
+
+The backend now permits explicit development Resend selection with a required single-recipient restriction and no fallback. Compose delegates provider selection to the existing ignored environment file; Mailpit remains the default. The example Google callback is corrected to port 4300, shared by signup/login/linking. A local status command validates settings internally and emits booleans only. Production startup remains refused. The obsolete Stage B text in plain-text action emails is corrected.
+
+Existing session/workspace authorization, CSRF, generation isolation, recent authentication, popup correlation, identity-collision refusal, signed proofs, quoted versions, transactional guards, portable v1 backup, timer continuity and exactly-once XP contracts remain intact. Research percentages still do not manually validate goals or checkpoints. Account linking stays explicit; no email-based account merge occurs.
+
+The fresh read-only baseline found one non-synthetic account, pending verification, with a password identity and no workspace membership. No personal account authentication, verification, reset, linking, journey selection or research mutation is automated. The preservation comparison and exact automated results belong in [the verification report](02-verification-report.md).
+
+The user's final clarification requires a pause **before** provider activation or backend restart. Follow [local configuration](01-live-provider-configuration.md), then wait for confirmation. After approved activation, stop at READY FOR MANUAL VALIDATION and use [the acceptance guide](03-manual-acceptance-guide.md). Stage F, real-data adoption, deployment, merge and push remain unauthorized.
