@@ -483,7 +483,7 @@ export class PlanningEditor {
         : {}),
       ...(request.task ? { taskId: request.task.id } : {}),
       ...(request.objectiveId ? { objectiveId: request.objectiveId } : {}),
-      date: this.date(),
+      ...(this.date() ? { date: this.date() } : {}),
       workload: this.adjustments(),
       goalResolutions: this.goalResolutions(),
     };

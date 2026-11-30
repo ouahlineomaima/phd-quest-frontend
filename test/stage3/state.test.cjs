@@ -44,6 +44,33 @@ const { suggestedXp, objectiveCommand, rebaseTaskDraft } = load(
   'app/features/weekly-plan/models/planning.models.ts',
 );
 const { TaskFields } = load('app/features/weekly-plan/components/task-fields.ts');
+const { PlanningEditor } = load('app/features/weekly-plan/components/planning-editor.ts');
+
+test('goal previews preserve the chosen period when the shell calendar has not loaded', () => {
+  const editor = Object.create(PlanningEditor.prototype);
+  const date = signal('');
+  const draft = { title: 'Research outcome', scope: 'weekly', weekId: '2026-11-22' };
+  Object.assign(editor, {
+    request: () => ({ kind: 'create-goal', requestId: 'synthetic-request' }),
+    source: () => null,
+    date,
+    adjustments: () => [],
+    goalResolutions: () => [],
+    isPlan: () => false,
+    isTask: () => false,
+    isGoal: () => true,
+    isGoalAction: () => false,
+    isDeletion: () => false,
+    goal: () => draft,
+    sourceGoal: () => null,
+  });
+  const command = editor.command();
+  assert.equal(Object.hasOwn(command, 'date'), false);
+  assert.deepEqual(command.goal, draft);
+  date.set('2026-11-30');
+  assert.equal(editor.command().date, '2026-11-30');
+  assert.equal(editor.command().goal.weekId, '2026-11-22');
+});
 
 test('planning XP suggestions follow every duration boundary', () => {
   for (const [minutes, xp] of [
