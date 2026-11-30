@@ -96,13 +96,13 @@
         subtitle="A complete copy of your saved research progress" /><pq-backup-panel
     /></pq-card>
     <pq-card
-      ><pq-section-heading title="Workspace connection" subtitle="Live infrastructure status" />
+      ><pq-section-heading title="Workspace connection" subtitle="Authenticated API availability" />
       <div class="row spread">
         @if (health.status() === 'checking') {
           <pq-loading label="Checking API connection" />
         } @else {
           <pq-badge [tone]="health.status() === 'online' ? 'success' : 'muted'">{{
-            health.status() === 'online' ? 'API & database online' : 'API unavailable'
+            health.status() === 'online' ? 'API reachable' : 'API unavailable'
           }}</pq-badge>
         }
         <button class="button" [disabled]="health.status() === 'checking'" (click)="health.check()">
