@@ -1,5 +1,8 @@
 {
   "typescript": [
+    "src/app/core/auth/**/*.ts",
+    "src/app/features/auth/**/*.ts",
+    "src/app/app.{routes,config}.ts",
     "src/app/app.ts",
     "src/app/core/services/toast.service.ts",
     "src/app/shared/components/{notification,toasts}.ts",
@@ -18,6 +21,7 @@
     "src/app/shared/components/action-menu.ts"
   ],
   "templates": [
+    "src/app/features/auth/**/*.html",
     "src/app/core/layout/{shell,gamification-header}.html",
     "src/app/features/focus/focus.html",
     "src/app/features/weekly-plan/components/plan-task.html",
@@ -28,6 +32,8 @@
     "src/app/features/settings/backup-panel.html"
   ],
   "javascript": [
+    "test/auth/*.cjs",
+    "proxy.auth.cjs",
     "test/integrated-timer.test.cjs",
     "scripts/quality.mjs",
     "test/stage3/*.test.cjs",

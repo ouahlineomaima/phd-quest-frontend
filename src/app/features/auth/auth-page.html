@@ -1,0 +1,197 @@
+@if (screen === 'welcome') {
+  <p class="eyebrow">WELCOME TO PHD QUEST</p>
+  <h1>Your research.<br /><span>Your next chapter.</span></h1>
+  <p class="intro">
+    A little structure for an ambitious journey.<br />Sign in to your personal research space.
+  </p>
+  <div class="welcome-actions">
+    <a class="button primary full" routerLink="/login">Sign in <span aria-hidden="true">→</span></a
+    ><a class="button full" routerLink="/register">Create an account</a>
+  </div>
+  <p class="fine-print">Built around your research, one step at a time.</p>
+} @else {
+  <p class="eyebrow">
+    {{ screen === 'register' ? 'BEGIN YOUR JOURNEY' : 'YOUR PERSONAL RESEARCH SPACE' }}
+  </p>
+  <h1>
+    {{
+      screen === 'login'
+        ? 'Welcome back.'
+        : screen === 'register'
+          ? 'Start your next chapter.'
+          : screen === 'verify'
+            ? 'Check your inbox.'
+            : screen === 'forgot'
+              ? 'A fresh start.'
+              : screen === 'reset'
+                ? 'Set a new password.'
+                : 'Finish signing in.'
+    }}
+  </h1>
+  <p class="intro">
+    {{
+      screen === 'login'
+        ? 'Pick up where your curiosity left off.'
+        : screen === 'register'
+          ? 'Create your account. Make room for discovery.'
+          : screen === 'verify'
+            ? 'Confirm your email with the link we sent you.'
+            : screen === 'forgot'
+              ? 'We’ll send a reset link if your address is eligible.'
+              : screen === 'reset'
+                ? 'Choose a password you haven’t used here before.'
+                : 'Complete the secure Google sign-in in its popup, then return here.'
+    }}
+  </p>
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+  @if (auth.state().kind === 'error' && !busy()) {
+    <p class="feedback" role="status">
+      Account access could not be confirmed.
+      <button class="button" type="button" (click)="retryBootstrap()">Retry connection</button>
+    </p>
+  }
+  @if (success()) {
+    <div class="feedback success" role="status">{{ success() }}</div>
+    <a class="button full" routerLink="/login">Return to sign in</a>
+  }
+  @if (
+    !success() &&
+    (screen === 'login' ||
+      screen === 'register' ||
+      screen === 'forgot' ||
+      ((screen === 'reset' || screen === 'verify') && token()))
+  ) {
+    <form (submit)="submit($event)" [attr.aria-busy]="busy()">
+      @if (screen === 'register') {
+        <label for="display-name">Display name</label
+        ><input
+          id="display-name"
+          name="displayName"
+          autocomplete="nickname"
+          required
+          maxlength="100"
+          [value]="name()"
+          (input)="name.set(text($event))"
+        />
+      }
+      @if (screen === 'login' || screen === 'register' || screen === 'forgot') {
+        <label for="email">Email address</label
+        ><input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          maxlength="254"
+          placeholder="you@university.edu"
+          [value]="email()"
+          (input)="email.set(text($event))"
+        />
+      }
+      @if (screen !== 'forgot') {
+        <div class="label-row">
+          <label for="password">{{
+            screen === 'verify'
+              ? 'Current password (only if confirming in another browser)'
+              : screen === 'reset'
+                ? 'New password'
+                : 'Password'
+          }}</label>
+          @if (screen === 'login') {
+            <a routerLink="/forgot-password">Forgot password?</a>
+          }
+        </div>
+        <div class="password-field">
+          <input
+            id="password"
+            name="password"
+            [type]="visible() ? 'text' : 'password'"
+            [attr.autocomplete]="
+              screen === 'register' || screen === 'reset' ? 'new-password' : 'current-password'
+            "
+            [required]="screen !== 'verify'"
+            [value]="password()"
+            (input)="password.set(text($event))"
+            [attr.aria-describedby]="
+              screen === 'register' || screen === 'reset' ? 'password-help' : null
+            "
+          /><button
+            type="button"
+            (click)="visible.set(!visible())"
+            [attr.aria-label]="visible() ? 'Hide password' : 'Show password'"
+            [attr.aria-pressed]="visible()"
+          >
+            {{ visible() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+      }
+      @if (screen === 'register' || screen === 'reset') {
+        <p id="password-help" class="hint">15–128 characters. Spaces and Unicode welcome.</p>
+        <label for="confirmation">Confirm password</label
+        ><input
+          id="confirmation"
+          name="passwordConfirmation"
+          [type]="visible() ? 'text' : 'password'"
+          autocomplete="new-password"
+          required
+          [value]="confirmation()"
+          (input)="confirmation.set(text($event))"
+        />
+      }
+      <button type="submit" class="button primary full submit" [disabled]="busy()">
+        {{
+          busy()
+            ? 'Please wait…'
+            : screen === 'login'
+              ? 'Sign in'
+              : screen === 'register'
+                ? 'Create account'
+                : screen === 'verify'
+                  ? 'Confirm email'
+                  : screen === 'forgot'
+                    ? 'Send reset link'
+                    : 'Update password'
+        }}<span aria-hidden="true">→</span>
+      </button>
+    </form>
+  }
+  @if (screen === 'login' && !success()) {
+    <div class="divider"><span>or continue with</span></div>
+    <button type="button" class="button full google" (click)="google()" [disabled]="busy()">
+      <span class="google-letter" aria-hidden="true">G</span> Google
+    </button>
+    <p class="switch">New to PhD Quest? <a routerLink="/register">Create an account</a></p>
+    <p class="sub-link"><a routerLink="/verify-email">Need a verification link?</a></p>
+  }
+  @if (screen === 'register') {
+    <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+  }
+  @if (screen === 'verify' && !success()) {
+    <form class="resend-form" (submit)="resend($event)">
+      <label for="resend-email">Need a fresh verification link?</label
+      ><input
+        id="resend-email"
+        type="email"
+        name="email"
+        autocomplete="email"
+        required
+        [value]="email()"
+        (input)="email.set(text($event))"
+        placeholder="Your email address"
+      /><button class="button full" type="submit" [disabled]="busy()">
+        Resend verification email
+      </button>
+    </form>
+  }
+  @if (screen === 'forgot' || screen === 'reset' || screen === 'verify' || screen === 'complete') {
+    <p class="switch"><a routerLink="/login">← Back to sign in</a></p>
+  }
+  @if (screen === 'reset' && !token() && !success()) {
+    <p class="feedback" role="status">
+      Open the complete reset link from your email, or
+      <a routerLink="/forgot-password">request a new link</a>.
+    </p>
+  }
+}

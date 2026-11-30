@@ -4,12 +4,15 @@
   "private": true,
   "scripts": {
     "start": "ng serve --host 0.0.0.0 --poll 1000 --proxy-config proxy.conf.json",
+    "start:auth": "ng serve --host localhost --port 4300 --proxy-config proxy.auth.cjs",
     "build": "ng build",
     "lint": "node scripts/quality.mjs lint",
     "format:check": "node scripts/quality.mjs format:check",
     "format": "node scripts/quality.mjs format",
     "test:stage3": "node scripts/verify.mjs unit --suite=stage3",
     "test": "node scripts/verify.mjs unit",
+    "test:auth": "node --test test/auth/auth.test.cjs",
+    "test:auth:browser": "node --test test/auth/auth.browser.cjs",
     "verify": "node scripts/verify.mjs",
     "test:browser": "node ../phd-quest-backend/scripts/verify.mjs browser"
   },

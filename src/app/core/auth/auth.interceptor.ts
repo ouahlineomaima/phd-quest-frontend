@@ -1,0 +1,39 @@
+import { inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import type { HttpInterceptorFn } from '@angular/common/http';
+import { catchError, throwError } from 'rxjs';
+import { AuthSession, AUTH_CSRF, AUTH_LOCAL_ERROR, authError } from './auth-session';
+import { ToastService } from '../services/toast.service';
+
+export const authInterceptor: HttpInterceptorFn = (request, next) => {
+  if (!request.url.startsWith('/api/')) return next(request);
+  const auth = inject(AuthSession),
+    toasts = inject(ToastService);
+  const generation = auth.generation();
+  const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+  const csrf = auth.csrf(request.context.get(AUTH_CSRF));
+  const headers: Record<string, string> = mutation
+    ? { 'X-PhDQ-Auth': '1', 'Content-Type': 'application/json' }
+    : {};
+  if (mutation && csrf) headers['X-CSRF-Token'] = csrf;
+  return next(request.clone({ withCredentials: true, setHeaders: headers })).pipe(
+    catchError((error: unknown) => {
+      if (generation === auth.generation() && !request.context.get(AUTH_LOCAL_ERROR)) {
+        if (error instanceof HttpErrorResponse && error.status === 401) auth.invalidate();
+        else if (error instanceof HttpErrorResponse && error.status === 403) {
+          const body: unknown = error.error;
+          if (
+            body &&
+            typeof body === 'object' &&
+            'code' in body &&
+            typeof body.code === 'string' &&
+            ['WORKSPACE_ACCESS_DENIED', 'WORKSPACE_PERMISSION_DENIED'].includes(body.code)
+          )
+            auth.denied();
+        }
+        toasts.show(authError(error), 'error');
+      }
+      return throwError(() => error);
+    }),
+  );
+};

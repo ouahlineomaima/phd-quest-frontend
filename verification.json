@@ -7,6 +7,7 @@
   "groups": {
     "unit": {
       "tests": [
+        "test/auth/auth.test.cjs",
         "test/focus-engine.test.cjs",
         "test/integrated-timer.test.cjs",
         "test/domain-contract.test.cjs",

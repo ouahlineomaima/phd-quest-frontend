@@ -1,59 +1,43 @@
-import { Routes } from '@angular/router';
-import type { Skills } from './features/skills/skills';
+import type { Routes } from '@angular/router';
+import { authenticatedGuard, publicOnlyGuard } from './core/auth/auth.guards';
 
+const page = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
+    loadComponent: () => import('./features/auth/auth-shell').then((m) => m.AuthShell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', loadComponent: page, data: { screen: 'welcome' } },
       {
-        path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+        path: 'login',
+        canActivate: [publicOnlyGuard],
+        loadComponent: page,
+        data: { screen: 'login' },
       },
       {
-        path: 'weekly-plan',
-        loadComponent: () => import('./features/weekly-plan/weekly-plan').then((m) => m.WeeklyPlan),
+        path: 'register',
+        canActivate: [publicOnlyGuard],
+        loadComponent: page,
+        data: { screen: 'register' },
       },
-      { path: 'focus', loadComponent: () => import('./features/focus/focus').then((m) => m.Focus) },
+      { path: 'verify-email', loadComponent: page, data: { screen: 'verify' } },
+      { path: 'auth/verify-email', loadComponent: page, data: { screen: 'verify' } },
+      { path: 'forgot-password', loadComponent: page, data: { screen: 'forgot' } },
+      { path: 'reset-password', loadComponent: page, data: { screen: 'reset' } },
+      { path: 'auth/reset-password', loadComponent: page, data: { screen: 'reset' } },
+      { path: 'auth/complete', loadComponent: page, data: { screen: 'complete' } },
       {
-        path: 'supervisor-meetings',
-        loadComponent: () =>
-          import('./features/supervisor-meetings/supervisor-meetings').then(
-            (m) => m.SupervisorMeetings,
-          ),
+        path: 'app',
+        canActivate: [authenticatedGuard],
+        children: [
+          {
+            path: '**',
+            loadComponent: () =>
+              import('./features/auth/auth-transition').then((m) => m.AuthTransition),
+          },
+        ],
       },
-      {
-        path: 'supervisor-meetings/:id',
-        loadComponent: () =>
-          import('./features/supervisor-meetings/supervisor-meetings').then(
-            (m) => m.SupervisorMeetings,
-          ),
-      },
-      {
-        path: 'roadmap',
-        loadComponent: () => import('./features/roadmap/roadmap').then((m) => m.Roadmap),
-      },
-      { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
-      {
-        path: 'skills',
-        canDeactivate: [(component: Skills) => component.canLeave()],
-        loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
-      },
-      {
-        path: 'achievements',
-        loadComponent: () =>
-          import('./features/achievements/achievements').then((m) => m.Achievements),
-      },
-      {
-        path: 'settings',
-        loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
-      },
-      { path: 'help', loadComponent: () => import('./features/help/help').then((m) => m.Help) },
-      {
-        path: '**',
-        loadComponent: () => import('./core/layout/not-found').then((m) => m.NotFound),
-      },
+      { path: '**', redirectTo: 'app' },
     ],
   },
 ];

@@ -1,0 +1,83 @@
+<a class="skip-link" href="#auth-main">Skip to content</a>
+<div class="auth-layout">
+  <section class="form-side" aria-label="PhD Quest account">
+    <header class="auth-header">
+      <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
+      <button
+        type="button"
+        class="theme-button"
+        (click)="theme.toggle()"
+        [attr.aria-label]="
+          theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+        "
+      >
+        <pq-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+    </header>
+    <main id="auth-main" tabindex="-1"><router-outlet /></main>
+    <footer>One step. One insight. A little further.</footer>
+  </section>
+  <aside class="journey-side" aria-label="Your research journey">
+    <div class="journey-label"><span></span> YOUR NEXT CHAPTER</div>
+    <div class="journey-art" aria-hidden="true">
+      <svg viewBox="0 0 500 390" fill="none">
+        <defs>
+          <linearGradient id="trail" x1="80" y1="340" x2="420" y2="50">
+            <stop stop-color="#8b5cf6" />
+            <stop offset="1" stop-color="#22d3ee" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="250" cy="220" rx="195" ry="145" stroke="currentColor" opacity=".09" />
+        <ellipse cx="250" cy="220" rx="140" ry="95" stroke="currentColor" opacity=".07" />
+        <path
+          d="M70 330H155V255H260V180H350V100H425"
+          stroke="url(#trail)"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M70 340H155M155 265H260M260 190H350M350 110H425"
+          stroke="currentColor"
+          opacity=".07"
+          stroke-width="16"
+          stroke-linecap="round"
+        />
+        <circle cx="70" cy="330" r="10" fill="#8b5cf6" />
+        <circle cx="155" cy="255" r="8" fill="#8b5cf6" />
+        <circle cx="260" cy="180" r="9" fill="#22d3ee" />
+        <circle cx="350" cy="100" r="8" fill="#22d3ee" />
+        <circle cx="425" cy="100" r="20" stroke="#fbbf24" opacity=".4" />
+        <path d="m425 87 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z" fill="#fbbf24" />
+        <g transform="translate(102 117) rotate(-12)">
+          <rect width="93" height="116" rx="12" fill="var(--surface)" stroke="var(--border)" />
+          <path
+            d="M20 29h33M20 44h52M20 59h44M20 74h49"
+            stroke="currentColor"
+            stroke-width="3"
+            opacity=".24"
+          />
+          <circle cx="69" cy="94" r="8" fill="#34d399" opacity=".8" />
+        </g>
+        <path
+          d="m290 48 25-12 25 12-25 13Zm10 7v16q15 12 30 0V55M340 49v20"
+          stroke="#b69afc"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <circle cx="411" cy="256" r="3" fill="#22d3ee" />
+        <circle cx="72" cy="80" r="3" fill="#8b5cf6" />
+        <path d="M366 298v12m-6-6h12M225 77v10m-5-5h10" stroke="#b69afc" stroke-width="2" />
+      </svg>
+      <div class="art-note"><span>✦</span> Small steps. Meaningful progress.</div>
+    </div>
+    <div class="journey-copy">
+      <p class="eyebrow">A SPACE FOR YOUR RESEARCH</p>
+      <h2>Great discoveries<br />begin with <em>one step.</em></h2>
+      <p>Bring curiosity. Build a rhythm.<br />Make room for the work that matters.</p>
+    </div>
+    <div class="journey-bottom">
+      <span>RESEARCH</span><i></i><span>PROGRESS</span><i></i><span>ACHIEVE</span>
+    </div>
+  </aside>
+</div>

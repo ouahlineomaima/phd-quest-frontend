@@ -1,0 +1,174 @@
+:host {
+  display: block;
+  --auth-canvas: #080b14;
+}
+:host-context([data-theme='light']) {
+  --auth-canvas: #f4f6fb;
+}
+.auth-layout {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(400px, 1fr) minmax(400px, 1fr);
+  background: var(--auth-canvas);
+}
+.form-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 36px clamp(28px, 5vw, 88px) 24px;
+}
+.auth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.theme-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--surface);
+}
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 410px;
+  margin: 42px auto;
+  outline: none;
+}
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.journey-side {
+  position: relative;
+  overflow: hidden;
+  margin: 16px 16px 16px 0;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 44px clamp(28px, 4vw, 72px);
+  background:
+    radial-gradient(ellipse at 70% 25%, var(--accent-soft), transparent 65%),
+    radial-gradient(ellipse at 15% 65%, var(--primary-soft), transparent 65%), var(--surface);
+}
+.journey-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+.journey-label span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 12px var(--success-soft);
+}
+.journey-art {
+  position: relative;
+  max-width: 490px;
+  width: 100%;
+  margin: 0 auto;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--text);
+}
+.art-note {
+  position: absolute;
+  bottom: 22px;
+  right: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  box-shadow: var(--shadow);
+}
+.art-note span {
+  color: var(--xp-gold);
+  margin-right: 6px;
+}
+.journey-copy {
+  margin-top: 12px;
+}
+.journey-copy h2 {
+  font-size: clamp(30px, 3.1vw, 48px);
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 14px 0;
+}
+.journey-copy em {
+  color: var(--primary-text);
+  font-style: normal;
+}
+.journey-copy > p:last-child {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.journey-bottom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 36px;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.journey-bottom i {
+  width: 3px;
+  height: 3px;
+  background: var(--primary);
+  border-radius: 50%;
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--text);
+  transform: translateY(-180%);
+}
+.skip-link:focus {
+  transform: none;
+}
+@media (max-width: 850px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+  .journey-side {
+    display: none;
+  }
+  .form-side {
+    min-height: 100dvh;
+    padding: 24px;
+  }
+  main {
+    margin: 48px auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
