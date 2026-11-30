@@ -298,6 +298,9 @@ test('isolated routes never import the research shell, features or initializer c
   assert.doesNotMatch(auth, /post[^\n]*research\/initialization/);
   const proxy = require('../../proxy.auth.cjs');
   assert.equal(proxy['/api/**'].changeOrigin, false);
+  const scripts = require('../../package.json').scripts;
+  assert.equal(scripts.start, scripts['start:auth']);
+  assert.match(scripts.start, /--host localhost --port 4300 --proxy-config proxy.auth.cjs/);
 });
 
 test('authenticated public-only guards reject unsafe destinations and retain protected transition access', async (t) => {
