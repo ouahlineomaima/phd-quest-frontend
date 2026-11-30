@@ -12,7 +12,7 @@ import { Notification } from '../../shared/components/notification';
   template: `<pq-card
     ><div class="row spread wrap">
       <h2>Supervisor meetings</h2>
-      <a class="text-link" routerLink="/supervisor-meetings">Manage meetings</a>
+      <a class="text-link" routerLink="/app/supervisor-meetings">Manage meetings</a>
     </div>
     @if (loading()) {
       <pq-loading label="Loading meeting summary" />
@@ -21,7 +21,7 @@ import { Notification } from '../../shared/components/notification';
       <button class="button" (click)="load()">Retry meeting summary</button>
     } @else if (data(); as summary) {
       @if (summary.nextMeeting; as meeting) {
-        <a class="next text-link" [routerLink]="['/supervisor-meetings', meeting.id]">{{
+        <a class="next text-link" [routerLink]="['/app/supervisor-meetings', meeting.id]">{{
           meeting.title
         }}</a>
         <p class="muted small">{{ meeting.scheduledLabel }} / {{ summary.timezone }}</p>

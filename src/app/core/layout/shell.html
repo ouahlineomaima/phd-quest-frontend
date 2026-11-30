@@ -12,7 +12,7 @@
       <pq-icon name="menu" />
     </button>
     <a
-      routerLink="/dashboard"
+      routerLink="/app/dashboard"
       class="brand-link"
       aria-label="PhD Quest home"
       (click)="closeDrawer()"
@@ -20,9 +20,10 @@
     /></a>
   </div>
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a routerLink="/dashboard">Workspace</a><span aria-hidden="true">/</span>
+    <a routerLink="/app/dashboard">Workspace</a><span aria-hidden="true">/</span>
     @if (meetingDetail()) {
-      <a routerLink="/supervisor-meetings">Supervisor meetings</a><span aria-hidden="true">/</span
+      <a routerLink="/app/supervisor-meetings">Supervisor meetings</a
+      ><span aria-hidden="true">/</span
       ><strong aria-current="page" title="Meeting details">Meeting details</strong>
     } @else {
       <strong aria-current="page" [title]="page()">{{ page() }}</strong>
@@ -31,7 +32,7 @@
   @if (focus.snapshot(); as timer) {
     <a
       class="focus-mini"
-      routerLink="/focus"
+      routerLink="/app/focus"
       aria-label="Return to active focus timer"
       [title]="
         (timer.taskTitle || (timer.kind === 'break' ? 'Break' : 'Standalone Focus Session')) +
@@ -74,44 +75,7 @@
     >
       <pq-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
     </button>
-    <a
-      routerLink="/settings"
-      (click)="closeDrawer()"
-      class="workspace-status"
-      [attr.aria-label]="
-        'Local workspace: ' +
-        (health.status() === 'online'
-          ? 'API and database online'
-          : health.status() === 'checking'
-            ? 'checking connection'
-            : 'API unavailable') +
-        '. Open settings'
-      "
-      [title]="
-        'Local workspace, no account. ' +
-        (health.status() === 'online'
-          ? 'API and database online'
-          : health.status() === 'checking'
-            ? 'Checking connection'
-            : 'API unavailable')
-      "
-    >
-      <span class="profile-mark"
-        ><pq-icon name="book" /><span
-          class="status-dot"
-          [class.online]="health.status() === 'online'"
-        ></span
-      ></span>
-      <span class="workspace-label"
-        >Local workspace<small>{{
-          health.status() === 'online'
-            ? 'Connected'
-            : health.status() === 'checking'
-              ? 'Checking…'
-              : 'API unavailable'
-        }}</small></span
-      >
-    </a>
+    <pq-account-menu />
   </div>
 </header>
 <div
@@ -140,7 +104,7 @@
   @if (planning.lastSaved(); as saved) {
     <a
       class="button"
-      [routerLink]="['/weekly-plan']"
+      [routerLink]="['/app/weekly-plan']"
       [queryParams]="{ week: saved.id }"
       (click)="closeQuick()"
       >Open last saved week</a

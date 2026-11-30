@@ -12,7 +12,7 @@ import { Notification } from '../../shared/components/notification';
   template: `<pq-card
     ><div class="row spread wrap">
       <h2>Research Skills</h2>
-      <a class="text-link" routerLink="/skills">Explore Skill Tree</a>
+      <a class="text-link" routerLink="/app/skills">Explore Skill Tree</a>
     </div>
     @if (loading()) {
       <pq-loading label="Loading skill summary" />

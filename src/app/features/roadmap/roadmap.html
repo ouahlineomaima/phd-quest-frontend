@@ -15,7 +15,7 @@
 }
 @if (notice()) {
   <pq-notification [message]="notice()" tone="success" />
-  <a class="text-link" routerLink="/dashboard">View updated dashboard</a>
+  <a class="text-link" routerLink="/app/dashboard">View updated dashboard</a>
 }
 @if (error()) {
   <div class="actions">

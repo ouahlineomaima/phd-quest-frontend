@@ -1,3 +1,4 @@
+import { privateCallbackActive } from '../auth/research-scope';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, inject, output, signal, viewChild } from '@angular/core';
@@ -18,6 +19,7 @@ type Indicator = 'streak' | 'xp' | 'level';
   },
 })
 export class GamificationHeader {
+  private readonly accountAlive = privateCallbackActive();
   readonly state = inject(GamificationState);
   readonly opening = output<void>();
   readonly open = signal<Indicator | null>(null);
@@ -36,6 +38,7 @@ export class GamificationHeader {
     if (!panel.matches(':popover-open')) panel.showPopover();
     this.position();
     requestAnimationFrame(() => {
+      if (!this.accountAlive()) return;
       this.position();
       if (this.open() === kind) panel.focus({ preventScroll: true });
     });

@@ -64,8 +64,10 @@ test('legacy classification never narrows goal scope and editing clones task sel
   assert.equal(legacy.linkedTaskIds.length, 1);
   assert.equal(draft.scope, GoalType.Research);
 });
-test('task details expansion is independent for identical task IDs in different weeks', () => {
-  const state = new TaskCardDetailsState();
+test('task details expansion is independent for identical task IDs in different weeks', (t) => {
+  const injector = createEnvironmentInjector([TaskCardDetailsState], Injector.NULL);
+  t.after(() => injector.destroy());
+  const state = injector.get(TaskCardDetailsState);
   state.set('2026-11-22:read', false);
   assert.equal(state.values().get('2026-11-22:read'), false);
   assert.equal(state.values().get('2026-11-29:read') ?? true, true);

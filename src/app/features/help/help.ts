@@ -30,13 +30,6 @@ export class Help {
     ['toolkit', 'ChatGPT toolkit'],
     ['examples', 'JSON examples'],
   ];
-  readonly installation = `mkdir phd-quest
-cd phd-quest
-git clone https://github.com/ouahlineomaima/phd-quest-backend.git
-git clone https://github.com/ouahlineomaima/phd-quest-frontend.git
-docker volume create phd-quest_mongo_data
-docker compose -f phd-quest-backend/infra/docker-compose.yml up -d --build --wait`;
-  readonly serviceCheck = 'docker compose -f phd-quest-backend/infra/docker-compose.yml ps';
   async copy(id: string, text: string) {
     this.copied.set('');
     try {
@@ -52,10 +45,7 @@ docker compose -f phd-quest-backend/infra/docker-compose.yml up -d --build --wai
       }
     }
     this.copied.set(id);
-    this.toasts.show(
-      id === 'setup' ? 'Setup commands copied.' : 'Full prompt copied. Paste it into ChatGPT.',
-      'success',
-    );
+    this.toasts.show('Full prompt copied. Paste it into ChatGPT.', 'success');
   }
   private fallbackCopy(text: string): boolean {
     const previous = document.activeElement,

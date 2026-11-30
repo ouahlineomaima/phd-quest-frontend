@@ -15,7 +15,15 @@ export class ReferenceOptions<T> {
   constructor(
     private readonly fetch: () => Observable<T[]>,
     private readonly destroy: DestroyRef,
-  ) {}
+  ) {
+    this.destroy.onDestroy(() => {
+      this.request?.unsubscribe();
+      this.data.set([]);
+      this.loading.set(false);
+      this.error.set('');
+      this.loaded.set(false);
+    });
+  }
   load(): void {
     this.request?.unsubscribe();
     this.loading.set(true);

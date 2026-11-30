@@ -1,3 +1,4 @@
+import { privateCallbackActive } from '../../core/auth/research-scope';
 import {
   Component,
   ChangeDetectorRef,
@@ -40,6 +41,7 @@ import type { TargetSkillLevel } from '../../shared/models/domain.enums';
   styleUrl: './skills.scss',
 })
 export class SkillEditors {
+  private readonly accountAlive = privateCallbackActive();
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly state = inject(SkillsFacade);
   readonly feedback = inject(EditorFeedback);
@@ -76,6 +78,7 @@ export class SkillEditors {
       if (!pending || this.state.loading() || this.busy() || this.dialogOpen()) return;
       cancelAnimationFrame(this.focusFrame);
       this.focusFrame = requestAnimationFrame(() => {
+        if (!this.accountAlive()) return;
         if (this.state.loading() || this.busy() || this.dialogOpen()) return;
         const opener = pending.opener;
         const target =

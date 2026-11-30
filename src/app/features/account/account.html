@@ -1,0 +1,103 @@
+<pq-page-header
+  title="Your account"
+  subtitle="Your profile, sign-in methods and active sessions."
+/>
+@if (auth.state(); as state) {
+  @if (state.kind === 'authenticated') {
+    <div class="account-grid">
+      @if (error()) {
+        <p class="feedback" role="alert">{{ error() }}</p>
+      }
+      @if (message()) {
+        <p class="feedback" role="status">{{ message() }}</p>
+      }
+      <pq-card
+        ><h2>Profile</h2>
+        <dl>
+          <dt>Display name</dt>
+          <dd>{{ state.user.displayName }}</dd>
+          <dt>Email</dt>
+          <dd>{{ state.user.email }}</dd>
+          <dt>Verification</dt>
+          <dd>{{ state.user.emailVerifiedAt ? 'Email verified' : 'Verification required' }}</dd>
+          <dt>Workspace</dt>
+          <dd>{{ state.workspace.name }} · Personal · Owner</dd>
+        </dl>
+        <p class="muted small">Profile details are read-only.</p>
+        <a class="text-link" routerLink="/app/setup">Manage research journey setup</a></pq-card
+      >
+      <pq-card
+        ><h2>Security &amp; Sessions</h2>
+        <p class="muted">
+          Revoking sessions and signing out everywhere require recent authentication. These actions
+          never pause or stop your timer.
+        </p>
+        @if (state.methods.includes('password')) {
+          <form (submit)="reauthenticate($event)">
+            <label for="account-password">Confirm current password</label
+            ><input
+              id="account-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              [value]="password()"
+              (input)="password.set(text($event))"
+            />
+            <div class="actions">
+              <button class="button" type="submit" [disabled]="busy()">Confirm credentials</button>
+            </div>
+          </form>
+        } @else {
+          <a
+            class="button"
+            routerLink="/auth/reauthenticate"
+            [queryParams]="{ returnUrl: '/app/account' }"
+            >Sign in again with Google</a
+          >
+        }
+        <div class="actions">
+          <button class="button" type="button" (click)="load()" [disabled]="busy()">
+            Refresh sessions</button
+          ><button class="button" type="button" (click)="logoutAll()" [disabled]="busy()">
+            Sign out of all sessions
+          </button>
+        </div>
+        @for (session of sessions(); track session.id) {
+          <article class="session">
+            <strong>{{ session.current ? 'Current browser session' : 'Other session' }}</strong>
+            <p>
+              Started {{ session.createdAt | date: 'medium' }} · Last active
+              {{ session.lastActivityAt | date: 'medium' }}
+            </p>
+            <p>
+              Idle expiry {{ session.idleExpiresAt | date: 'medium' }} · Absolute expiry
+              {{ session.absoluteExpiresAt | date: 'medium' }}
+            </p>
+            <button class="button" type="button" (click)="revoke(session)" [disabled]="busy()">
+              {{ session.current ? 'Sign out this session' : 'Revoke session' }}
+            </button>
+          </article>
+        }
+      </pq-card>
+      <pq-card
+        ><h2>Connected Accounts</h2>
+        <div class="methods">
+          @for (method of state.methods; track method) {
+            <span class="method">{{ method === 'password' ? 'Email & password' : 'Google' }}</span>
+          }
+        </div>
+        @if (!state.methods.includes('google')) {
+          <div class="actions">
+            <button class="button primary" type="button" (click)="linkGoogle()" [disabled]="busy()">
+              Link Google account
+            </button>
+          </div>
+        }
+        <p class="muted small">
+          Linking is explicit and requires recent authentication. Matching email addresses never
+          merge accounts.
+        </p></pq-card
+      >
+    </div>
+  }
+}

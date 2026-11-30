@@ -160,12 +160,16 @@
   @if (screen === 'login' && !success()) {
     <div class="divider"><span>or continue with</span></div>
     <button type="button" class="button full google" (click)="google()" [disabled]="busy()">
-      <span class="google-letter" aria-hidden="true">G</span> Google
+      <span class="google-letter" aria-hidden="true">G</span> Continue with Google
     </button>
     <p class="switch">New to PhD Quest? <a routerLink="/register">Create an account</a></p>
     <p class="sub-link"><a routerLink="/verify-email">Need a verification link?</a></p>
   }
   @if (screen === 'register') {
+    <div class="divider"><span>or sign up with</span></div>
+    <button type="button" class="button full google" (click)="google()" [disabled]="busy()">
+      <span class="google-letter" aria-hidden="true">G</span> Sign up with Google
+    </button>
     <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
   }
   @if (screen === 'verify' && !success()) {

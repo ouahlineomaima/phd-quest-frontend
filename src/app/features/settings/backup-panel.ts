@@ -1,20 +1,15 @@
 import { Notification } from '../../shared/components/notification';
-import {
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import type { ElementRef } from '@angular/core';
+import { researchErrorDetails } from '../../core/services/research-api';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timeout } from 'rxjs';
 import { Loading } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
-import { GamificationState } from '../../core/services/gamification.service';
-import { HealthService } from '../../core/services/health.service';
+import { Router } from '@angular/router';
+import { AuthSession } from '../../core/auth/auth-session';
+import { watchResearchChanges } from '../../core/auth/research-scope';
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 interface BackupPreview {
   exportedAt: string;
@@ -36,8 +31,8 @@ interface BackupPreview {
 export class BackupPanel {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
-  private readonly gamification = inject(GamificationState);
-  private readonly health = inject(HealthService);
+  private readonly auth = inject(AuthSession);
+  private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('restoreDialog');
   private source: unknown;
   private sequence = 0;
@@ -52,6 +47,21 @@ export class BackupPanel {
   readonly error = signal('');
   readonly filename = signal('');
   confirmation = '';
+  constructor() {
+    watchResearchChanges(() => {
+      if (this.stage() === 'preview') {
+        this.preview.set(null);
+        this.confirmation = '';
+        this.fail('Research changed. Validate the backup again before restoring.');
+      }
+    });
+    this.destroy.onDestroy(() => {
+      this.sequence++;
+      this.source = undefined;
+      this.preview.set(null);
+      this.confirmation = '';
+    });
+  }
   readonly sections = [
     ['weeklyPlans', 'Weekly plans'],
     ['xpTransactions', 'XP transactions'],
@@ -160,8 +170,15 @@ export class BackupPanel {
           this.stage.set('success');
           this.source = undefined;
           this.confirmation = '';
-          this.gamification.refresh();
-          this.health.check();
+          this.preview.set(null);
+          this.dialog().nativeElement.close();
+          const state = this.auth.state(),
+            owner = state.kind === 'authenticated' ? state.workspace.id : null;
+          void this.auth.researchReset().then(() => {
+            const next = this.auth.state();
+            if (next.kind === 'authenticated' && next.workspace.id === owner)
+              void this.router.navigateByUrl('/app/dashboard');
+          });
         },
         error: (e) => {
           this.confirmation = '';
@@ -184,28 +201,13 @@ export class BackupPanel {
     this.stage.set('idle');
   }
   reload() {
-    window.location.assign('/dashboard');
+    void this.router.navigateByUrl('/app/dashboard');
   }
   private fail(message: string) {
     this.error.set(message);
     this.stage.set('error');
   }
   private message(error: unknown) {
-    if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500) {
-      const detail = Array.isArray(error.error?.details)
-        ? error.error.details
-            .slice(0, 3)
-            .map((d: { field?: string; message?: string }) =>
-              [d.field, d.message].filter(Boolean).join(': '),
-            )
-            .join(' ')
-        : '';
-      return (
-        (typeof error.error?.message === 'string'
-          ? error.error.message
-          : 'Check the selected backup.') + (detail ? ' ' + detail : '')
-      );
-    }
-    return 'The operation could not be confirmed. Check the backend connection and try again.';
+    return researchErrorDetails(error);
   }
 }

@@ -1,3 +1,4 @@
+import { privateCallbackActive } from '../../core/auth/research-scope';
 import type { ElementRef } from '@angular/core';
 import {
   Component,
@@ -27,6 +28,7 @@ import type { SkillDetailTab } from './skill-detail-tabs';
   styleUrls: ['./skills.scss', './skill-detail.scss'],
 })
 export class SkillDetail {
+  private readonly accountAlive = privateCallbackActive();
   readonly skill = input.required<ResearchSkill>();
   readonly categoryName = input.required<string>();
   readonly editable = input.required<boolean>();
@@ -61,7 +63,9 @@ export class SkillDetail {
       this.context = context;
       this.restoringScroll = true;
       cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => this.restoreScroll());
+      this.frame = requestAnimationFrame(() => {
+        if (this.accountAlive()) this.restoreScroll();
+      });
     });
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
   }

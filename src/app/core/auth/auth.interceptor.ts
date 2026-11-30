@@ -1,8 +1,15 @@
 import { inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import type { HttpInterceptorFn } from '@angular/common/http';
-import { catchError, throwError } from 'rxjs';
-import { AuthSession, AUTH_CSRF, AUTH_LOCAL_ERROR, authError } from './auth-session';
+import { catchError, throwError, tap, takeUntil } from 'rxjs';
+import {
+  AuthSession,
+  AUTH_CSRF,
+  AUTH_LOCAL_ERROR,
+  PRIVATE_GENERATION,
+  StaleAuthentication,
+  authError,
+} from './auth-session';
 import { ToastService } from '../services/toast.service';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -10,13 +17,21 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthSession),
     toasts = inject(ToastService);
   const generation = auth.generation();
+  const owner = request.context.get(PRIVATE_GENERATION);
+  if (owner !== null && (owner !== generation || auth.state().kind !== 'authenticated'))
+    return throwError(() => new StaleAuthentication());
   const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
   const csrf = auth.csrf(request.context.get(AUTH_CSRF));
   const headers: Record<string, string> = mutation
     ? { 'X-PhDQ-Auth': '1', 'Content-Type': 'application/json' }
     : {};
   if (mutation && csrf) headers['X-CSRF-Token'] = csrf;
-  return next(request.clone({ withCredentials: true, setHeaders: headers })).pipe(
+  let response = next(request.clone({ withCredentials: true, setHeaders: headers }));
+  if (owner !== null) response = response.pipe(takeUntil(auth.ended$));
+  return response.pipe(
+    tap(() => {
+      if (generation !== auth.generation()) throw new StaleAuthentication();
+    }),
     catchError((error: unknown) => {
       if (generation === auth.generation() && !request.context.get(AUTH_LOCAL_ERROR)) {
         if (error instanceof HttpErrorResponse && error.status === 401) auth.invalidate();

@@ -1,4 +1,5 @@
 import { goalTypeLabel } from '../../goals/goal.models';
+import { watchResearchChanges } from '../../../core/auth/research-scope';
 import { Notification } from '../../../shared/components/notification';
 import type { AfterViewInit, ElementRef } from '@angular/core';
 import { Component, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
@@ -23,6 +24,28 @@ import { WorkloadEditor } from './workload-editor';
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class ImportDialog implements AfterViewInit {
+  constructor() {
+    watchResearchChanges(() => {
+      if (this.stage() === 'preview') {
+        this.preview.set(null);
+        this.merge.set(null);
+        this.lastMerge.set(null);
+        this.stage.set('conflict');
+        this.error.set({ message: 'Research changed. Preview the import again.', details: [] });
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      this.sequence++;
+      this.source = undefined;
+      this.preview.set(null);
+      this.merge.set(null);
+      this.lastMerge.set(null);
+      this.adjustments.set([]);
+      this.resolutions.set([]);
+      this.goalResolutions.set([]);
+      this.dirty.set(false);
+    });
+  }
   readonly scopeLabel = goalTypeLabel;
   private readonly planning = inject(PlanningApi);
   readonly merge = signal<PlanningPreview | null>(null);

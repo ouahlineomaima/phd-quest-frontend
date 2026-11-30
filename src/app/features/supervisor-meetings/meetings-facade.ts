@@ -12,6 +12,26 @@ export interface MeetingFilters {
 }
 @Injectable()
 export class MeetingsFacade {
+  constructor() {
+    this.destroy.onDestroy(() => {
+      this.request?.unsubscribe();
+      this.summaryRequest?.unsubscribe();
+      this.actionsRequest?.unsubscribe();
+      this.meetings.set([]);
+      this.current.set(null);
+      this.summary.set(null);
+      this.actions.set([]);
+      this.error.set('');
+      this.summaryError.set('');
+      this.actionsError.set('');
+      this.loaded.set(false);
+      this.loading.set(false);
+      this.actionsLoading.set(false);
+      this.detailId = null;
+      this.filters = { archived: 'active', status: '', supervisorId: '' };
+      this.actionFilters = new URLSearchParams();
+    });
+  }
   private readonly api = inject(ResearchApi);
   private readonly destroy = inject(DestroyRef);
   private request?: Subscription;

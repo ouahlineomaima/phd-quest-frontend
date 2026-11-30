@@ -13,7 +13,7 @@ export interface PersonalWorkspace {
   role: 'OWNER';
 }
 export interface InitializationStatus {
-  state: 'not_requested' | 'initialized' | 'restored';
+  state: 'not_requested' | 'initialized' | 'restored' | 'empty';
   templateVersion: 1 | null;
   initializedAt: string | null;
   canInitialize: boolean;
@@ -25,6 +25,8 @@ export type AuthState =
       user: AuthUser;
       workspace: PersonalWorkspace;
       initialization: InitializationStatus;
+      methods: readonly ('password' | 'google')[];
+      sessionId: string;
     }
   | { kind: 'workspace-denied'; user: AuthUser }
   | { kind: 'error'; message: string };

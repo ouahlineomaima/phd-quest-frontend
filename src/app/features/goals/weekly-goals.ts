@@ -65,7 +65,7 @@ import { PlanningApi } from '../weekly-plan/services/planning-api';
     }
     <a
       class="text-link all-goals"
-      routerLink="/goals"
+      routerLink="/app/goals"
       [queryParams]="{ scope: 'weekly', weekId: weekId(), status: '' }"
       >View all goals <pq-icon name="arrow" /></a
   ></pq-card>`,

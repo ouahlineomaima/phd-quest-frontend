@@ -49,6 +49,9 @@ export class ToastService {
     this.expiry.delete(id);
     this.messages.update((items) => items.filter((item) => item.id !== id));
   }
+  clear(): void {
+    this.items().forEach((item) => this.dismiss(item.id));
+  }
 
   pause(id: number, reason: 'pointer' | 'focus'): void {
     const entry = this.expiry.get(id);

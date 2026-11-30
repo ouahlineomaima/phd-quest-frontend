@@ -30,12 +30,14 @@ async function waitForFrontend(child) {
 }
 async function stop(child) {
   if (!child || child.exitCode !== null) return;
-  if (process.platform === 'win32')
-    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+  if (process.platform === 'win32') {
+    const result = spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
       windowsHide: true,
       stdio: 'ignore',
     });
-  else child.kill('SIGTERM');
+    if (result.status !== 0 && child.exitCode === null)
+      throw Error('Could not stop owned Angular process ' + child.pid);
+  } else child.kill('SIGTERM');
   await new Promise((resolve) => {
     if (child.exitCode !== null) return resolve();
     child.once('exit', resolve);
@@ -49,11 +51,16 @@ async function signIn(page, email, secret = password) {
   await input(page, 'Email address', email);
   await input(page, 'Password', secret);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('heading', { name: 'You’re signed in.' }).waitFor();
+  await page.locator('pq-shell main h1').waitFor();
+}
+async function signOut(page) {
+  await page.getByRole('button', { name: 'Open account menu' }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('heading', { name: 'Welcome back.' }).waitFor();
 }
 test(
-  'Stage E Mission 1: native Angular proxy, owned authenticated API and synthetic Mailpit workflows',
-  { timeout: 420000 },
+  'Stage E Mission 2: native Angular, private research and owned authenticated workflows',
+  { timeout: 600000 },
   async (t) => {
     // Refuse an occupied 4300; never stop or proxy an unrelated process.
     try {
@@ -75,6 +82,13 @@ test(
       AUTH_RATE_SESSION_ACCOUNT: '1000',
     });
     t.after(() => h.close());
+    // Allow deterministic elapsed-time advancement without future-dating portable exports.
+    h.clock.advance(-120000);
+    const previousNow = h.repo.connection.base.now;
+    h.repo.connection.base.now = () => h.clock.now();
+    t.after(() => {
+      h.repo.connection.base.now = previousNow;
+    });
     const delivery = new MailpitEmail({
       value: { smtpHost: '127.0.0.1', smtpPort: 1025, emailFrom: 'accounts@phd-quest.test' },
     });
@@ -87,10 +101,10 @@ test(
     const email = 'e-m1-' + suffix + '@example.test';
     const screenshotDir = path.join(
       root,
-      'docs/architecture/feature-3.10/stage-e/mission-1/screenshots',
+      'docs/architecture/feature-3.10/stage-e/mission-2/screenshots',
     );
     fs.mkdirSync(screenshotDir, { recursive: true });
-    const log = fs.openSync(path.join(root, '.artifacts/e-m1-angular-browser.log'), 'w');
+    const log = fs.openSync(path.join(root, '.artifacts/e-m2-angular-browser.log'), 'w');
     const child = spawn(
       process.execPath,
       [
@@ -115,12 +129,13 @@ test(
       fs.closeSync(log);
     });
     await waitForFrontend(child);
-    const browser = await launchBrowser();
+    const browser = await launchBrowser({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
     t.after(() => browser.close());
     const calls = [];
     const headerReads = [];
     async function context(options = {}) {
       const context = await browser.newContext(options);
+      context.setDefaultTimeout(12000);
       context.on('request', (request) => {
         const url = new URL(request.url());
         if (url.origin === origin && url.pathname.startsWith('/api/')) {
@@ -131,9 +146,14 @@ test(
           };
           calls.push(entry);
           headerReads.push(
-            request.allHeaders().then((headers) => {
-              entry.headers = headers;
-            }),
+            request
+              .allHeaders()
+              .then((headers) => {
+                entry.headers = headers;
+              })
+              .catch(() => {
+                /* A suspended/closed page can cancel optional metadata reads. */
+              }),
           );
         }
       });
@@ -226,7 +246,7 @@ test(
           await page.evaluate(() => globalThis.document.cookie.includes('phdq_auth_session')),
           false,
         );
-        await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+        await signOut(page);
         await page.getByRole('heading', { name: 'Welcome back.' }).waitFor();
         assert.equal(
           (await main.cookies()).some((c) => c.name === 'phdq_auth_session'),
@@ -240,6 +260,22 @@ test(
         );
       },
     );
+    await require('./research-workflow.cjs')({
+      t,
+      h,
+      page,
+      main,
+      context,
+      calls,
+      provider,
+      origin,
+      password,
+      email,
+      suffix,
+      screenshotDir,
+      signIn,
+      signOut,
+    });
     await t.test(
       'password recovery is non-enumerating and reset never signs in automatically',
       async () => {
@@ -277,7 +313,7 @@ test(
         await page.getByRole('status').filter({ hasText: 'Password updated' }).waitFor();
         assert.equal((await main.request.get(origin + '/api/auth/me')).status(), 401);
         await signIn(page, email, nextPassword);
-        await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+        await signOut(page);
       },
     );
     await t.test(
@@ -407,8 +443,10 @@ test(
           });
           const g = await google.newPage();
           await g.goto(origin + '/login');
-          await g.getByRole('button', { name: 'Google', exact: true }).click();
-          await g.getByRole('heading', { name: 'You’re signed in.' }).waitFor({ timeout: 30000 });
+          await g.getByRole('button', { name: 'Continue with Google', exact: true }).click();
+          await g
+            .getByRole('heading', { name: 'Your research journey' })
+            .waitFor({ timeout: 30000 });
           assert.ok(provider.exchangeCount > 0);
         } finally {
           await google.close();
@@ -424,7 +462,7 @@ test(
         const g = await google.newPage();
         await g.goto(origin + '/login');
         const popup = google.waitForEvent('page');
-        await g.getByRole('button', { name: 'Google', exact: true }).click();
+        await g.getByRole('button', { name: 'Continue with Google', exact: true }).click();
         const providerPage = await popup;
         await providerPage.waitForURL(provider.issuer + '/authorize**');
         await providerPage.close();
@@ -443,7 +481,7 @@ test(
             body: '',
           });
         });
-        await g.getByRole('button', { name: 'Google', exact: true }).click();
+        await g.getByRole('button', { name: 'Continue with Google', exact: true }).click();
         await g
           .locator('main [role=alert]')
           .filter({ hasText: 'never merged automatically' })
@@ -532,22 +570,8 @@ test(
       }
     });
     await t.test(
-      'no research shell, automatic initializer or journey progress was exposed',
+      'private credentials and research are never persisted in browser storage',
       async () => {
-        assert.ok(
-          calls
-            .filter((c) => !c.path.startsWith('/api/auth/'))
-            .every(
-              (c) =>
-                c.method === 'GET' &&
-                ['/api/workspaces/current', '/api/research/initialization'].includes(c.path),
-            ),
-        );
-        const { CORE_COLLECTIONS, ACTIVITY_COLLECTIONS } = require(
-          path.join(backend, 'dist-auth/database/research-scope'),
-        );
-        for (const name of [...CORE_COLLECTIONS, ...ACTIVITY_COLLECTIONS])
-          assert.equal(await h.repo.connection.collection(name).countDocuments(), 0, name);
         const stored = await page.evaluate(() => Object.keys(globalThis.localStorage));
         assert.ok(stored.every((key) => key === 'phd-quest-theme'));
       },

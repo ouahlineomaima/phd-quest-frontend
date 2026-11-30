@@ -6,15 +6,25 @@ import type { AuthState, AuthUser, InitializationStatus, PersonalWorkspace } fro
 
 export const AUTH_CSRF = new HttpContextToken<'none' | 'flow' | 'session'>(() => 'session');
 export const AUTH_LOCAL_ERROR = new HttpContextToken<boolean>(() => false);
+export const PRIVATE_GENERATION = new HttpContextToken<number | null>(() => null);
 export class StaleAuthentication extends Error {}
+export class AuthFlowError extends Error {
+  constructor(readonly code: string) {
+    super('Authentication flow could not be completed.');
+  }
+}
 
 export function authError(error: unknown): string {
+  if (error instanceof AuthFlowError)
+    return authError(new HttpErrorResponse({ status: 400, error: { code: error.code } }));
   if (!(error instanceof HttpErrorResponse))
     return 'The service could not be reached. Please try again.';
   if (error.status === 429) return 'Too many attempts. Please wait before trying again.';
   const body: unknown = error.error;
   const code = body && typeof body === 'object' && 'code' in body ? body.code : '';
   if (code === 'INVALID_CREDENTIALS') return 'The email or password is incorrect.';
+  if (code === 'OIDC_CANCELLED') return 'Google sign-in was closed or expired. You can try again.';
+  if (code === 'POPUP_BLOCKED') return 'Allow the sign-in popup, then try again.';
   if (code === 'VERIFICATION_REQUIRED')
     return 'Verify your email before signing in. You can request a new link below.';
   if (code === 'INVALID_AUTH_TOKEN')
@@ -25,6 +35,8 @@ export function authError(error: unknown): string {
     return 'Refresh your connection before trying this action again. It has not been retried automatically.';
   if (code === 'IDENTITY_CONFLICT')
     return 'This Google identity cannot be used here. Sign in using your existing method; accounts are never merged automatically.';
+  if (code === 'REAUTHENTICATION_REQUIRED')
+    return 'Confirm your credentials again, then explicitly retry this action.';
   if (error.status === 403)
     return 'This request was denied. Refresh your sign-in flow and try again.';
   if (error.status === 400)
@@ -42,6 +54,10 @@ export class AuthSession {
   private readonly currentGeneration = signal(0);
   readonly generation = this.currentGeneration.asReadonly();
   private readonly ended = new Subject<void>();
+  readonly ended$ = this.ended.asObservable();
+  readonly presentation = new Subject<{ generation: number; ready: boolean }>();
+  readonly announcements = new Subject<'changing' | 'changed' | 'research' | 'research-reset'>();
+  readonly researchChanged = new Subject<void>();
   private bootstrapPending: Promise<void> | null = null;
   private flowCsrf: string | null = null;
   private sessionCsrf: string | null = null;
@@ -50,11 +66,12 @@ export class AuthSession {
     return mode === 'flow' ? this.flowCsrf : mode === 'session' ? this.sessionCsrf : null;
   }
   private begin() {
-    this.ended.next();
     this.currentGeneration.update((n) => n + 1);
+    this.value.set({ kind: 'bootstrapping' });
+    this.presentation.next({ generation: this.generation(), ready: false });
+    this.ended.next();
     this.flowCsrf = this.sessionCsrf = null;
     this.bootstrapPending = null;
-    this.value.set({ kind: 'bootstrapping' });
     return this.generation();
   }
   private check(generation: number) {
@@ -102,34 +119,89 @@ export class AuthSession {
       if (this.bootstrapPending === pending) this.bootstrapPending = null;
     });
   }
+  private async contextRead<T>(
+    path: string,
+    generation: number,
+    user?: string,
+    session?: string,
+    workspace?: string,
+  ) {
+    const response = await this.request(
+      this.http.get<T>(path, { context: this.context('none'), observe: 'response' }),
+      generation,
+    );
+    const ownUser = response.headers.get('X-PhDQ-User'),
+      ownSession = response.headers.get('X-PhDQ-Session'),
+      ownWorkspace = response.headers.get('X-PhDQ-Workspace');
+    if (
+      response.body === null ||
+      !ownUser ||
+      !ownSession ||
+      (user && ownUser !== user) ||
+      (session && ownSession !== session) ||
+      (workspace && ownWorkspace !== workspace)
+    )
+      throw new Error('Account context changed during confirmation');
+    return { body: response.body, user: ownUser, session: ownSession, workspace: ownWorkspace };
+  }
   private async resolve(generation: number) {
     try {
-      const { user } = await this.request(
-        this.http.get<{ user: AuthUser }>('/api/auth/me', { context: this.context('none') }),
+      const me = await this.contextRead<{ user: AuthUser; methods?: ('password' | 'google')[] }>(
+        '/api/auth/me',
         generation,
       );
+      if (me.body.user.id !== me.user) throw new Error('Identity confirmation changed');
+      const { user, methods = [] } = me.body;
       let workspace: PersonalWorkspace, initialization: InitializationStatus;
       try {
-        workspace = await this.request(
-          this.http.get<PersonalWorkspace>('/api/workspaces/current', {
-            context: this.context('none'),
-          }),
+        const current = await this.contextRead<PersonalWorkspace>(
+          '/api/workspaces/current',
           generation,
+          me.user,
+          me.session,
         );
-        initialization = await this.request(
-          this.http.get<InitializationStatus>('/api/research/initialization', {
-            context: this.context('none'),
-          }),
-          generation,
-        );
+        if (current.workspace !== current.body.id)
+          throw new Error('Workspace confirmation changed');
+        workspace = current.body;
+        initialization = (
+          await this.contextRead<InitializationStatus>(
+            '/api/research/initialization',
+            generation,
+            me.user,
+            me.session,
+            workspace.id,
+          )
+        ).body;
       } catch (error) {
         if (!(error instanceof HttpErrorResponse) || error.status !== 403) throw error;
-        await this.sessionToken(generation);
+        this.sessionCsrf = (
+          await this.contextRead<{ csrfToken: string }>(
+            '/api/auth/csrf',
+            generation,
+            me.user,
+            me.session,
+          )
+        ).body.csrfToken;
         this.value.set({ kind: 'workspace-denied', user });
         return;
       }
-      if (!this.sessionCsrf) await this.sessionToken(generation);
-      this.value.set({ kind: 'authenticated', user, workspace, initialization });
+      this.sessionCsrf = (
+        await this.contextRead<{ csrfToken: string }>(
+          '/api/auth/csrf',
+          generation,
+          me.user,
+          me.session,
+        )
+      ).body.csrfToken;
+      this.value.set({
+        kind: 'authenticated',
+        user,
+        workspace,
+        initialization,
+        methods,
+        sessionId: me.session,
+      });
+      this.presentation.next({ generation, ready: true });
     } catch (error) {
       if (error instanceof StaleAuthentication) return;
       this.check(generation);
@@ -142,6 +214,7 @@ export class AuthSession {
   }
   async login(email: string, password: string) {
     const generation = this.begin();
+    this.announcements.next('changing');
     try {
       await this.flow(generation);
       const result = await this.request(
@@ -159,6 +232,8 @@ export class AuthSession {
     } catch (error) {
       this.failed(error, generation);
       throw error;
+    } finally {
+      if (generation === this.generation()) this.announcements.next('changed');
     }
   }
   private failed(error: unknown, generation: number) {
@@ -180,6 +255,7 @@ export class AuthSession {
     body: object,
   ) {
     const generation = this.begin();
+    if (endpoint === 'password/reset') this.announcements.next('changing');
     try {
       await this.flow(generation);
       const result = await this.request(
@@ -191,12 +267,16 @@ export class AuthSession {
     } catch (error) {
       this.failed(error, generation);
       throw error;
+    } finally {
+      if (endpoint === 'password/reset' && generation === this.generation())
+        this.announcements.next('changed');
     }
   }
   async logout() {
     // Cancel pending bootstrap without discarding the token needed to revoke this session.
     const token = this.sessionCsrf;
     const generation = this.begin();
+    this.announcements.next('changing');
     this.sessionCsrf = token;
     try {
       if (!token) {
@@ -226,15 +306,74 @@ export class AuthSession {
         message: 'Sign-out could not be confirmed. Retry to revoke this browser session.',
       });
       throw error;
+    } finally {
+      if (generation === this.generation()) this.announcements.next('changed');
     }
   }
   invalidate() {
     this.begin();
     this.value.set({ kind: 'unauthenticated' });
+    this.announcements.next('changed');
   }
   denied() {
     const current = this.state();
-    if (current.kind === 'authenticated')
+    if (current.kind === 'authenticated') {
+      this.begin();
       this.value.set({ kind: 'workspace-denied', user: current.user });
+    }
+  }
+  suspend() {
+    this.begin();
+  }
+  async checkSession() {
+    if (this.state().kind !== 'authenticated') return;
+    const generation = this.generation();
+    try {
+      const token = await this.request(
+        this.http.get<{ csrfToken: string }>('/api/auth/csrf', { context: this.context('none') }),
+        generation,
+      );
+      if (token.csrfToken !== this.sessionCsrf) await this.bootstrap(true);
+    } catch (error) {
+      if (
+        !(error instanceof StaleAuthentication) &&
+        generation === this.generation() &&
+        error instanceof HttpErrorResponse &&
+        error.status === 401
+      )
+        this.invalidate();
+    }
+  }
+  async accountRead<T>(path: 'sessions' | 'me', generation = this.generation()) {
+    const state = this.state();
+    if (state.kind !== 'authenticated') throw new StaleAuthentication();
+    const response = await this.request(
+      this.http.get<T>('/api/auth/' + path, { observe: 'response' }),
+      generation,
+    );
+    if (
+      response.headers.get('X-PhDQ-User') !== state.user.id ||
+      response.headers.get('X-PhDQ-Session') !== state.sessionId
+    ) {
+      void this.bootstrap(true);
+      throw new StaleAuthentication();
+    }
+    if (response.body === null) throw new Error('Empty account response');
+    return response.body;
+  }
+  async accountAction<T>(path: string, body: object = {}, generation = this.generation()) {
+    return this.request(this.http.post<T>('/api/auth/' + path, body), generation);
+  }
+  async externalSettled() {
+    await this.bootstrap(true);
+    this.announcements.next('changed');
+  }
+  async researchReset() {
+    await this.bootstrap(true);
+    this.announcements.next('research-reset');
+  }
+  notifyResearchChange() {
+    this.researchChanged.next();
+    this.announcements.next('research');
   }
 }

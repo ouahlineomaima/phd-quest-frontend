@@ -153,3 +153,30 @@ export function staleRecord(error: unknown): boolean {
     publicErrorBody(error)['code'] === 'STALE_RECORD'
   );
 }
+export function researchErrorDetails(error: unknown): string {
+  const message = researchError(error);
+  if (!(error instanceof HttpErrorResponse)) return message;
+  const value = publicErrorBody(error)['details'];
+  if (!Array.isArray(value)) return message;
+  const details: unknown[] = value;
+  const text = details
+    .slice(0, 4)
+    .map((detail) => {
+      if (!detail || typeof detail !== 'object') return '';
+      const field =
+        'field' in detail && typeof detail.field === 'string' ? detail.field + ': ' : '';
+      if ('message' in detail && typeof detail.message === 'string') return field + detail.message;
+      const rules: unknown[] = 'rules' in detail && Array.isArray(detail.rules) ? detail.rules : [];
+      return (
+        field +
+        (rules.includes('whitelistValidation')
+          ? 'Remove unexpected fields.'
+          : rules.includes('arrayUnique')
+            ? 'IDs must be unique.'
+            : 'Check required fields, types and limits.')
+      );
+    })
+    .filter(Boolean)
+    .join(' ');
+  return message + (text ? ' ' + text : '');
+}

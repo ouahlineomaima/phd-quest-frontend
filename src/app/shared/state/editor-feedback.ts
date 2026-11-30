@@ -4,6 +4,13 @@ import type { Observable } from 'rxjs';
 import { researchError, staleRecord } from '../../core/services/research-api';
 @Injectable()
 export class EditorFeedback {
+  constructor() {
+    this.destroy.onDestroy(() => {
+      this.reset();
+      this.busy.set(false);
+      this.success.set('');
+    });
+  }
   private readonly destroy = inject(DestroyRef);
   readonly busy = signal(false);
   readonly error = signal('');

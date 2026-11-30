@@ -45,6 +45,13 @@ export class GamificationState {
     return summary ? streakStatus(summary) : null;
   });
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.request?.unsubscribe();
+      this.summary.set(null);
+      this.loading.set(false);
+      this.error.set(false);
+      this.confirmedAt = 0;
+    });
     this.refresh();
     effect((onCleanup) => {
       const summary = this.summary();

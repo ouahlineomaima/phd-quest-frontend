@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { timeout } from 'rxjs';
 import type {
@@ -34,6 +34,13 @@ export function watchPlanningChanges(work: () => void): void {
 }
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.request.set(null);
+      this.details.set(null);
+      this.lastSaved.set(null);
+    });
+  }
   private readonly http = inject(HttpClient);
   private readonly events = inject(PlanningEvents);
   readonly request = signal<EditorRequest | null>(null);

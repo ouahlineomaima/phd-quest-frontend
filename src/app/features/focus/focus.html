@@ -97,6 +97,9 @@
         <button class="button" [disabled]="timer.busy()" (click)="timer.change('finish')">
           {{ active.kind === 'break' ? 'Stop break' : 'Stop session' }}
         </button>
+        <button class="button" type="button" [disabled]="timer.busy()" (click)="discard()">
+          Discard timer
+        </button>
       </div>
       @if (active.mode === 'countdown' && timer.seconds() >= active.targetSeconds!) {
         <p role="status">
@@ -299,12 +302,14 @@
               <span>Effective {{ time(session.effectiveSeconds) }}</span>
             }
             <span class="muted small">{{
-              session.appliedAt
-                ? session.appliedMinutes +
-                  (session.applicationMode === 'task-actual'
-                    ? ' min added to task actual'
-                    : ' legacy focus min tracked separately')
-                : 'Saved / not applied'
+              session.discardedAt
+                ? 'Discarded / cannot be applied'
+                : session.appliedAt
+                  ? session.appliedMinutes +
+                    (session.applicationMode === 'task-actual'
+                      ? ' min added to task actual'
+                      : ' legacy focus min tracked separately')
+                  : 'Saved / not applied'
             }}</span>
           </div>
           @if (eligible(session)) {

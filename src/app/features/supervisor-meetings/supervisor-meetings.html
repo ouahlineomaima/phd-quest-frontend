@@ -275,7 +275,7 @@
           <pq-card
             ><div class="row spread wrap">
               <h2>
-                <a class="meeting-link" [routerLink]="['/supervisor-meetings', meeting.id]">{{
+                <a class="meeting-link" [routerLink]="['/app/supervisor-meetings', meeting.id]">{{
                   meeting.title
                 }}</a>
               </h2>
@@ -287,7 +287,7 @@
                 <span class="person">{{ s.name }}{{ s.archivedAt ? ' (archived)' : '' }}</span>
               }
             </p>
-            <a class="text-link" [routerLink]="['/supervisor-meetings', meeting.id]"
+            <a class="text-link" [routerLink]="['/app/supervisor-meetings', meeting.id]"
               >Open meeting</a
             ></pq-card
           >

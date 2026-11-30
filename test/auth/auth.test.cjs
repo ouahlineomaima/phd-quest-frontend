@@ -6,9 +6,16 @@ const fs = require('node:fs'),
   ts = require('typescript');
 require('@angular/compiler');
 const { createEnvironmentInjector, Injector, runInInjectionContext } = require('@angular/core');
-const { HttpClient, HttpErrorResponse, HttpRequest, HttpContext } = require('@angular/common/http');
+const {
+  HttpClient,
+  HttpErrorResponse,
+  HttpRequest,
+  HttpContext,
+  HttpResponse,
+  HttpHeaders,
+} = require('@angular/common/http');
 const { Router } = require('@angular/router');
-const { of, Subject, throwError, firstValueFrom } = require('rxjs');
+const { of, Subject, throwError, firstValueFrom, map } = require('rxjs');
 const root = path.resolve(__dirname, '../../src');
 Module._extensions['.ts'] = (mod, file) =>
   mod._compile(
@@ -56,7 +63,7 @@ function fixture(t, respond) {
       method,
       (url, body, options) => {
         calls.push({ method, url, body, options });
-        return (
+        const reply =
           respond?.(method, url, body, options) ??
           of(
             url.endsWith('/me')
@@ -66,7 +73,21 @@ function fixture(t, respond) {
                 : url.endsWith('/initialization')
                   ? initialization
                   : { csrfToken: 'synthetic-csrf' },
-          )
+          );
+        const settings = method === 'get' ? body : options;
+        return reply.pipe(
+          map((value) =>
+            settings?.observe === 'response' && !(value instanceof HttpResponse)
+              ? new HttpResponse({
+                  body: value,
+                  headers: new HttpHeaders({
+                    'X-PhDQ-User': value?.user?.id ?? user.id,
+                    'X-PhDQ-Session': 'session-synthetic',
+                    'X-PhDQ-Workspace': workspace.id,
+                  }),
+                })
+              : value,
+          ),
         );
       },
     ]),
@@ -200,12 +221,16 @@ test('local credential failure stays local and sanitized rate errors reveal no s
 });
 test('reset and verification do not authenticate or initialize research', async (t) => {
   const { auth, calls } = fixture(t);
+  const signals = [];
+  const subscription = auth.announcements.subscribe((event) => signals.push(event));
+  t.after(() => subscription.unsubscribe());
   await auth.action('password/reset', {
     token: 'synthetic',
     password: ' unchanged ',
     passwordConfirmation: ' unchanged ',
   });
   assert.equal(auth.state().kind, 'unauthenticated');
+  assert.deepEqual(signals, ['changing', 'changed']);
   assert.deepEqual(
     calls.map((c) => c.url),
     ['/api/auth/flow', '/api/auth/password/reset'],
@@ -291,9 +316,14 @@ test('protected and public guards use safe redirects and keep errors on the tran
   assert.deepEqual(denied, { parts: ['/login'], queryParams: { returnUrl: '/app/goals' } });
   assert.equal(await runInInjectionContext(injector, () => publicOnlyGuard(route, {})), true);
 });
-test('isolated routes never import the research shell, features or initializer commands', () => {
+test('research routes require the private gate and never initialize automatically', () => {
   const routes = fs.readFileSync(path.join(root, 'app/app.routes.ts'), 'utf8');
-  assert.doesNotMatch(routes, /core\/layout\/shell|features\/(dashboard|focus|weekly-plan|skills)/);
+  assert.match(routes, /authenticatedGuard/);
+  assert.match(routes, /journeyGuard/);
+  assert.match(routes, /research-gate/);
+  const gate = fs.readFileSync(path.join(root, 'app/features/auth/research-gate.ts'), 'utf8');
+  assert.match(gate, /kind === 'authenticated'/);
+  assert.match(gate, /track generation/);
   const auth = fs.readFileSync(path.join(root, 'app/core/auth/auth-session.ts'), 'utf8');
   assert.doesNotMatch(auth, /post[^\n]*research\/initialization/);
   const proxy = require('../../proxy.auth.cjs');
@@ -302,6 +332,25 @@ test('isolated routes never import the research shell, features or initializer c
   assert.equal(scripts.start, scripts['start:auth']);
   assert.match(scripts.start, /--host localhost --port 4300 --proxy-config proxy.auth.cjs/);
 });
+
+for (const mismatch of ['user', 'session', 'workspace', 'missing']) {
+  test('bootstrap refuses incoherent ' + mismatch + ' response metadata', async (t) => {
+    const { auth } = fixture(t, (method, url) => {
+      if (url !== '/api/research/initialization') return;
+      const headers = {
+        'X-PhDQ-User': user.id,
+        'X-PhDQ-Session': 'session-synthetic',
+        'X-PhDQ-Workspace': workspace.id,
+      };
+      if (mismatch === 'missing') delete headers['X-PhDQ-Session'];
+      else headers['X-PhDQ-' + mismatch] = 'another-context';
+      return of(new HttpResponse({ body: initialization, headers: new HttpHeaders(headers) }));
+    });
+    await auth.bootstrap();
+    assert.equal(auth.state().kind, 'error');
+    assert.equal(auth.csrf('session'), null);
+  });
+}
 
 test('authenticated public-only guards reject unsafe destinations and retain protected transition access', async (t) => {
   const { auth, injector } = fixture(t);

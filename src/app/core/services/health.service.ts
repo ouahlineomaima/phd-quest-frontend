@@ -15,12 +15,15 @@ export class HealthService {
   check() {
     this.status.set('checking');
     this.http
-      .get<{ status: string; database: string }>('/api/health')
+      .get<{ status: string; database?: string; application?: string }>('/api/health')
       .pipe(timeout(5000), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) =>
           this.status.set(
-            result.status === 'ok' && result.database === 'up' ? 'online' : 'offline',
+            result.status === 'ok' &&
+              (result.database === 'up' || result.application === 'phd-quest-auth')
+              ? 'online'
+              : 'offline',
           ),
         error: () => this.status.set('offline'),
       });

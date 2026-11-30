@@ -13,6 +13,7 @@ export interface FocusSession {
   taskTitle: string | null;
   completionType: FocusCompletion | null;
   appliedAt: string | null;
+  discardedAt?: string | null;
   appliedMinutes: number;
   editVersion?: string;
   state?: 'running' | 'paused' | 'stopped';
@@ -78,7 +79,7 @@ export class FocusApi {
   }
   command(
     session: ActiveFocusSession,
-    action: 'pause' | 'resume' | 'stop' | 'claim' | 'reconcile',
+    action: 'pause' | 'resume' | 'stop' | 'claim' | 'reconcile' | 'discard',
     ownerId?: string,
   ) {
     return this.http

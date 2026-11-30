@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { authenticatedGuard, publicOnlyGuard } from './core/auth/auth.guards';
-
+import { authenticatedGuard, journeyGuard, publicOnlyGuard } from './core/auth/auth.guards';
+import { AuthSession } from './core/auth/auth-session';
+import type { Skills } from './features/skills/skills';
 const page = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 export const routes: Routes = [
   {
@@ -20,6 +22,12 @@ export const routes: Routes = [
         loadComponent: page,
         data: { screen: 'register' },
       },
+      {
+        path: 'auth/reauthenticate',
+        canActivate: [publicOnlyGuard],
+        loadComponent: page,
+        data: { screen: 'login', reauthenticate: true },
+      },
       { path: 'verify-email', loadComponent: page, data: { screen: 'verify' } },
       { path: 'auth/verify-email', loadComponent: page, data: { screen: 'verify' } },
       { path: 'forgot-password', loadComponent: page, data: { screen: 'forgot' } },
@@ -27,17 +35,97 @@ export const routes: Routes = [
       { path: 'auth/reset-password', loadComponent: page, data: { screen: 'reset' } },
       { path: 'auth/complete', loadComponent: page, data: { screen: 'complete' } },
       {
-        path: 'app',
-        canActivate: [authenticatedGuard],
-        children: [
-          {
-            path: '**',
-            loadComponent: () =>
-              import('./features/auth/auth-transition').then((m) => m.AuthTransition),
-          },
-        ],
+        path: 'auth/access',
+        loadComponent: () =>
+          import('./features/auth/auth-transition').then((m) => m.AuthTransition),
       },
-      { path: '**', redirectTo: 'app' },
     ],
   },
+  {
+    path: 'app',
+    canActivate: [authenticatedGuard],
+    canActivateChild: [authenticatedGuard, journeyGuard],
+    loadComponent: () => import('./features/auth/research-gate').then((m) => m.ResearchGate),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'weekly-plan',
+        loadComponent: () => import('./features/weekly-plan/weekly-plan').then((m) => m.WeeklyPlan),
+      },
+      { path: 'focus', loadComponent: () => import('./features/focus/focus').then((m) => m.Focus) },
+      {
+        path: 'supervisor-meetings',
+        loadComponent: () =>
+          import('./features/supervisor-meetings/supervisor-meetings').then(
+            (m) => m.SupervisorMeetings,
+          ),
+      },
+      {
+        path: 'supervisor-meetings/:id',
+        loadComponent: () =>
+          import('./features/supervisor-meetings/supervisor-meetings').then(
+            (m) => m.SupervisorMeetings,
+          ),
+      },
+      {
+        path: 'roadmap',
+        loadComponent: () => import('./features/roadmap/roadmap').then((m) => m.Roadmap),
+      },
+      { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
+      {
+        path: 'skills',
+        canDeactivate: [
+          (component: Skills) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              component.accountGeneration !== auth.generation() ||
+              component.canLeave()
+            );
+          },
+        ],
+        loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
+      },
+      {
+        path: 'achievements',
+        loadComponent: () =>
+          import('./features/achievements/achievements').then((m) => m.Achievements),
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
+      },
+      { path: 'help', loadComponent: () => import('./features/help/help').then((m) => m.Help) },
+      {
+        path: 'account',
+        loadComponent: () => import('./features/account/account').then((m) => m.Account),
+      },
+      {
+        path: 'setup',
+        loadComponent: () => import('./features/account/journey-setup').then((m) => m.JourneySetup),
+      },
+      {
+        path: '**',
+        loadComponent: () => import('./core/layout/not-found').then((m) => m.NotFound),
+      },
+    ],
+  },
+  ...[
+    'dashboard',
+    'weekly-plan',
+    'focus',
+    'supervisor-meetings',
+    'roadmap',
+    'goals',
+    'skills',
+    'achievements',
+    'settings',
+    'help',
+  ].map((path) => ({ path, pathMatch: 'full' as const, redirectTo: 'app/' + path })),
+  { path: 'supervisor-meetings/:id', redirectTo: 'app/supervisor-meetings/:id' },
+  { path: '**', redirectTo: 'app' },
 ];

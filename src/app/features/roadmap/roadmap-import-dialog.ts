@@ -1,18 +1,12 @@
+import type { AfterViewInit, ElementRef } from '@angular/core';
 import { Notification } from '../../shared/components/notification';
-import {
-  AfterViewInit,
-  Component,
-  DestroyRef,
-  ElementRef,
-  inject,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { watchResearchChanges } from '../../core/auth/research-scope';
+import { Component, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Badge, Loading } from '../../shared/components/ui';
-import { ResearchApi, ResearchLevel, researchError } from '../../core/services/research-api';
+import { ResearchApi, researchErrorDetails } from '../../core/services/research-api';
+import type { ResearchLevel } from '../../core/services/research-api';
 interface PlannedCheckpoint {
   id: string;
   title: string;
@@ -73,6 +67,21 @@ export class RoadmapImportDialog implements AfterViewInit {
   readonly filename = signal('');
   readonly error = signal('');
   confirmation = '';
+  constructor() {
+    watchResearchChanges(() => {
+      if (this.stage() === 'preview') {
+        this.preview.set(null);
+        this.confirmation = '';
+        this.fail('Research changed. Preview the roadmap again.');
+      }
+    });
+    this.destroy.onDestroy(() => {
+      this.sequence++;
+      this.source = undefined;
+      this.preview.set(null);
+      this.confirmation = '';
+    });
+  }
   ngAfterViewInit() {
     this.dialog().nativeElement.showModal();
   }
@@ -167,20 +176,6 @@ export class RoadmapImportDialog implements AfterViewInit {
     this.stage.set('error');
   }
   private message(error: unknown) {
-    const message = researchError(error);
-    if (!(error instanceof HttpErrorResponse) || !Array.isArray(error.error?.details))
-      return message;
-    const details = error.error.details
-      .slice(0, 4)
-      .map((detail: { field?: string; message?: string; rules?: string[] }) => {
-        const rules = detail.rules?.includes('whitelistValidation')
-          ? 'Remove unexpected fields, including progress, XP and database IDs.'
-          : detail.rules?.includes('arrayUnique')
-            ? 'Checkpoint IDs must be unique within each level.'
-            : 'Check required fields, types, text limits and the twelve-level structure.';
-        return (detail.field ? detail.field + ': ' : '') + (detail.message ?? rules);
-      })
-      .join(' ');
-    return message + (details ? ' ' + details : '');
+    return researchErrorDetails(error);
   }
 }

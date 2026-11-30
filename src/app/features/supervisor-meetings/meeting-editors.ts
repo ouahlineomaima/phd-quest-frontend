@@ -1,3 +1,4 @@
+import { privateCallbackActive } from '../../core/auth/research-scope';
 import {
   Component,
   ChangeDetectorRef,
@@ -42,6 +43,7 @@ function blankMeeting() {
   styleUrl: './supervisor-meetings.scss',
 })
 export class MeetingEditors {
+  private readonly accountAlive = privateCallbackActive();
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly state = inject(MeetingsFacade);
   readonly feedback = inject(EditorFeedback);
@@ -73,6 +75,7 @@ export class MeetingEditors {
       if (!pending || this.state.loading() || this.busy()) return;
       cancelAnimationFrame(this.focusFrame);
       this.focusFrame = requestAnimationFrame(() => {
+        if (!this.accountAlive()) return;
         if (this.state.loading() || this.busy()) return;
         const opener = pending.opener;
         const target =
@@ -409,7 +412,7 @@ export class MeetingEditors {
       (result) => {
         this.closeDialog(dialog);
         this.actionEditorOpen.set(false);
-        if (navigate) void this.router.navigate(['/supervisor-meetings', result.id]);
+        if (navigate) void this.router.navigate(['/app/supervisor-meetings', result.id]);
         else this.state.afterChange(path, this.tab());
       },
       () => this.state.inspect(path),

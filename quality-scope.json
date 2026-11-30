@@ -1,5 +1,9 @@
 {
   "typescript": [
+    "src/app/features/account/**/*.ts",
+    "src/app/core/services/health.service.ts",
+    "src/app/features/roadmap/roadmap-import-dialog.ts",
+    "src/app/features/settings/backup-panel.ts",
     "src/app/core/auth/**/*.ts",
     "src/app/features/auth/**/*.ts",
     "src/app/app.{routes,config}.ts",
@@ -21,6 +25,7 @@
     "src/app/shared/components/action-menu.ts"
   ],
   "templates": [
+    "src/app/features/account/**/*.html",
     "src/app/features/auth/**/*.html",
     "src/app/core/layout/{shell,gamification-header}.html",
     "src/app/features/focus/focus.html",

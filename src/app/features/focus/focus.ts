@@ -1,3 +1,4 @@
+import { privateCallbackActive } from '../../core/auth/research-scope';
 import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
@@ -28,6 +29,7 @@ import { TaskStatus } from '../../shared/models/domain.enums';
   styleUrl: './focus.scss',
 })
 export class Focus {
+  private readonly accountAlive = privateCallbackActive();
   readonly timer = inject(FocusTimer);
   private readonly api = inject(FocusApi);
   private readonly research = inject(ResearchApi);
@@ -76,7 +78,10 @@ export class Focus {
         const dialog = this.applicationDialog()?.nativeElement;
         if (dialog && saved.sessionId !== this.presentedSession) {
           this.presentedSession = saved.sessionId;
-          queueMicrotask(() => this.openApplication(saved, dialog));
+          queueMicrotask(() => {
+            if (!this.accountAlive()) return;
+            if (!this.destroy.destroyed) this.openApplication(saved, dialog);
+          });
         }
       }
     });
@@ -312,6 +317,16 @@ export class Focus {
     }).format(new Date(value));
   }
   eligible(session: FocusSession) {
-    return !session.appliedAt;
+    return !session.appliedAt && !session.discardedAt;
+  }
+  async discard() {
+    if (
+      globalThis.confirm(
+        'Discard this timer? Its history is preserved, and its time can never be applied.',
+      )
+    ) {
+      await this.timer.change('discard');
+      this.load();
+    }
   }
 }

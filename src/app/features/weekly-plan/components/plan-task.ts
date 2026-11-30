@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   Injectable,
   computed,
   effect,
@@ -20,6 +21,9 @@ import { TaskStatus } from '../../../shared/models/domain.enums';
 import type { PlanTaskInput, SavedTask, TaskAction } from '../models/weekly-plan.models';
 @Injectable({ providedIn: 'root' })
 export class TaskCardDetailsState {
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.values.set(new Map()));
+  }
   readonly values = signal(new Map<string, boolean>());
   set(key: string, value: boolean) {
     this.values.update((values) => new Map(values).set(key, value));
@@ -123,7 +127,7 @@ export class PlanTask {
       this.timer.error.set(
         'A running or paused session already exists. Resume it or explicitly stop it before starting another task.',
       );
-    void this.router.navigate(['/focus']);
+    void this.router.navigate(['/app/focus']);
   }
 
   complete(event: Event) {

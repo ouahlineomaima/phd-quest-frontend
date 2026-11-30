@@ -6,6 +6,16 @@ import { ResearchApi, researchError } from '../../core/services/research-api';
 import type { SkillTree } from './skill.models';
 @Injectable()
 export class SkillsFacade {
+  constructor() {
+    this.destroy.onDestroy(() => {
+      this.request?.unsubscribe();
+      this.tree.set({ initialized: false, categories: [], skills: [] });
+      this.selectedId.set('');
+      this.loading.set(false);
+      this.loaded.set(false);
+      this.error.set('');
+    });
+  }
   private readonly api = inject(ResearchApi);
   private readonly destroy = inject(DestroyRef);
   private request?: Subscription;

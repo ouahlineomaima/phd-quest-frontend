@@ -34,7 +34,8 @@
     <div class="dashboard-grid">
       <pq-card class="focus-card"
         ><pq-section-heading title="Today's focus" [subtitle]="d.today + ' ? ' + d.timezone"
-          ><a class="text-link" routerLink="/weekly-plan">Weekly plan <pq-icon name="arrow" /></a
+          ><a class="text-link" routerLink="/app/weekly-plan"
+            >Weekly plan <pq-icon name="arrow" /></a
         ></pq-section-heading>
         @if (!d.week.planId) {
           <pq-empty-state
@@ -43,7 +44,7 @@
               'No plan is saved for ' + d.week.startDate + ' through ' + d.week.endDate + '.'
             "
             icon="calendar"
-            ><a class="button primary" routerLink="/weekly-plan"
+            ><a class="button primary" routerLink="/app/weekly-plan"
               >Import a weekly plan</a
             ></pq-empty-state
           >
@@ -75,7 +76,7 @@
               d.week.todayTasks.length > 3
                 ? 'Showing 3 of ' + d.week.todayTasks.length + ' scheduled tasks'
                 : d.week.title
-            }}</span><a class="text-link" routerLink="/weekly-plan">Open all tasks</a>
+            }}</span><a class="text-link" routerLink="/app/weekly-plan">Open all tasks</a>
           </div>
         }</pq-card
       ><pq-card class="journey-card"
@@ -123,7 +124,8 @@
             research years; complete it to advance to the next unfinished chapter.
           </p>
         }
-        <a class="text-link" routerLink="/roadmap">Explore your roadmap <pq-icon name="arrow" /></a
+        <a class="text-link" routerLink="/app/roadmap"
+          >Explore your roadmap <pq-icon name="arrow" /></a
       ></pq-card>
       <pq-card
         ><pq-section-heading
@@ -162,7 +164,7 @@
         ><pq-section-heading
           title="Goals with intention"
           [subtitle]="d.goals.activeCount + ' active goals'"
-          ><a class="text-link" routerLink="/goals">Manage goals</a></pq-section-heading
+          ><a class="text-link" routerLink="/app/goals">Manage goals</a></pq-section-heading
         >
         <div class="goal-list">
           @for (goal of d.goals.items; track goal.id) {
@@ -178,7 +180,7 @@
               title="What comes next?"
               message="Add an independent goal to give your next steps a little direction."
               icon="target"
-              ><a class="text-link" routerLink="/goals">Add a goal</a></pq-empty-state
+              ><a class="text-link" routerLink="/app/goals">Add a goal</a></pq-empty-state
             >
           }
         </div></pq-card
@@ -209,7 +211,7 @@
           [subtitle]="
             d.achievements.unlocked + ' of ' + d.achievements.total + ' achievements unlocked'
           "
-          ><a class="text-link" routerLink="/achievements">View all</a></pq-section-heading
+          ><a class="text-link" routerLink="/app/achievements">View all</a></pq-section-heading
         ><pq-progress
           [value]="
             d.achievements.total ? (d.achievements.unlocked / d.achievements.total) * 100 : 0

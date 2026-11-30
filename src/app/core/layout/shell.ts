@@ -14,6 +14,9 @@ import { GamificationHeader } from './gamification-header';
 import { PlanningEditor } from '../../features/weekly-plan/components/planning-editor';
 import { PlanningApi } from '../../features/weekly-plan/services/planning-api';
 import { GamificationState } from '../services/gamification.service';
+import { AuthSession } from '../auth/auth-session';
+import { ResearchScope, PRIVATE_RESEARCH_PROVIDERS } from '../auth/research-scope';
+import { AccountMenu } from '../../features/account/account-menu';
 
 @Component({
   selector: 'pq-shell',
@@ -27,16 +30,21 @@ import { GamificationState } from '../services/gamification.service';
     GamificationHeader,
     PlanningEditor,
     GoalDetails,
+    AccountMenu,
   ],
+  providers: PRIVATE_RESEARCH_PROVIDERS,
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
+    '[attr.data-private-generation]': 'scope.generation',
     '[class.collapsed]': 'collapsed() && !mobile()',
     '[class.skills-layout]': "page() === 'Research Skill Tree'",
     '(document:keydown.escape)': 'closeDrawer()',
   },
 })
 export class Shell {
+  readonly scope = inject(ResearchScope);
+  readonly auth = inject(AuthSession);
   readonly planning = inject(PlanningApi);
   readonly calendar = inject(GamificationState);
   readonly quickOpen = signal(false);
@@ -65,29 +73,38 @@ export class Shell {
     };
     media.addEventListener('change', update);
     inject(DestroyRef).onDestroy(() => media.removeEventListener('change', update));
+    const selectPage = (url: string) => {
+      const path = url.split(/[?#]/)[0];
+      const name =
+        this.links.find(
+          (link) =>
+            link.path === path ||
+            (link.path === '/app/supervisor-meetings' &&
+              /^\/app\/supervisor-meetings\/[a-f0-9]{24}$/.test(path)),
+        )?.title ??
+        (path === '/app/account'
+          ? 'Account'
+          : path === '/app/setup'
+            ? 'Journey setup'
+            : 'Page not found');
+      this.page.set(name);
+      this.meetingDetail.set(/^\/app\/supervisor-meetings\/[a-f0-9]{24}$/.test(path));
+      title.setTitle(`${name} - PhD Quest`);
+      this.closeDrawer();
+      this.player()?.close(false);
+    };
+    selectPage(router.url);
     router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof NavigationEnd) {
-        const path = event.urlAfterRedirects.split(/[?#]/)[0];
-        const name =
-          this.links.find(
-            (link) =>
-              link.path === path ||
-              (link.path === '/supervisor-meetings' &&
-                /^\/supervisor-meetings\/[a-f0-9]{24}$/.test(path)),
-          )?.title ?? 'Page not found';
-        this.page.set(name);
-        this.meetingDetail.set(/^\/supervisor-meetings\/[a-f0-9]{24}$/.test(path));
-        title.setTitle(`${name} - PhD Quest`);
-        this.closeDrawer();
-        this.player()?.close(false);
-      }
+      if (event instanceof NavigationEnd) selectPage(event.urlAfterRedirects);
     });
   }
   openDrawer() {
     this.player()?.close(false);
     this.drawer.set(true);
     requestAnimationFrame(() =>
-      this.sidebar()?.nativeElement.querySelector<HTMLAnchorElement>('a')?.focus(),
+      this.scope.active()
+        ? this.sidebar()?.nativeElement.querySelector<HTMLAnchorElement>('a')?.focus()
+        : undefined,
     );
   }
   closeDrawer() {

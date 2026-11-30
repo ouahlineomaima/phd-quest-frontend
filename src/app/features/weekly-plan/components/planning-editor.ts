@@ -1,4 +1,6 @@
+import { privateCallbackActive } from '../../../core/auth/research-scope';
 import type { ElementRef } from '@angular/core';
+import { watchResearchChanges } from '../../../core/auth/research-scope';
 import {
   Component,
   DestroyRef,
@@ -50,6 +52,7 @@ import { WorkloadEditor } from './workload-editor';
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class PlanningEditor {
+  private readonly accountAlive = privateCallbackActive();
   readonly api = inject(PlanningApi);
   readonly references = inject(ResearchReferences);
   private readonly plans = inject(WeeklyPlansApi);
@@ -148,6 +151,28 @@ export class PlanningEditor {
   );
 
   constructor() {
+    this.destroy.onDestroy(() => {
+      this.source.set(null);
+      this.latest.set(null);
+      this.context.set(null);
+      this.sourceGoal.set(null);
+      this.latestGoal.set(null);
+      this.preview.set(null);
+      this.lastProjection.set(null);
+      this.plan.set({});
+      this.task.set(this.emptyTask(''));
+      this.goal.set({ title: '', scope: GoalType.Research });
+      this.goalResolutions.set([]);
+      this.adjustments.set([]);
+      this.error.set('');
+      this.opener = null;
+    });
+    watchResearchChanges(() => {
+      if (!this.busy()) {
+        this.preview.set(null);
+        this.lastProjection.set(null);
+      }
+    });
     effect(() => {
       const request = this.request();
       untracked(() => {
@@ -272,10 +297,12 @@ export class PlanningEditor {
     if (this.isGoal() || this.isGoalAction()) this.loading.set(false);
     else this.loadContext(date);
     queueMicrotask(() => {
+      if (!this.accountAlive()) return;
       const dialog = this.dialog().nativeElement;
       if (!dialog.open) dialog.showModal();
       if (request.focusGoals)
         requestAnimationFrame(() => {
+          if (!this.accountAlive()) return;
           const field = dialog.querySelector<HTMLElement>(
             'pq-goal-picker input, pq-task-links-picker input, pq-task-links-picker select',
           );
@@ -690,10 +717,12 @@ export class PlanningEditor {
     this.dirty.set(false);
     const opener = this.opener;
     requestAnimationFrame(() =>
-      (opener?.isConnected && opener.getClientRects().length && !opener.matches(':disabled')
-        ? opener
-        : document.getElementById('quick-create')
-      )?.focus({ preventScroll: true }),
+      this.accountAlive()
+        ? (opener?.isConnected && opener.getClientRects().length && !opener.matches(':disabled')
+            ? opener
+            : document.getElementById('quick-create')
+          )?.focus({ preventScroll: true })
+        : undefined,
     );
   }
   openWeek(plan: SavedWeeklyPlan) {
@@ -703,7 +732,7 @@ export class PlanningEditor {
     )
       return;
     this.close();
-    void this.router.navigate(['/weekly-plan'], { queryParams: { week: plan.id } });
+    void this.router.navigate(['/app/weekly-plan'], { queryParams: { week: plan.id } });
   }
   beforeUnload(event: BeforeUnloadEvent) {
     if (this.request() && (this.dirty() || this.busy())) {

@@ -81,6 +81,7 @@ export class AuthTransition {
     if (!this.active) return;
     this.busy.set(false);
     if (this.auth.state().kind === 'unauthenticated') await this.router.navigateByUrl('/login');
+    if (this.auth.state().kind === 'authenticated') await this.router.navigateByUrl('/app');
   }
   async logout() {
     this.busy.set(true);

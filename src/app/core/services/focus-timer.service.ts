@@ -7,10 +7,18 @@ import type { TimerSnapshot } from './focus-timer-engine';
 import { parseTimer, timerText } from './focus-timer-engine';
 import { displayedSeconds, elapsedSinceResponse } from './focus-timer-state';
 import { FocusMode } from '../../shared/models/domain.enums';
+import { AuthSession } from '../auth/auth-session';
 
 const LEGACY = 'phd-quest.focus.v1';
 @Injectable({ providedIn: 'root' })
 export class FocusTimer {
+  private readonly auth = inject(AuthSession, { optional: true });
+  private readonly accountGeneration = this.auth?.generation();
+  private current() {
+    return (
+      !this.destroy.destroyed && (!this.auth || this.auth.generation() === this.accountGeneration)
+    );
+  }
   private readonly api = inject(FocusApi);
   private readonly destroy = inject(DestroyRef);
   readonly tabId = crypto.randomUUID();
@@ -49,7 +57,7 @@ export class FocusTimer {
   readonly state = computed(() => this.snapshot()?.state ?? 'idle');
   constructor() {
     try {
-      this.legacy.set(parseTimer(localStorage.getItem(LEGACY)));
+      if (!this.auth) this.legacy.set(parseTimer(localStorage.getItem(LEGACY)));
     } catch {
       this.error.set('A legacy local timer is invalid. Saved server history is unaffected.');
     }
@@ -73,6 +81,12 @@ export class FocusTimer {
     }, 15000);
     void this.refresh();
     this.destroy.onDestroy(() => {
+      this.snapshot.set(null);
+      this.lastSaved.set(null);
+      this.legacy.set(null);
+      this.error.set('');
+      this.busy.set(false);
+      this.ready.set(false);
       clearInterval(display);
       clearInterval(sync);
       this.channel?.close();
@@ -87,8 +101,9 @@ export class FocusTimer {
     this.wallNow.set(Date.now());
   }
   private accept(row: ActiveFocusSession | null) {
+    if (!this.current()) return;
     if (row?.state === 'stopped') {
-      if (row.kind !== 'break') this.lastSaved.set(row);
+      if (row.kind !== 'break' && !row.discardedAt) this.lastSaved.set(row);
       row = null;
     }
     this.receivedAt = performance.now();
@@ -97,12 +112,13 @@ export class FocusTimer {
     this.snapshot.set(row);
   }
   async refresh() {
-    if (this.syncing || this.busy()) return;
+    if (!this.current() || this.syncing || this.busy()) return;
     this.syncing = true;
     try {
       this.accept(await firstValueFrom(this.api.current()));
       this.ready.set(true);
     } catch (error) {
+      if (!this.current()) return;
       this.error.set(
         researchError(error) + ' Running time continues. Reconnect to synchronize with the server.',
       );
@@ -111,14 +127,17 @@ export class FocusTimer {
     }
   }
   private async action(work: () => Promise<void>) {
-    if (this.busy()) return;
+    if (!this.current() || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     try {
-      while (this.syncing) await new Promise<void>((resolve) => setTimeout(resolve, 25));
+      while (this.syncing && this.current())
+        await new Promise<void>((resolve) => setTimeout(resolve, 25));
+      if (!this.current()) return;
       await work();
       this.channel?.postMessage('changed');
     } catch (error) {
+      if (!this.current()) return;
       this.error.set(
         error instanceof Error && !('status' in error) ? error.message : researchError(error),
       );
@@ -155,7 +174,7 @@ export class FocusTimer {
       this.lastSaved.set(null);
     });
   }
-  async change(action: 'pause' | 'resume' | 'finish') {
+  async change(action: 'pause' | 'resume' | 'finish' | 'discard') {
     const intended = this.snapshot();
     if (!intended) return;
     await this.action(async () => {
@@ -165,11 +184,16 @@ export class FocusTimer {
           'The timer changed while synchronizing. Review the current session before trying again.',
         );
       const saved = await firstValueFrom(
-        this.api.command(row, action === 'finish' ? 'stop' : action, this.tabId),
+        this.api.command(
+          row,
+          action === 'finish' ? 'stop' : action,
+          action === 'discard' ? undefined : this.tabId,
+        ),
       );
       if (saved.state === 'stopped') {
         this.accept(null);
-        if (saved.kind !== 'break') this.lastSaved.set(saved);
+        if (action === 'discard') this.lastSaved.set(null);
+        else if (saved.kind !== 'break') this.lastSaved.set(saved);
       } else this.accept(saved);
     });
   }

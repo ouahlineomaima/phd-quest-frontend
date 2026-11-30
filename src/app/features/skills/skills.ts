@@ -1,3 +1,4 @@
+import { privateCallbackActive } from '../../core/auth/research-scope';
 import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
@@ -14,6 +15,7 @@ import { PROFICIENCIES } from './skill.models';
 import type { ResearchSkill } from './skill.models';
 import { SKILL_LEVEL_VALUES } from '../../shared/models/domain.enums';
 import type { SkillDetailTab } from './skill-detail-tabs';
+import { AuthSession } from '../../core/auth/auth-session';
 @Component({
   selector: 'pq-skills',
   standalone: true,
@@ -39,6 +41,8 @@ import type { SkillDetailTab } from './skill-detail-tabs';
   },
 })
 export class Skills {
+  private readonly accountAlive = privateCallbackActive();
+  readonly accountGeneration = inject(AuthSession, { optional: true })?.generation();
   readonly state = inject(SkillsFacade);
   readonly feedback = inject(EditorFeedback);
   private readonly destroy = inject(DestroyRef);
@@ -201,7 +205,10 @@ export class Skills {
   }
   private queueFocus(work: () => void): void {
     cancelAnimationFrame(this.focusFrame);
-    this.focusFrame = requestAnimationFrame(work);
+    this.focusFrame = requestAnimationFrame(() => {
+      if (!this.accountAlive()) return;
+      if (!this.destroy.destroyed) work();
+    });
   }
   private capturePosition() {
     const workspace = this.workspace()?.nativeElement;

@@ -12,7 +12,7 @@ import { MeetingAction } from './meeting.models';
       <span class="muted small">Manual status: {{ action().status.replace('_', ' ') }}</span>
     </div>
     @if (action().meetingTitle) {
-      <a class="text-link" [routerLink]="['/supervisor-meetings', action().meetingId]">{{
+      <a class="text-link" [routerLink]="['/app/supervisor-meetings', action().meetingId]">{{
         action().meetingTitle
       }}</a>
     }

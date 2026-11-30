@@ -9,7 +9,7 @@
     ><p class="eyebrow">In this guide</p>
     <nav aria-label="Help sections">
       @for (section of sections; track section[0]) {
-        <a [href]="'/help#' + section[0]">{{ section[1] }}</a>
+        <a [href]="'/app/help#' + section[0]">{{ section[1] }}</a>
       }
     </nav></pq-card
   >
@@ -23,9 +23,9 @@
           progress.
         </p>
         <p>
-          Your application data stays in MongoDB on your computer through Docker. There is no
-          account system or automatic cloud synchronization. You choose whether to share any
-          information with an external tool.
+          Your research belongs to your signed-in personal workspace. Signing out clears the private
+          browser view while running timers continue on the server. You choose whether to share
+          information with any external tool.
         </p>
         <p>
           <strong>Research progress and gamification measure different things.</strong> Academic
@@ -39,42 +39,30 @@
       <pq-card
         ><h2 id="getting-started-title">Getting started</h2>
         <ol>
+          <li>Sign in with your verified email and password, or continue with Google.</li>
           <li>
-            Install Git and Docker Desktop with its Linux container engine and Docker Compose v2.
-            Start Docker Desktop. Node.js is not required for the Docker workflow.
+            Open <a class="text-link" routerLink="/app/setup">Journey setup</a> to choose the
+            default journey, restore a backup or continue without defaults. Your choice is saved for
+            this personal workspace.
           </li>
           <li>
-            Clone both repositories into sibling folders. From a directory where you want a new
-            workspace, run the commands below.
+            Open <a class="text-link" href="http://localhost:4300">http://localhost:4300</a> after
+            the services are healthy. The authenticated API is at http://localhost:3100/api.
           </li>
           <li>
-            Open <a class="text-link" href="http://localhost:4200">http://localhost:4200</a> after
-            the services are healthy. The API is at http://localhost:3000/api.
-          </li>
-          <li>
-            Use the initial provisional roadmap, or plan a personalized journey with the toolkit and
-            import its JSON on <a class="text-link" routerLink="/roadmap">Roadmap</a>.
+            Use your chosen roadmap, or plan a personalized journey with the toolkit and import its
+            JSON on <a class="text-link" routerLink="/app/roadmap">Roadmap</a>.
           </li>
           <li>
             Generate a Sunday-Saturday plan, preview it on
-            <a class="text-link" routerLink="/weekly-plan">Weekly plan</a>, and confirm the import.
+            <a class="text-link" routerLink="/app/weekly-plan">Weekly plan</a>, and confirm the
+            import.
           </li>
           <li>
             Jump to today, work through tasks and optionally record actual minutes. Add goals and
             connections when they are useful.
           </li>
         </ol>
-        <div class="code-heading">
-          <h3>Fresh installation</h3>
-          <button class="button" (click)="copy('setup', installation)">Copy setup commands</button>
-        </div>
-        <pre tabindex="0"><code>{{installation}}</code></pre>
-        <p class="muted small">
-          The named volume command ensures the external data volume exists; it does not erase an
-          existing volume. For an installed workspace, run the final Compose command from its parent
-          folder. Keep both repository folder names as shown. Do not delete the existing database
-          volume.
-        </p>
         <p>
           Source repositories:
           <a class="text-link" href="https://github.com/ouahlineomaima/phd-quest-backend"
@@ -83,8 +71,7 @@
           /
           <a class="text-link" href="https://github.com/ouahlineomaima/phd-quest-frontend"
             >Frontend</a
-          >. The Compose configuration lives in the backend repository. Default application ports
-          are local to your computer.
+          >. Installation and runtime instructions live in the repository documentation.
         </p></pq-card
       >
     </section>
@@ -106,12 +93,14 @@
         <ol>
           <li>
             Use
-            <a class="text-link" href="/help#prompt-journey-setup">Set up my research journey</a> to
-            discuss a feasible proposal. Approve it before generating JSON.
+            <a class="text-link" href="/app/help#prompt-journey-setup"
+              >Set up my research journey</a
+            >
+            to discuss a feasible proposal. Approve it before generating JSON.
           </li>
           <li>
             Use
-            <a class="text-link" href="/help#prompt-roadmap-json"
+            <a class="text-link" href="/app/help#prompt-roadmap-json"
               >Generate my three-year roadmap JSON</a
             >, then save the complete .json file.
           </li>
@@ -264,7 +253,7 @@
         </div>
         <ol>
           <li>
-            On <a class="text-link" routerLink="/goals">Goals</a>, add or edit a goal. In
+            On <a class="text-link" routerLink="/app/goals">Goals</a>, add or edit a goal. In
             <strong>Linked tasks (optional)</strong>, choose a week, search tasks and select the
             work that contributes. Switch weeks to select more tasks; earlier selections remain.
             Remove links when needed, then save.
@@ -360,9 +349,10 @@
         ><h2 id="focus-guide-title">Research Focus Timer</h2>
         <p>
           Start a stopwatch directly from a Weekly Plan task, or open
-          <a class="text-link" routerLink="/focus">Focus</a> for a countdown (25, 50 or 1-180 custom
-          minutes) or stopwatch. Choose a task or work independently. Pause and resume as needed;
-          stopping saves measured history and lets you review it before applying any task time.
+          <a class="text-link" routerLink="/app/focus">Focus</a> for a countdown (25, 50 or 1-180
+          custom minutes) or stopwatch. Choose a task or work independently. Pause and resume as
+          needed; stopping saves measured history and lets you review it before applying any task
+          time.
         </p>
         <p>
           The shell's mini timer follows you between pages and tabs using one server-persisted
@@ -425,7 +415,7 @@
           does not erase historical activity.
         </p>
         <p>
-          <a class="text-link" routerLink="/achievements">Achievements</a> recognize saved task,
+          <a class="text-link" routerLink="/app/achievements">Achievements</a> recognize saved task,
           planning, goal and research milestones. Unlocks remain historical even if progress is
           later reopened or a roadmap is replaced. Weekly completion is simply the saved week's task
           status summary, not a score of scientific quality.
@@ -437,7 +427,7 @@
         ><h2 id="recovery-guide-title">Backup and recovery</h2>
         <ol>
           <li>
-            Open <a class="text-link" routerLink="/settings">Settings</a> and choose
+            Open <a class="text-link" routerLink="/app/settings">Settings</a> and choose
             <strong>Export backup</strong>. Keep the downloaded JSON in a separate, safe location
             you control; retain dated copies when useful.
           </li>
@@ -480,14 +470,12 @@
         <details>
           <summary>The application does not open / services are stopped</summary>
           <p>
-            Start Docker Desktop with the Linux engine, run the Compose startup command from the
-            workspace root and wait for healthy services. Check status with:
+            Check your connection and retry. For a local installation, follow the authenticated
+            runtime instructions in the repository documentation.
           </p>
-          <pre tabindex="0"><code>{{serviceCheck}}</code></pre>
           <p>
-            Use http://localhost:4200 by default. If you deliberately changed the port in
-            infrastructure settings, use that configured port. A first installation needs the
-            external volume and both sibling repositories.
+            Use http://localhost:4300 by default. If you deliberately changed the port in runtime
+            settings, use that configured port.
           </p>
         </details>
         <details>
@@ -551,7 +539,7 @@
       <pq-card
         ><h2 id="meetings-guide-title">Supervisor meetings</h2>
         <p>
-          Open <a class="text-link" routerLink="/supervisor-meetings">Supervisor meetings</a>,
+          Open <a class="text-link" routerLink="/app/supervisor-meetings">Supervisor meetings</a>,
           choose Supervisors, and add your local supervisor profiles. Schedule a meeting with one or
           more active supervisors. Dates and times use the configured application timezone, shown
           beside the editor.
@@ -586,7 +574,7 @@
       <pq-card
         ><h2 id="skills-guide-title">Research Skill Tree</h2>
         <p>
-          Open <a class="text-link" routerLink="/skills">Research Skill Tree</a> and explicitly
+          Open <a class="text-link" routerLink="/app/skills">Research Skill Tree</a> and explicitly
           choose Initialize Skill Tree to create six research branches and 24 starter skills.
           Opening the page never initializes data. You can also create custom categories and
           specialized skills. Edit their sort order to rearrange branches or move a skill by
