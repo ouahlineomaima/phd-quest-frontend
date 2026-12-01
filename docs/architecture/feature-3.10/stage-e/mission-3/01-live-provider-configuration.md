@@ -1,6 +1,6 @@
 # Local provider configuration
 
-**Activated with explicit user authorization on 2026-12-01. READY FOR MANUAL VALIDATION.** Running-container validation and frontend/backend/proxy health pass. Google sign-in and Resend delivery still need the user's live checks. The instructions below document the existing local configuration mechanism; no secret values are included.
+**Stage E accepted and closure-ready on 2026-12-01.** Local configuration and authorized activation succeeded; the user validated existing-account live Google/Resend workflows and approved manual acceptance. The documented recovery exception is accepted. Setup instructions below remain reference material and contain no credentials. No additional activation or account action is requested by closure.
 
 Open this existing ignored file directly in the local editor:
 

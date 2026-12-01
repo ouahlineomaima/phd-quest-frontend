@@ -1,6 +1,6 @@
 # Manual acceptance guide
 
-**Existing-account live workflows PASSED ? 2026-12-01, user-confirmed.** The four combined steps supplied in chat cover the account/delivery instructions below. Read-only account state is active/verified with Google/password methods and an empty workspace. Do not repeat these completed actions merely for evidence. Separate Google signup and full application/accessibility acceptance remain pending. The user continues to perform all personal credential, consent and action-link interactions.
+**STAGE E MANUAL ACCEPTANCE APPROVED - 2026-12-01, user-confirmed.** The existing-account live workflows passed and the user subsequently approved Stage E manual tests and closure. The Docker/Mailpit exception is explicitly accepted. The instructions below are retained as a record/reference, not a request to repeat completed actions. Separate live signup, unavailable engines and specific screen-reader execution are not claimed as passed.
 
 ## Existing account and live delivery
 
@@ -28,4 +28,4 @@ Edge and Chrome automation cover the installed Chromium family. Record manual br
 
 For each step, report PASS, FAIL or PENDING and a brief sanitized observation. For identity continuity, say only whether identifiers stayed the same. Never send passwords, keys, cookies, action URLs/tokens, private identifiers or inbox screenshots. Distinguish the authorized verification/link/session/workspace-intent changes from unintended mutations. Any later read-only preservation comparison must explicitly account for those authorized changes.
 
-After results arrive, finalize the sixteen-item matrix and recommend Stage E acceptance or list remaining blockers. No result in this guide authorizes Stage F, migration, deployment, merge or push.
+The user has supplied live results and explicit final manual-test approval. The final matrix records acceptance, the accepted preservation exception and disclosed unexecuted checks. No more manual actions are requested for the accepted closure scope. This acceptance does not authorize Stage F, migration, deployment, merge or push.

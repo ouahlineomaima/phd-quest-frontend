@@ -1,0 +1,75 @@
+{
+  "acceptedDate": "2026-12-01",
+  "authority": "Explicit user instruction to finalize Stage E acceptance and approve manual tests",
+  "stageEAccepted": true,
+  "closureReady": true,
+  "manualAcceptanceApprovedByUser": true,
+  "automatedEvidence": {
+    "frontend": {
+      "individualCases": 82,
+      "parentGroups": 0,
+      "passedEntries": 82
+    },
+    "backend": {
+      "individualCases": 130,
+      "parentGroups": 12,
+      "passedEntries": 142
+    },
+    "browser": {
+      "individualCases": 43,
+      "parentGroups": 1,
+      "passedEntries": 44
+    },
+    "totalIndividualCases": 255,
+    "totalParentGroups": 13,
+    "totalPassedEntries": 268,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0,
+    "testsRerunForClosure": false
+  },
+  "acceptedException": {
+    "scope": "Earlier external Docker recovery and Mailpit loss",
+    "explicitlyAcceptedByUser": true,
+    "furtherInvestigationRequested": false,
+    "originalStrictPreservationPassed": false,
+    "originalTestMessagesMissing": 53,
+    "legacyControlRevisionBefore": 463,
+    "legacyControlRevisionAfter": 465,
+    "testEmailsReconstructed": false,
+    "revisionReset": false
+  },
+  "preservationEvidence": {
+    "researchAndAccountRecordDigestsPreservedApartFromDocumentedControlException": true,
+    "activationResearchRecords": 143,
+    "activationResearchRevision": 468,
+    "activationAuthRecords": 10,
+    "activationRecordDigestsOwnershipAndIndexesUnchanged": true,
+    "permanentAccountObserved": {
+      "active": true,
+      "emailVerified": true,
+      "methods": ["google", "password"],
+      "workspaceMembershipCount": 1,
+      "workspaceResearchRecordCount": 0
+    },
+    "authorizedSubsequentChanges": [
+      "User original-app work and requested original-app startup",
+      "User verification, password login and Google linking/login",
+      "Workspace provisioning and chosen empty setup",
+      "User recovery delivery without password reset",
+      "Expected session, action-token and rate-limit activity"
+    ]
+  },
+  "unexecutedChecks": [
+    "Live Google signup with a separate authorized identity",
+    "Firefox and WebKit (not installed)",
+    "Specific screen-reader/assistive-technology sessions not evidenced",
+    "Production domain/proxy/Secure-cookie validation (deployment deferred)"
+  ],
+  "outstandingImplementationBlockers": [],
+  "stageFAuthorized": false,
+  "migrationPerformed": false,
+  "applicationBehaviorChangedForClosure": false,
+  "deploymentMergeOrPushPerformed": false
+}

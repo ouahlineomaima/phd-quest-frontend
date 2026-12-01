@@ -1,6 +1,6 @@
 # Mission 3 implementation
 
-**Core live-provider validation passed; final acceptance remains pending.** On 2026-12-01 the user confirmed verification delivery/completion, existing-password login/empty setup, explicit Google linking/sign-in with identity continuity, and recovery delivery without reset. Read-only status confirms an active verified account, both identity methods and one empty research workspace. Separate signup, full UI/accessibility acceptance and the earlier strict preservation failure remain open.
+**STAGE E ACCEPTED; CLOSURE READY.** On 2026-12-01 the user approved Stage E manual tests and explicitly accepted the documented Docker/Mailpit exception without further investigation. The four live workflows passed with an active verified Google/password account and one empty research workspace. The 268 existing automated entries remain passed. Separate live signup, unavailable browser engines, specific screen-reader sessions and production checks remain disclosed unexecuted limits, not passed checks. Stage F is not authorized.
 
 The frontend retains the existing authenticated application. Mission 3 expands the actual Angular/API browser harness to cover the retained research editors, signed imports, connected progress, manual completion, focus application and restored research graph. No new product feature, frontend provider credentials, dependency or infrastructure is added.
 
@@ -16,4 +16,4 @@ Existing session/workspace authorization, CSRF, generation isolation, recent aut
 
 The fresh read-only baseline found one non-synthetic account, pending verification, with a password identity and no workspace membership. No personal account authentication, verification, reset, linking, journey selection or research mutation is automated. The preservation comparison and exact automated results belong in [the verification report](02-verification-report.md).
 
-The user's required local-entry/activation-confirmation gate was satisfied on Dec 1. The current stop is **READY FOR MANUAL VALIDATION**: use [the acceptance guide](03-manual-acceptance-guide.md) and wait for user results. The [configuration guide](01-live-provider-configuration.md) documents the setup without credentials. Stage F, real-data adoption, deployment, merge and push remain unauthorized.
+The local-entry/activation gate and existing-account live workflows are complete. The user has approved Stage E acceptance with the stated exception and coverage limits. The current stop is Stage E closure readiness. See [final verification](02-verification-report.md) and [handoff](04-stage-f-handoff.md). No Stage F, real-data adoption, deployment, merge or push is authorized.
