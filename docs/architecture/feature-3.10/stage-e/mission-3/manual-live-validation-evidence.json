@@ -1,0 +1,26 @@
+{
+  "reportedDate": "2026-12-01",
+  "source": "User confirmed all four requested manual live workflows",
+  "workflows": {
+    "verificationResendDeliveryAndConfirmation": "PASS",
+    "passwordLoginAndEmptySetup": "PASS",
+    "explicitGoogleLinkLoginAndIdentityContinuity": "PASS",
+    "recoveryDeliveryWithoutPasswordReset": "PASS"
+  },
+  "readOnlyAccountObservation": {
+    "accountPresent": true,
+    "status": "active",
+    "emailVerified": true,
+    "methods": ["google", "password"],
+    "workspaceMembershipCount": 1,
+    "workspaceResearchRecordCount": 0
+  },
+  "agentAccountMutations": false,
+  "regressionSuitesRerun": false,
+  "remainingGates": [
+    "E-M3-06: separately authorized live Google signup",
+    "E-M3-12: remaining accessibility/browser acceptance",
+    "E-M3-13: complete application visual/functional acceptance",
+    "E-M3-15: earlier Docker-recovery preservation failure review"
+  ]
+}

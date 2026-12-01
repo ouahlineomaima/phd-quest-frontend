@@ -1,6 +1,6 @@
 # Mission 3 implementation
 
-**READY FOR MANUAL VALIDATION.** On 2026-12-01 the user confirmed local configuration and authorized isolated-backend activation. The new image is healthy with Google configured and recipient-restricted Resend selected. Actual provider flows and manual acceptance remain pending. Strict preservation is still not a PASS because the earlier Docker recovery cleared Mailpit and changed the legacy control revision; the verification report discloses the differences. The activation itself preserves the fresh research/auth record digests and indexes exactly.
+**Core live-provider validation passed; final acceptance remains pending.** On 2026-12-01 the user confirmed verification delivery/completion, existing-password login/empty setup, explicit Google linking/sign-in with identity continuity, and recovery delivery without reset. Read-only status confirms an active verified account, both identity methods and one empty research workspace. Separate signup, full UI/accessibility acceptance and the earlier strict preservation failure remain open.
 
 The frontend retains the existing authenticated application. Mission 3 expands the actual Angular/API browser harness to cover the retained research editors, signed imports, connected progress, manual completion, focus application and restored research graph. No new product feature, frontend provider credentials, dependency or infrastructure is added.
 

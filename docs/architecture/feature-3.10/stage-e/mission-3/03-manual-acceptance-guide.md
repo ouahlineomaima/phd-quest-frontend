@@ -1,6 +1,6 @@
 # Manual acceptance guide
 
-**READY FOR MANUAL VALIDATION — 2026-12-01.** Local configuration, explicit activation authorization and isolated-backend health are confirmed. All manual steps below remain pending; this guide is not evidence of completion. Use `http://localhost:4300`, with the existing permanent account. The user performs all credential entry, consent and action-link interactions.
+**Existing-account live workflows PASSED ? 2026-12-01, user-confirmed.** The four combined steps supplied in chat cover the account/delivery instructions below. Read-only account state is active/verified with Google/password methods and an empty workspace. Do not repeat these completed actions merely for evidence. Separate Google signup and full application/accessibility acceptance remain pending. The user continues to perform all personal credential, consent and action-link interactions.
 
 ## Existing account and live delivery
 
