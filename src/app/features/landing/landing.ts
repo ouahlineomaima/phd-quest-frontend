@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthSession } from '../../core/auth/auth-session';
 import { Brand } from '../../core/layout/brand';
-import { ThemeService } from '../../core/services/theme.service';
+import { ThemeSwitch } from '../../shared/components/theme-switch';
 import { Icon } from '../../shared/components/icon/icon';
 import { ProductVideo } from './product-video';
 import type { ProductVideoAsset } from './product-video';
@@ -10,12 +10,11 @@ import type { ProductVideoAsset } from './product-video';
 @Component({
   selector: 'pq-landing',
   standalone: true,
-  imports: [RouterLink, Brand, Icon, ProductVideo],
+  imports: [RouterLink, Brand, Icon, ProductVideo, ThemeSwitch],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
 export class Landing {
-  readonly theme = inject(ThemeService);
   private readonly auth = inject(AuthSession);
   readonly signedIn = computed(() => this.auth.state().kind === 'authenticated');
   readonly year = new Date().getFullYear();

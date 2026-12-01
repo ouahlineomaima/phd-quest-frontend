@@ -91,6 +91,12 @@
   gap: 12px;
   padding-inline-start: 16px;
 }
+.account-separator {
+  width: 1px;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--border);
+}
 .quick-create-menu {
   position: fixed;
   inset: 60px 16px auto auto;
@@ -443,8 +449,8 @@ main {
     font-size: 10px;
   }
   .header-actions {
-    gap: 8px;
-    padding-inline-start: 12px;
+    gap: 6px;
+    padding-inline-start: 8px;
   }
   .content {
     padding: 20px;
@@ -529,5 +535,18 @@ main {
     width: 36px;
     padding: 8px;
     justify-content: center;
+  }
+}
+
+@media (max-width: 370px) {
+  .topbar,
+  .topbar:not(:has(.focus-mini)) {
+    grid-template-areas: 'brand brand' 'actions actions' 'breadcrumb breadcrumb' 'progress progress';
+  }
+  .topbar:has(.focus-mini) {
+    grid-template-areas: 'brand brand' 'actions actions' 'breadcrumb breadcrumb' 'progress progress' 'timer timer';
+  }
+  .header-actions {
+    justify-self: end;
   }
 }

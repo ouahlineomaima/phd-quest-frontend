@@ -1,5 +1,7 @@
 {
   "typescript": [
+    "src/app/shared/components/theme-switch.ts",
+    "src/app/features/settings/settings.ts",
     "src/app/features/landing/**/*.ts",
     "src/app/features/account/**/*.ts",
     "src/app/core/services/health.service.ts",
@@ -26,6 +28,7 @@
     "src/app/shared/components/action-menu.ts"
   ],
   "templates": [
+    "src/app/features/settings/settings.html",
     "src/app/features/landing/**/*.html",
     "src/app/features/account/**/*.html",
     "src/app/features/auth/**/*.html",

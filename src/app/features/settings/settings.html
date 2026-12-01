@@ -9,34 +9,9 @@
       ><pq-section-heading title="Appearance" subtitle="Your theme preference stays on this device"
         ><pq-badge tone="success">Available now</pq-badge></pq-section-heading
       >
-      <div class="theme-options" role="group" aria-label="Color theme">
-        <button
-          class="theme-option"
-          [class.selected]="theme.theme() === 'dark'"
-          [attr.aria-pressed]="theme.theme() === 'dark'"
-          (click)="theme.set('dark')"
-        >
-          <div class="theme-swatch dark-swatch" aria-hidden="true">
-            <i></i>
-            <div><b></b><span></span><span></span></div>
-          </div>
-          <div class="theme-option-label">
-            <pq-icon name="moon" /><strong>Dark</strong><span class="selection-dot"></span>
-          </div></button
-        ><button
-          class="theme-option"
-          [class.selected]="theme.theme() === 'light'"
-          [attr.aria-pressed]="theme.theme() === 'light'"
-          (click)="theme.set('light')"
-        >
-          <div class="theme-swatch light-swatch" aria-hidden="true">
-            <i></i>
-            <div><b></b><span></span><span></span></div>
-          </div>
-          <div class="theme-option-label">
-            <pq-icon name="sun" /><strong>Light</strong><span class="selection-dot"></span>
-          </div>
-        </button></div
+      <div class="setting-row">
+        <h3>Color theme</h3>
+        <pq-theme-switch /></div
     ></pq-card>
     <pq-card
       ><pq-section-heading title="Weekly workload" subtitle="Default capacity for new weekly plans"

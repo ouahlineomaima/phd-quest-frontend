@@ -3,16 +3,7 @@
   <section class="form-side" aria-label="PhD Quest account">
     <header class="auth-header">
       <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
-      <button
-        type="button"
-        class="theme-button"
-        (click)="theme.toggle()"
-        [attr.aria-label]="
-          theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-        "
-      >
-        <pq-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
-      </button>
+      <pq-theme-switch />
     </header>
     <main id="auth-main" tabindex="-1"><router-outlet /></main>
     <footer>One step. One insight. A little further.</footer>

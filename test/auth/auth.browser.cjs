@@ -604,10 +604,10 @@ test(
         await p.bringToFront();
         await p.keyboard.press('Tab');
         assert.equal(await p.locator(':focus').innerText(), 'Skip to content');
-        const theme = p.getByRole('button', { name: 'Switch to light theme' });
+        const theme = p.getByRole('switch', { name: 'Dark theme', checked: true });
         await theme.focus();
         await p.keyboard.press('Enter');
-        await p.getByRole('button', { name: 'Switch to dark theme' }).waitFor();
+        await p.getByRole('switch', { name: 'Dark theme', checked: false }).waitFor();
         await p.getByRole('button', { name: 'Show password' }).click();
         await p.getByRole('button', { name: 'Hide password' }).waitFor();
         assert.equal(await p.getByLabel('Password', { exact: true }).getAttribute('type'), 'text');

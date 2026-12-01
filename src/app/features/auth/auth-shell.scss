@@ -23,16 +23,6 @@
   align-items: center;
   gap: 20px;
 }
-.theme-button {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  color: var(--muted);
-  background: var(--surface);
-}
 main {
   flex: 1;
   display: flex;

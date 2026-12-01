@@ -66,15 +66,8 @@
       <pq-icon name="plus" /><span>Quick create</span
       ><pq-icon class="quick-chevron" name="chevron-down" />
     </button>
-    <button
-      class="icon-button"
-      (click)="closeDrawer(); theme.toggle()"
-      [attr.aria-label]="
-        theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-      "
-    >
-      <pq-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
-    </button>
+    <pq-theme-switch (toggled)="closeDrawer()" />
+    <span class="account-separator" aria-hidden="true"></span>
     <pq-account-menu />
   </div>
 </header>

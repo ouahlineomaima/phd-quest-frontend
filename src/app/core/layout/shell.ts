@@ -6,7 +6,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Icon } from '../../shared/components/icon/icon';
-import { ThemeService } from '../services/theme.service';
+import { ThemeSwitch } from '../../shared/components/theme-switch';
 import { NAVIGATION } from '../navigation/navigation';
 import { Brand } from './brand';
 import { HealthService } from '../services/health.service';
@@ -31,6 +31,7 @@ import { AccountMenu } from '../../features/account/account-menu';
     PlanningEditor,
     GoalDetails,
     AccountMenu,
+    ThemeSwitch,
   ],
   providers: PRIVATE_RESEARCH_PROVIDERS,
   templateUrl: './shell.html',
@@ -51,7 +52,6 @@ export class Shell {
   readonly quickTop = signal(60);
   private readonly quick = viewChild<ElementRef<HTMLElement>>('quick');
   readonly focus = inject(FocusTimer);
-  readonly theme = inject(ThemeService);
   readonly links = NAVIGATION;
   readonly health = inject(HealthService);
   readonly collapsed = signal(false);

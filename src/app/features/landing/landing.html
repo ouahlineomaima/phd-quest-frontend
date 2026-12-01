@@ -41,18 +41,7 @@
         <a class="cta primary nav-cta" routerLink="/register">Get started</a>
       }
       <span class="nav-separator" aria-hidden="true"></span>
-      <button
-        class="theme-toggle"
-        type="button"
-        role="switch"
-        aria-label="Dark theme"
-        [attr.aria-checked]="theme.theme() === 'dark'"
-        (click)="theme.toggle()"
-      >
-        <span class="theme-indicator" aria-hidden="true"></span>
-        <pq-icon class="sun" name="sun" />
-        <pq-icon class="moon" name="moon" />
-      </button>
+      <pq-theme-switch />
     </nav>
   </header>
 

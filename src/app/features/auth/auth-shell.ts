@@ -1,16 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { ThemeService } from '../../core/services/theme.service';
 import { Brand } from '../../core/layout/brand';
-import { Icon } from '../../shared/components/icon/icon';
+import { ThemeSwitch } from '../../shared/components/theme-switch';
 
 @Component({
   selector: 'pq-auth-shell',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, Brand, Icon],
+  imports: [RouterLink, RouterOutlet, Brand, ThemeSwitch],
   templateUrl: './auth-shell.html',
   styleUrl: './auth-shell.scss',
 })
-export class AuthShell {
-  readonly theme = inject(ThemeService);
-}
+export class AuthShell {}
