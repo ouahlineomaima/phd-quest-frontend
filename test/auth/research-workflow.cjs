@@ -79,7 +79,7 @@ module.exports = async function researchWorkflow({
       }),
       202,
     );
-    const { tokenFrom } = require('../../../phd-quest-auth-stage-b/test/auth/helpers.cjs');
+    const { tokenFrom } = require('../../../phd-quest-backend/test/auth/helpers.cjs');
     ok(
       await client.request('/auth/email/verify', {
         token: tokenFrom(h.mail.messages.findLast((m) => m.to === address)),

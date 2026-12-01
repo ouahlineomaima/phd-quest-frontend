@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "ng serve --host localhost --port 4300 --proxy-config proxy.auth.cjs",
-    "start:auth": "ng serve --host localhost --port 4300 --proxy-config proxy.auth.cjs",
+    "start": "ng serve --host localhost --port 4200 --proxy-config proxy.auth.cjs",
+    "start:auth": "ng serve --host localhost --port 4200 --proxy-config proxy.auth.cjs",
     "build": "ng build",
     "lint": "node scripts/quality.mjs lint",
     "format:check": "node scripts/quality.mjs format:check",

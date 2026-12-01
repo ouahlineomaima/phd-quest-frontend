@@ -1,6 +1,6 @@
 # PhD Quest frontend
 
-Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. The approved local daily application is http://localhost:4300; public deployment remains deferred to Feature 3.12.
+Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. The approved local daily application is http://localhost:4200; public deployment remains deferred to Feature 3.12.
 
 ## Features and navigation
 
@@ -23,7 +23,7 @@ Weekly tasks and Focus share one backend-persisted manual timer. It continues ac
 
 ## Start
 
-The approved daily application is **http://localhost:4300**, with authenticated backend 3100 and workspace-scoped research in phd_quest_auth_dev. The accepted live frontend still runs from the retained authentication worktree. Canonical integration builds this checkout but does not restart or hand over that process. Do not run another frontend on 4300 while it is occupied.
+The approved daily application is **http://localhost:4200**, with authenticated backend 3000 and workspace-scoped research in phd_quest_auth_dev. The live frontend runs from this original canonical checkout; the backend runs from its original canonical sibling. Do not run another frontend on 4200 while it is occupied.
 
 For canonical build/configuration verification using Node 24 and existing locked dependencies:
 
@@ -33,11 +33,11 @@ npm run build
 npm run test:startup
 ```
 
-When a separately approved host startup is needed, npm start (or npm run start:auth) binds localhost:4300 with proxy.auth.cjs -> http://127.0.0.1:3100, preserving browser Origin. It never falls back to backend:3000. Obsolete proxy.conf.json and the legacy development Dockerfile have been removed. No frontend container is started; public static hosting/container deployment remains Feature 3.12 work. API/provider secrets belong only in the backend's ignored infra/.env.auth, never this checkout or browser bundle.
+When a separately approved host startup is needed, npm start (or npm run start:auth) binds localhost:4200 with proxy.auth.cjs -> http://127.0.0.1:3000, preserving browser Origin. It never falls back to a Docker-only legacy service. Obsolete proxy.conf.json and the legacy development Dockerfile have been removed. No frontend container is started; public static hosting/container deployment remains Feature 3.12 work. API/provider secrets belong only in the backend's ignored infra/.env.auth, never this checkout or browser bundle.
 
-Canonical [backend setup](https://github.com/ouahlineomaima/phd-quest-backend) documents the exact database/origin/Google callback contract, existing MongoDB external volume and optional Mailpit. Do not use old 4200/3000 Compose instructions, start stopped legacy writers or initialize/migrate/restore the existing database as setup. Keep current worktrees, dependencies and recovery artifacts until explicit retirement approval. The Node executable currently used by the daily frontend lives under canonical backend .artifacts/tools and must be retained.
+Canonical [backend setup](https://github.com/ouahlineomaima/phd-quest-backend) documents the exact database/origin/Google callback contract, existing MongoDB external volume and optional Mailpit. Do not start legacy unauthenticated writers or initialize/migrate/restore the existing database as setup. Temporary worktree contents and recovery evidence are preserved securely before authorized retirement. The Node executable currently used by the daily frontend lives under canonical backend .artifacts/tools and must be retained.
 
-Mission 3 manual acceptance passed all 15 user-validated checks. Local-only encrypted recovery and the historical Docker/Mailpit exception remain accepted; off-host verification and exact affected-email preservation are not claimed. Subsequent legitimate research can change migration baselines and invalidate guarded compensation eligibility. No runtime handover, worktree removal, push or cloud deployment is implied by canonical build success.
+Mission 3 manual acceptance passed all 15 user-validated checks. Local-only encrypted recovery and the historical Docker/Mailpit exception remain accepted; off-host verification and exact affected-email preservation are not claimed. Subsequent legitimate research can change migration baselines and invalidate guarded compensation eligibility. See backend docs/architecture/feature-3.10/FINAL-CONSOLIDATION.md for actual handover/retirement evidence and pending Google Console/manual/push actions.
 
 ## Angular organization
 

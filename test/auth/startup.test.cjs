@@ -4,18 +4,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 
-test('frontend defaults retain localhost:4300 and the authenticated proxy', () => {
+test('frontend defaults use localhost:4200 and the canonical authenticated proxy', () => {
   const { scripts } = require('../../package.json');
   for (const key of ['start', 'start:auth'])
     assert.equal(
       scripts[key],
-      'ng serve --host localhost --port 4300 --proxy-config proxy.auth.cjs',
+      'ng serve --host localhost --port 4200 --proxy-config proxy.auth.cjs',
     );
   const prior = process.env.PHDQ_AUTH_PROXY_TARGET;
   delete process.env.PHDQ_AUTH_PROXY_TARGET;
   try {
     const proxy = require('../../proxy.auth.cjs')['/api/**'];
-    assert.equal(proxy.target, 'http://127.0.0.1:3100');
+    assert.equal(proxy.target, 'http://127.0.0.1:3000');
     assert.equal(proxy.changeOrigin, false);
   } finally {
     if (prior === undefined) delete process.env.PHDQ_AUTH_PROXY_TARGET;
