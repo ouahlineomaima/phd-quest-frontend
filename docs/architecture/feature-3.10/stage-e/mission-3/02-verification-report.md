@@ -1,6 +1,6 @@
 # Mission 3 verification
 
-2026-11-30. **Automated verification complete; ready for local credential entry.** Live activation and manual validation remain pending. The user's final clarification requires confirmation before rebuilding/recreating the isolated backend. READY FOR MANUAL VALIDATION has not yet been reached. **Strict preservation E-M3-15 fails because of external Docker-recovery differences disclosed below.** Stage E acceptance and Stage F are not authorized by this report.
+2026-12-01. **READY FOR MANUAL VALIDATION.** The user confirmed local configuration and authorized isolated-backend activation. Configuration and health checks pass with Google configured and recipient-restricted Resend selected. Actual provider authentication/delivery and manual acceptance remain PENDING. **Strict preservation E-M3-15 still fails because of the earlier external Docker-recovery differences below.** Stage E acceptance and Stage F are not authorized.
 
 ## Final automated results
 
@@ -13,7 +13,7 @@
 
 Frontend unit duration: 6.256 seconds. Backend: 97.192 seconds. Browser process: 383.358 seconds (381.226-second parent). Assertions, loop iterations and diagnostic repetitions are not additional cases.
 
-Both production builds, auth TypeScript build, existing scoped ESLint with zero warnings, repository-wide formatting and diff checks pass. Angular production generation took 32.715 seconds. Heavy builds/tests ran sequentially. No new dependency or infrastructure was installed. Docker image rebuild/application remains unexecuted pending local credential entry and explicit activation authorization.
+Both production builds, auth TypeScript build, existing scoped ESLint with zero warnings, repository-wide formatting and diff checks pass. Angular production generation took 32.715 seconds. Heavy builds/tests ran sequentially. No new dependency or infrastructure was installed. The authorized Docker image build/application completed on Dec 1; brief runtime health/configuration and preservation checks replaced a repeat of these already completed test suites.
 
 The final browser run includes all eleven new editor scenarios plus installed Chrome smoke. It covers manual plan metadata, goal creation/editing/validation/reopening, optional task descriptions, duplicate/delete/reschedule, linked progress, focus duration/application/completion and exactly-once XP, roadmap year/title/checkpoint/progression, skill category/skill/proficiency/activity/evidence editors, conflicting drafts, supervisor/meeting/notes/action/archive workflows, weekly and roadmap imports, complete graph restore/remapping and user-B isolation. Goal creation succeeds with the header calendar response deliberately delayed. The original empty-date regression failed before the source fix and passes afterward.
 
@@ -25,8 +25,8 @@ Provider tests inject fake HTTP and keys, test explicit selection/recipient reje
 
 | Criterion | Result  | Evidence / remaining gate                                                                                                                                                                                    |
 | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| E-M3-01   | PENDING | Correct common 4300 callback, example and safe status mechanism verified. Local Google credentials, activation and live callback remain pending.                                                             |
-| E-M3-02   | PENDING | Explicit development Resend and exact single-recipient restriction pass mocked tests. Live activation/delivery is pending.                                                                                   |
+| E-M3-01   | PASS    | The activated container validates Google credentials presence, live issuer and the shared 4300 callback. Actual consent/callback flow remains pending E-M3-05.                                               |
+| E-M3-02   | PASS    | Runtime explicitly selects Resend with a validated single-recipient restriction. Real verification/recovery delivery remains pending E-M3-04/07.                                                             |
 | E-M3-03   | PASS    | Memory email, synthetic SMTP, signed mock OIDC, fake HTTP and harness live-option refusal; no automated live-provider use.                                                                                   |
 | E-M3-04   | PENDING | Permanent account remains pending verification. User must request/receive/explicitly confirm verification after activation.                                                                                  |
 | E-M3-05   | PENDING | Live Google linking/login and unchanged permanent identifiers require user authentication and consent. Mock coverage is not live evidence.                                                                   |
@@ -73,11 +73,11 @@ At the final snapshot, owned auth-test namespaces remaining: **0**. Native front
 
 Earlier development iterations included corrected locator/label and async-completion fixtures, variable BFCache admission, synthetic rate-window exhaustion and startup failures during Docker unavailability. The editor-only diagnostic passed 14 cases plus one parent; an earlier combined diagnostic had 28 children plus one parent, with 26 entries passed and 3 failed. Those repetitions are excluded from final totals. All final browser entries pass; this does not imply every development attempt passed.
 
-## Configuration checkpoint and commits
+## Activation checkpoint and commits
 
-The ignored local file remains unchanged by the agent. Sanitized status reports file present/ignored, valid effective startup configuration, correct callback and no test issuer. Google credentials, explicit Resend selection, Resend key and allowed recipient are absent. `readyForActivation: false` / exit 1 is expected. No secret values were printed, read back or committed.
+The user entered credentials locally and explicitly authorized activation on Dec 1. The agent did not edit the ignored local file. Sanitized validation reports the file ignored, startup configuration valid, Google/Resend credentials present, explicit Resend selected, a single recipient configured, the shared testing sender selected, the correct callback and no mock issuer. `readyForActivation: true` / exit 0. No actual values were printed, read back or committed.
 
-Enter credentials locally using [the configuration guide](01-live-provider-configuration.md), then confirm before backend activation/recreation. After approved activation, stop at READY FOR MANUAL VALIDATION and follow [the user acceptance guide](03-manual-acceptance-guide.md).
+The authorized image is `sha256:a43cf1f1847573a3192b52970d63e95fc74aed178b2931b8ced85b387ce5fc24`. Only the auth backend was rebuilt/recreated; its stopped MongoDB dependency was started. Native frontend 4300 remained available. Original app containers and Mailpit were found stopped and left unchanged. Backend health, proxied health and frontend each return HTTP 200; Docker marks backend and MongoDB healthy. No real email or Google authentication was triggered by the agent.
 
 Local commits: backend **466f270** (guarded providers), **aff46a5** (external recovery disclosure), **a3fd84e** (authorized original-app access); frontend **9b9974b** (goal/calendar fix), **0540b8f** (complete browser suite and sanitized evidence). The documentation commit records this report. Nothing was pushed.
 
@@ -92,3 +92,7 @@ node --test --test-concurrency=1 test/auth/unit.test.cjs test/auth/providers.tes
 Frontend: `npm test` and `npm run test:auth:browser`. Database/browser tests require `AUTH_TEST_MONGODB_URI=mongodb://127.0.0.1:27017/phd_quest_auth_test?replicaSet=rs0&directConnection=true`, existing Mailpit 1025/8025 and free port 4301. Only owned temporary processes and UUID databases are cleaned up. Never substitute persistent auth-dev, real research or an external API for the seed. The existing frontend 4300 stays running.
 
 Unexecuted: live Google/Resend and real-provider popup/COOP behavior; permanent account verification/linking/login/recovery; separately authorized live Google signup; user visual/functional/keyboard/screen-reader acceptance; Firefox/WebKit; production domain/proxy/Secure-cookie checks (deployment deferred). Strict preservation differences remain for user review. No Stage F, real-data adoption, deployment, merge or push begins automatically.
+
+Fresh Dec 1 activation snapshots (10:12–10:14 UTC) match every research/auth record digest, ownership count and index definition: real research 143 records / 13 collections / 30 indexes / revision 468; auth-dev 10 records / 21 collections / 54 indexes. These baselines include the user's authorized original-app work after the Nov 30 tests. The account remains pending verification with a password identity and zero memberships. See [sanitized activation evidence](live-activation-evidence.json). This new preservation PASS does not erase E-M3-15's earlier recovery failure. Follow [manual acceptance](03-manual-acceptance-guide.md); no regression suites were rerun and the original 268 entries remain the automated result set.
+
+A separate read-only boolean check confirms the configured recipient matches the existing pending-verification account. No address or credentials were displayed. Backend activation documentation commit: **2e1c94c**; the frontend activation handoff commit records this checkpoint and sanitized evidence. No commits were pushed.

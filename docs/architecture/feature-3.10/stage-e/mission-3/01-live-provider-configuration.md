@@ -1,6 +1,6 @@
 # Local provider configuration
 
-**Not activated.** The user must enter credentials locally and confirm before the isolated backend is rebuilt or restarted. Existing MongoDB, Mailpit, messages, frontend 4300 and accounts remain in place.
+**Activated with explicit user authorization on 2026-12-01. READY FOR MANUAL VALIDATION.** Running-container validation and frontend/backend/proxy health pass. Google sign-in and Resend delivery still need the user's live checks. The instructions below document the existing local configuration mechanism; no secret values are included.
 
 Open this existing ignored file directly in the local editor:
 

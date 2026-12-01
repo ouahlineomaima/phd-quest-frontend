@@ -1,6 +1,6 @@
 # Mission 3 implementation
 
-**Automated verification complete; ready for local credential entry.** Live activation and manual acceptance remain pending. Strict preservation is not a PASS because Docker recovery cleared Mailpit and changed the legacy control revision; the verification report discloses the differences. Mission 2 is accepted as authorized by the Mission 3 brief. Its disclosed TTL expiry remains a recorded baseline difference, not a reason to recreate transient records.
+**READY FOR MANUAL VALIDATION.** On 2026-12-01 the user confirmed local configuration and authorized isolated-backend activation. The new image is healthy with Google configured and recipient-restricted Resend selected. Actual provider flows and manual acceptance remain pending. Strict preservation is still not a PASS because the earlier Docker recovery cleared Mailpit and changed the legacy control revision; the verification report discloses the differences. The activation itself preserves the fresh research/auth record digests and indexes exactly.
 
 The frontend retains the existing authenticated application. Mission 3 expands the actual Angular/API browser harness to cover the retained research editors, signed imports, connected progress, manual completion, focus application and restored research graph. No new product feature, frontend provider credentials, dependency or infrastructure is added.
 
@@ -16,4 +16,4 @@ Existing session/workspace authorization, CSRF, generation isolation, recent aut
 
 The fresh read-only baseline found one non-synthetic account, pending verification, with a password identity and no workspace membership. No personal account authentication, verification, reset, linking, journey selection or research mutation is automated. The preservation comparison and exact automated results belong in [the verification report](02-verification-report.md).
 
-The user's final clarification requires a pause **before** provider activation or backend restart. Follow [local configuration](01-live-provider-configuration.md), then wait for confirmation. After approved activation, stop at READY FOR MANUAL VALIDATION and use [the acceptance guide](03-manual-acceptance-guide.md). Stage F, real-data adoption, deployment, merge and push remain unauthorized.
+The user's required local-entry/activation-confirmation gate was satisfied on Dec 1. The current stop is **READY FOR MANUAL VALIDATION**: use [the acceptance guide](03-manual-acceptance-guide.md) and wait for user results. The [configuration guide](01-live-provider-configuration.md) documents the setup without credentials. Stage F, real-data adoption, deployment, merge and push remain unauthorized.

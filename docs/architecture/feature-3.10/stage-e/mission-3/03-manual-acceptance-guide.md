@@ -1,6 +1,6 @@
 # Manual acceptance guide
 
-**Pending. Do not execute live steps until local credential entry, explicit activation authorization and a healthy isolated backend are confirmed.** This guide is not evidence of completion. Use `http://localhost:4300`, with the existing permanent account. The user performs all credential entry, consent and action-link interactions.
+**READY FOR MANUAL VALIDATION — 2026-12-01.** Local configuration, explicit activation authorization and isolated-backend health are confirmed. All manual steps below remain pending; this guide is not evidence of completion. Use `http://localhost:4300`, with the existing permanent account. The user performs all credential entry, consent and action-link interactions.
 
 ## Existing account and live delivery
 

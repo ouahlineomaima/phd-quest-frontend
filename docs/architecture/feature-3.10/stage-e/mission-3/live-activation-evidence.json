@@ -1,0 +1,34 @@
+{
+  "observedAt": "2026-12-01T10:15:25.727Z",
+  "image": "sha256:a43cf1f1847573a3192b52970d63e95fc74aed178b2931b8ced85b387ce5fc24",
+  "runtimeConfigurationValidated": true,
+  "googleConfigured": true,
+  "commonCallbackCorrect": true,
+  "liveGoogleIssuerSelected": true,
+  "resendSelected": true,
+  "singleRecipientRestrictionConfigured": true,
+  "health": {
+    "backend": 200,
+    "proxy": 200,
+    "frontend": 200
+  },
+  "manualProviderFlowsPerformed": false,
+  "databases": [
+    {
+      "database": "phd_quest",
+      "records": 143,
+      "collections": 13,
+      "indexes": 30,
+      "revision": 468,
+      "recordDigestsAndOwnershipAndIndexesUnchanged": true
+    },
+    {
+      "database": "phd_quest_auth_dev",
+      "records": 10,
+      "collections": 21,
+      "indexes": 54,
+      "recordDigestsAndOwnershipAndIndexesUnchanged": true
+    }
+  ],
+  "configuredRecipientMatchesExistingAccount": true
+}
