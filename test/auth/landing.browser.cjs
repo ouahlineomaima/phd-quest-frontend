@@ -177,7 +177,7 @@ test('Feature 3.11: affected public UI only; all API traffic mocked', async (t) 
     try {
       await f.page.goto(origin);
       await ready(f.page);
-      await f.page.getByRole('button', { name: 'Switch to light theme' }).click();
+      await f.page.getByRole('switch', { name: 'Dark theme' }).click();
       assert.equal(await f.page.locator('html').getAttribute('data-theme'), 'light');
       assert.equal(await f.page.evaluate(() => localStorage.getItem('phd-quest-theme')), 'light');
       await f.page.getByRole('link', { name: 'Features', exact: true }).click();

@@ -32,16 +32,6 @@
     <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
     <nav aria-label="Main navigation">
       <a class="features-link" href="#features">Features</a>
-      <button
-        class="theme-toggle"
-        type="button"
-        (click)="theme.toggle()"
-        [attr.aria-label]="
-          theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-        "
-      >
-        <pq-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
-      </button>
       @if (signedIn()) {
         <a class="cta primary nav-cta" routerLink="/app/dashboard"
           >Open dashboard <pq-icon name="arrow"
@@ -50,6 +40,19 @@
         <a class="sign-in" routerLink="/login">Sign in</a>
         <a class="cta primary nav-cta" routerLink="/register">Get started</a>
       }
+      <span class="nav-separator" aria-hidden="true"></span>
+      <button
+        class="theme-toggle"
+        type="button"
+        role="switch"
+        aria-label="Dark theme"
+        [attr.aria-checked]="theme.theme() === 'dark'"
+        (click)="theme.toggle()"
+      >
+        <span class="theme-indicator" aria-hidden="true"></span>
+        <pq-icon class="sun" name="sun" />
+        <pq-icon class="moon" name="moon" />
+      </button>
     </nav>
   </header>
 
