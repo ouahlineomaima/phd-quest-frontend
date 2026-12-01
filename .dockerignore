@@ -4,5 +4,16 @@ dist
 .git
 .env
 .env.*
+**/.env
+**/.env.*
 *.log
 .artifacts
+backups
+dump
+coverage
+**/*.bson
+**/*.archive
+**/*.pem
+**/*.key
+**/*.pqrec
+**/*.private.*
