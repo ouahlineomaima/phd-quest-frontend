@@ -113,6 +113,11 @@ html {
   min-width: 320px;
   scroll-behavior: smooth;
 }
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
 body:has(dialog[open]) {
   overflow: hidden;
 }

@@ -1,0 +1,24 @@
+{
+  "mockDataOnly": true,
+  "realApiRequests": 0,
+  "providerRequests": 0,
+  "checks": [
+    "responsive themes and sampled text contrast",
+    "navigation/theme/FAQ",
+    "reduced motion/320px",
+    "authenticated public preview isolation",
+    "desktop/mobile onboarding choices"
+  ],
+  "screenshots": [
+    "landing-dark-1440.png",
+    "landing-dark-768.png",
+    "landing-dark-390.png",
+    "landing-light-1440.png",
+    "landing-light-768.png",
+    "landing-light-390.png",
+    "onboarding-dark-1440.png",
+    "onboarding-dark-390.png",
+    "onboarding-light-1440.png",
+    "onboarding-light-390.png"
+  ]
+}

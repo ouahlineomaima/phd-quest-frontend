@@ -62,6 +62,41 @@ import { Card, PageHeader } from '../../shared/components/ui';
     }`,
   styles: [
     `
+      :host {
+        display: block;
+        position: relative;
+        isolation: isolate;
+      }
+      :host::before {
+        content: '';
+        position: absolute;
+        inset: -30px 0 35%;
+        z-index: -1;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 40% 0, var(--primary-soft), transparent 70%);
+      }
+      .choices pq-card {
+        position: relative;
+        overflow: hidden;
+        padding: 28px;
+        border-radius: 20px;
+        box-shadow: none;
+      }
+      .choices pq-card::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary), var(--primary-text), transparent);
+      }
+      .choices h2 {
+        font-size: 22px;
+        line-height: 1.25;
+      }
+      .choices .eyebrow {
+        letter-spacing: 0.12em;
+        font-size: 10px;
+      }
       .choices {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));

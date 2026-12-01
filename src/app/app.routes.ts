@@ -7,17 +7,24 @@ const page = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    title: 'PhD Quest — Make your research journey extraordinary',
+    loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+  },
+  {
+    path: '',
     loadComponent: () => import('./features/auth/auth-shell').then((m) => m.AuthShell),
     children: [
-      { path: '', pathMatch: 'full', loadComponent: page, data: { screen: 'welcome' } },
       {
         path: 'login',
+        title: 'Sign in — PhD Quest',
         canActivate: [publicOnlyGuard],
         loadComponent: page,
         data: { screen: 'login' },
       },
       {
         path: 'register',
+        title: 'Start your journey — PhD Quest',
         canActivate: [publicOnlyGuard],
         loadComponent: page,
         data: { screen: 'register' },

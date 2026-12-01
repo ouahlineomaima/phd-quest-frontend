@@ -1,0 +1,200 @@
+<a class="skip-link" href="#landing-main">Skip to content</a>
+<div class="landing">
+  <div class="ambient" aria-hidden="true">
+    <svg class="wave wave-top" viewBox="0 0 1440 650" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="landing-wave" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#6366f1" stop-opacity=".5" />
+          <stop offset=".5" stop-color="#8b5cf6" stop-opacity=".08" />
+          <stop offset="1" stop-color="#b69afc" stop-opacity=".5" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M-80 170C120-130 270 290 520 90S900 80 1160 190S1450-160 1550 40L1550-100H-80Z"
+        fill="url(#landing-wave)"
+      />
+      <path
+        d="M-80 190C160-60 230 350 500 160S950 90 1180 230S1430-100 1550 110"
+        fill="none"
+        stroke="#b69afc"
+        stroke-opacity=".24"
+      />
+    </svg>
+    <svg class="wave wave-bottom" viewBox="0 0 1440 500" preserveAspectRatio="none">
+      <path
+        d="M-80 400C150 80 290 510 600 300S1010 480 1260 150S1450 10 1540 90L1540 600H-80Z"
+        fill="url(#landing-wave)"
+      />
+    </svg>
+  </div>
+
+  <header class="landing-nav wrap">
+    <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
+    <nav aria-label="Main navigation">
+      <a class="features-link" href="#features">Features</a>
+      <button
+        class="theme-toggle"
+        type="button"
+        (click)="theme.toggle()"
+        [attr.aria-label]="
+          theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+        "
+      >
+        <pq-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+      @if (signedIn()) {
+        <a class="cta primary nav-cta" routerLink="/app/dashboard"
+          >Open dashboard <pq-icon name="arrow"
+        /></a>
+      } @else {
+        <a class="sign-in" routerLink="/login">Sign in</a>
+        <a class="cta primary nav-cta" routerLink="/register">Get started</a>
+      }
+    </nav>
+  </header>
+
+  <main id="landing-main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="pill"><span aria-hidden="true">✦</span> Your PhD research companion</p>
+        <h1 id="hero-title">The journey is yours.<br /><span>Make it extraordinary.</span></h1>
+        <p class="hero-description">
+          Bring structure, focus and a little reward to your PhD. One connected workspace for the
+          research you care about—and the progress you make every day.
+        </p>
+        <div class="hero-actions">
+          <a class="cta primary" [routerLink]="signedIn() ? '/app/dashboard' : '/register'"
+            >{{ signedIn() ? 'Open dashboard' : 'Start your journey' }} <pq-icon name="arrow"
+          /></a>
+          <a class="cta secondary" href="#features">Explore features</a>
+        </div>
+        <p class="hero-note">Your pace. Your purpose. Your next chapter.</p>
+      </div>
+
+      <figure class="preview" aria-label="Static example of the PhD Quest dashboard">
+        <div class="preview-window">
+          <aside class="preview-sidebar" aria-hidden="true">
+            <div class="preview-brand">
+              <img src="/icon.svg" width="25" height="25" alt="" /><strong>PhD Quest</strong>
+            </div>
+            <span class="selected"><pq-icon name="dashboard" /> Dashboard</span>
+            <span><pq-icon name="calendar" /> Weekly plan</span>
+            <span><pq-icon name="target" /> Goals</span>
+            <span><pq-icon name="roadmap" /> Roadmap</span>
+            <span><pq-icon name="skills" /> Skill Tree</span>
+            <span><pq-icon name="meetings" /> Meetings</span>
+            <span><pq-icon name="clock" /> Focus</span>
+          </aside>
+          <div class="preview-content">
+            <div class="preview-top"><strong>Dashboard</strong><span>Example workspace</span></div>
+            <p class="preview-eyebrow">YOUR RESEARCH, IN MOTION</p>
+            <h2>A little progress, every day.</h2>
+            <p class="preview-description">A clear view of the work you put in.</p>
+            <div class="preview-metrics">
+              <div>
+                <pq-icon name="sparkles" /><strong>240 <small>XP</small></strong
+                ><span>Player experience</span>
+              </div>
+              <div>
+                <pq-icon name="flame" /><strong>5 <small>days</small></strong
+                ><span>Daily streak</span>
+              </div>
+              <div>
+                <pq-icon name="check" /><strong>3 <small>/ 5</small></strong
+                ><span>Weekly tasks</span>
+              </div>
+            </div>
+            <div class="preview-goal">
+              <div><strong>Literature review</strong><span>60%</span></div>
+              <div class="preview-track"><span></span></div>
+              <small>3 of 5 linked tasks completed</small>
+            </div>
+            <div class="preview-tasks">
+              <strong>Today's focus</strong>
+              <p>
+                <span class="task-check done">✓</span> Read and annotate a paper
+                <span class="task-state">Done</span>
+              </p>
+              <p><span class="task-check"></span> Refine the research question</p>
+              <p><span class="task-check"></span> Prepare supervisor meeting notes</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <span aria-hidden="true">✧</span> A glimpse of your workspace. All preview data is
+          fictional.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="features wrap" id="features" aria-labelledby="features-title">
+      <div class="section-heading">
+        <p class="eyebrow">ROOM FOR THE WHOLE JOURNEY</p>
+        <h2 id="features-title">A research companion for your PhD</h2>
+        <p>Everything you need to plan, focus and grow. All connected.</p>
+      </div>
+      <div class="feature-grid">
+        @for (feature of features; track feature.title) {
+          <article class="feature-card">
+            <span class="feature-icon"><pq-icon [name]="feature.icon" /></span>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.text }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <pq-product-video [asset]="productVideo" />
+
+    <section class="how wrap" aria-labelledby="how-title">
+      <div class="section-heading">
+        <p class="eyebrow">SMALL STEPS. MEANINGFUL PROGRESS.</p>
+        <h2 id="how-title">Find your rhythm.</h2>
+        <p>A simple beginning for an extraordinary journey.</p>
+      </div>
+      <ol class="steps">
+        @for (step of steps; track step.title; let index = $index) {
+          <li>
+            <span class="step-icon"><pq-icon [name]="step.icon" /></span>
+            <h3>
+              <span>{{ index + 1 }}.</span> {{ step.title }}
+            </h3>
+            <p>{{ step.text }}</p>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="faq wrap" aria-labelledby="faq-title">
+      <div class="section-heading">
+        <h2 id="faq-title">A little clarity before you begin.</h2>
+        <p>Frequently asked questions</p>
+      </div>
+      <div class="questions">
+        @for (faq of faqs; track faq.question) {
+          <details>
+            <summary>{{ faq.question }}<pq-icon name="chevron-down" /></summary>
+            <p>{{ faq.answer }}</p>
+          </details>
+        }
+      </div>
+    </section>
+
+    <section class="final-cta wrap" aria-labelledby="final-cta-title">
+      <p class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
+      <h2 id="final-cta-title">Make room for extraordinary.</h2>
+      <p>
+        Give your research a little structure.<br class="mobile-break" />
+        Give your progress a place to grow.
+      </p>
+      <a class="cta primary" [routerLink]="signedIn() ? '/app/dashboard' : '/register'"
+        >{{ signedIn() ? 'Open dashboard' : 'Start your journey' }} <pq-icon name="arrow"
+      /></a>
+    </section>
+  </main>
+
+  <footer class="landing-footer wrap">
+    <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
+    <p>© {{ year }} PhD Quest. One step. One insight. A little further.</p>
+  </footer>
+</div>

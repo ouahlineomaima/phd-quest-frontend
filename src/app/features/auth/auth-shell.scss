@@ -59,8 +59,21 @@ footer {
   justify-content: center;
   padding: 44px clamp(28px, 4vw, 72px);
   background:
-    radial-gradient(ellipse at 70% 25%, var(--accent-soft), transparent 65%),
+    radial-gradient(ellipse at 70% 25%, var(--primary-soft), transparent 65%),
     radial-gradient(ellipse at 15% 65%, var(--primary-soft), transparent 65%), var(--surface);
+}
+.journey-side::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 8% -35% 45%;
+  border-radius: 45% 55% 60% 40%;
+  border: 1px solid color-mix(in srgb, var(--primary-text) 20%, transparent);
+  background: linear-gradient(135deg, var(--primary-soft), transparent 75%);
+  transform: rotate(-20deg);
+}
+.journey-side > * {
+  position: relative;
 }
 .journey-label {
   display: flex;
