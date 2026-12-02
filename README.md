@@ -1,8 +1,8 @@
 # PhD Quest frontend
 
-[Cloudflare Pages production preparation](docs/deployment/README.md) — Feature 3.12 prepares a restricted beta; deployment, production branches and real-data transfer require separate approval.
+[Cloudflare Pages production operations](docs/deployment/README.md) — **Feature 3.12 is completed and user accepted.** See [production closure](docs/deployment/RELEASE-STATUS.md).
 
-Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. The approved local daily application is http://localhost:4200; public deployment remains deferred to Feature 3.12.
+Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. **https://phd-quest.pages.dev is the authoritative daily application**, with same-origin `/api` through Pages Functions to Render and Atlas. Local 4200/3000 configuration remains preserved for development; local research copies must not overwrite production.
 
 ## Features and navigation
 
@@ -25,7 +25,7 @@ Weekly tasks and Focus share one backend-persisted manual timer. It continues ac
 
 ## Start
 
-The approved daily application is **http://localhost:4200**, with authenticated backend 3000 and workspace-scoped research in phd_quest_auth_dev. The live frontend runs from this original canonical checkout; the backend runs from its original canonical sibling. Do not run another frontend on 4200 while it is occupied.
+Production daily research belongs at **https://phd-quest.pages.dev**. The original canonical checkouts retain local UI **http://localhost:4200**, authenticated backend 3000 and database `phd_quest_auth_dev`. The local backend remains stopped as a research writer after cutover. Use owned disposable databases for testing; review the backend operations guide before intentionally resuming local development. Do not run another frontend on 4200 while it is occupied.
 
 For canonical build/configuration verification using Node 24 and existing locked dependencies:
 
@@ -35,11 +35,11 @@ npm run build
 npm run test:startup
 ```
 
-When a separately approved host startup is needed, npm start (or npm run start:auth) binds localhost:4200 with proxy.auth.cjs -> http://127.0.0.1:3000, preserving browser Origin. It never falls back to a Docker-only legacy service. Obsolete proxy.conf.json and the legacy development Dockerfile have been removed. No frontend container is started; public static hosting/container deployment remains Feature 3.12 work. API/provider secrets belong only in the backend's ignored infra/.env.auth, never this checkout or browser bundle.
+For intentional local development, `npm start` (or `npm run start:auth`) binds localhost:4200 with proxy.auth.cjs -> http://127.0.0.1:3000, preserving browser Origin. It never falls back to a legacy service. Pages is the deployed public frontend; the local command does not connect to production. Local API/provider secrets remain in the backend's ignored `infra/.env.auth`; production secrets remain in hosting settings, never this checkout or browser bundle.
 
 Canonical [backend setup](https://github.com/ouahlineomaima/phd-quest-backend) documents the exact database/origin/Google callback contract, existing MongoDB external volume and optional Mailpit. Do not start legacy unauthenticated writers or initialize/migrate/restore the existing database as setup. Temporary worktree contents and recovery evidence are preserved securely before authorized retirement. The Node executable currently used by the daily frontend lives under canonical backend .artifacts/tools and must be retained.
 
-Mission 3 manual acceptance passed all 15 user-validated checks. Local-only encrypted recovery and the historical Docker/Mailpit exception remain accepted; off-host verification and exact affected-email preservation are not claimed. Subsequent legitimate research can change migration baselines and invalidate guarded compensation eligibility. See backend docs/architecture/feature-3.10/FINAL-CONSOLIDATION.md for actual handover/retirement evidence and pending Google Console/manual/push actions.
+Mission 3 manual acceptance passed all 15 user-validated checks. Local-only encrypted recovery and the historical Docker/Mailpit exception remain accepted; off-host verification and exact affected-email preservation are not claimed. Subsequent legitimate research can change migration baselines and invalidate guarded compensation eligibility. Historical handover/retirement evidence remains in backend `docs/architecture/feature-3.10/FINAL-CONSOLIDATION.md`; the current [production closure](docs/deployment/RELEASE-STATUS.md) supersedes its earlier pending deployment/manual-action status.
 
 ## Angular organization
 
@@ -61,7 +61,7 @@ The global header holds the original branding, route-aware breadcrumb, one activ
 
 Streak, XP and level buttons open one anchored native popover at a time, with keyboard activation, Escape/outside dismissal, focus restoration and viewport-safe placement. All values use the shared `GamificationState`, including task mutation responses and backup-restore refresh. Local-date boundaries and returning to a stale workspace refresh this state without route polling. The current summary has no daily/weekly XP, seven-day qualifying activity history or rank titles, so these secondary details are omitted. Scheduled task dates are not substituted for activity history. Level progress uses the server's XP interval and percentage.
 
-Feature 3.7 is committed locally for manual acceptance: open or refresh http://localhost:4200, check the header and popovers across routes/themes, then try a task completion and the active timer. Successful automated checks and local commits do not authorize publication. Push only after explicit user acceptance and authorization.
+The global header and popovers are part of the accepted application. Feature 3.12 production acceptance is recorded in [release status](docs/deployment/RELEASE-STATUS.md). Future changes still require focused validation and reviewed publication through `main` to `production`.
 
 Semantic CSS variables support dark/light themes; preference is restored early and shared through ThemeService/localStorage. Fonts are self-hosted with their licenses. Desktop navigation collapses; mobile navigation has Escape/focus handling, an inert closed state and reduced-motion support. Skill nodes remain native buttons exposing selection and their labelled detail relationship; keyboard selection/return and both themes have visible focus rings. No incomplete ARIA tree interaction is advertised.
 
