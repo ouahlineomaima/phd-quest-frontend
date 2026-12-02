@@ -1,0 +1,5 @@
+name = "phd-quest"
+pages_build_output_dir = "./dist/phd-quest/browser"
+compatibility_date = "2026-12-02"
+# Set the actual available project name before provisioning. Runtime bindings
+# and secrets belong in Pages Production settings, never browser assets.

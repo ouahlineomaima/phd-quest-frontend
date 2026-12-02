@@ -1,5 +1,7 @@
 # PhD Quest frontend
 
+[Cloudflare Pages production preparation](docs/deployment/README.md) — Feature 3.12 prepares a restricted beta; deployment, production branches and real-data transfer require separate approval.
+
 Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. The approved local daily application is http://localhost:4200; public deployment remains deferred to Feature 3.12.
 
 ## Features and navigation

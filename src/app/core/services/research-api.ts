@@ -14,6 +14,7 @@ import type {
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { timeout } from 'rxjs';
+import { API_WAIT_MS } from './api-timeout';
 export interface GoalProgress {
   mode: 'linked' | 'manual';
   completed: number;
@@ -124,7 +125,7 @@ export class ResearchApi {
     );
   }
   get<T>(path: string) {
-    return this.http.get<T>('/api/' + path).pipe(timeout(15000));
+    return this.http.get<T>('/api/' + path).pipe(timeout(API_WAIT_MS));
   }
   change<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: unknown, version?: string) {
     return this.http
@@ -132,7 +133,7 @@ export class ResearchApi {
         body,
         ...(version ? { headers: { 'If-Match': JSON.stringify(version) } } : {}),
       })
-      .pipe(timeout(30000));
+      .pipe(timeout(API_WAIT_MS));
   }
 }
 function publicErrorBody(error: HttpErrorResponse): Record<string, unknown> {

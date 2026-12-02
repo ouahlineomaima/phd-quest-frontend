@@ -9,3 +9,6 @@ out-tsc/
 backups/
 .DS_Store
 .artifacts/
+.wrangler/
+.dev.vars
+.dev.vars.*

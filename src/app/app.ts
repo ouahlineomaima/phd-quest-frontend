@@ -9,7 +9,7 @@ import { AuthLifecycle } from './core/auth/auth-lifecycle';
   standalone: true,
   imports: [RouterOutlet, Toasts],
   template:
-    '<router-outlet />@if(auth.state().kind === "bootstrapping") { <p class="auth-loading" role="status">Connecting securely…</p> }<pq-toasts />',
+    '<router-outlet />@if(auth.state().kind === "bootstrapping") { <p class="auth-loading" role="status">Connecting securely. The server may take up to a minute to wake up.</p> }<pq-toasts />',
   styleUrl: './app.scss',
 })
 export class App {

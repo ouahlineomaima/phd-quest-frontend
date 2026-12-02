@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timeout } from 'rxjs';
+import { API_WAIT_MS } from './api-timeout';
 
 @Injectable({ providedIn: 'root' })
 export class HealthService {
@@ -16,7 +17,7 @@ export class HealthService {
     this.status.set('checking');
     this.http
       .get<{ status: string; database?: string; application?: string }>('/api/health')
-      .pipe(timeout(5000), takeUntilDestroyed(this.destroyRef))
+      .pipe(timeout(API_WAIT_MS), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) =>
           this.status.set(

@@ -46,6 +46,12 @@
   @if (error()) {
     <p class="feedback error" role="alert">{{ error() }}</p>
   }
+  @if (busy()) {
+    <p class="feedback" role="status">
+      Connecting securely. The server may take up to a minute to wake up. Actions are never retried
+      automatically.
+    </p>
+  }
   @if (auth.state().kind === 'error' && !busy()) {
     <p class="feedback" role="status">
       Account access could not be confirmed.

@@ -47,4 +47,4 @@ Feature 3.10's five final runtime checks are recorded as PASS — user validated
 
 Manual acceptance: review the landing page in both themes on desktop/mobile, open a FAQ, follow Sign in/Get started, and confirm Open dashboard with your existing session. New-account onboarding keeps its existing choices; no account creation or research replacement is necessary for visual acceptance. The future video section must remain absent.
 
-**FEATURE 3.11 — READY FOR MANUAL ACCEPTANCE.** No push, deployment or Feature 3.12 implementation.
+**FEATURE 3.11 — ACCEPTED LOCALLY, 2026-12-02.** The user accepted Features 3.10 and 3.11 in the Feature 3.12 brief. Existing verification/screenshots above remain historical evidence. Feature 3.12 production preparation is now separately authorized; push and deployment remain unexecuted and require separate approval.

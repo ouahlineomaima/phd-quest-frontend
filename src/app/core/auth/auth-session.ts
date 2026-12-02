@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { Subject, firstValueFrom, takeUntil, timeout } from 'rxjs';
+import { API_WAIT_MS } from '../services/api-timeout';
 import type { Observable } from 'rxjs';
 import type { AuthState, AuthUser, InitializationStatus, PersonalWorkspace } from './auth.models';
 
@@ -18,7 +19,9 @@ export function authError(error: unknown): string {
   if (error instanceof AuthFlowError)
     return authError(new HttpErrorResponse({ status: 400, error: { code: error.code } }));
   if (!(error instanceof HttpErrorResponse))
-    return 'The service could not be reached. Please try again.';
+    return 'The service could not be reached. Check the current state before retrying an action.';
+  if (error.status === 0)
+    return 'The connection was interrupted. Check the current state before retrying an action.';
   if (error.status === 429) return 'Too many attempts. Please wait before trying again.';
   const body: unknown = error.error;
   const code = body && typeof body === 'object' && 'code' in body ? body.code : '';
@@ -80,7 +83,9 @@ export class AuthSession {
   private async request<T>(request: Observable<T>, generation: number): Promise<T> {
     this.check(generation);
     try {
-      const result = await firstValueFrom(request.pipe(timeout(20000), takeUntil(this.ended)));
+      const result = await firstValueFrom(
+        request.pipe(timeout(API_WAIT_MS), takeUntil(this.ended)),
+      );
       this.check(generation);
       return result;
     } catch (error) {

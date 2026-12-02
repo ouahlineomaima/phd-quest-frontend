@@ -1,5 +1,6 @@
 {
   "typescript": [
+    "src/app/core/services/api-timeout.ts",
     "src/app/shared/components/theme-switch.ts",
     "src/app/features/settings/settings.ts",
     "src/app/features/landing/**/*.ts",
@@ -42,6 +43,9 @@
     "src/app/features/settings/backup-panel.html"
   ],
   "javascript": [
+    "hosting/cloudflare/*.mjs",
+    "functions/**/*.js",
+    "test/production/*.cjs",
     "test/auth/*.cjs",
     "proxy.auth.cjs",
     "test/integrated-timer.test.cjs",
@@ -52,6 +56,8 @@
     "scripts/runtime.cjs"
   ],
   "format": [
+    "hosting/**/*.{mjs,js,json}",
+    "functions/**/*.js",
     "src/**/*.{ts,html,css,scss,json}",
     "test/**/*.{ts,js,cjs,mjs,json}",
     "scripts/**/*.{ts,js,cjs,mjs,json}",

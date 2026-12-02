@@ -1,4 +1,7 @@
 .auth-loading {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
   position: fixed;
   bottom: 16px;
   left: 50%;

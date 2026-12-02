@@ -15,7 +15,8 @@
     "test:auth:browser": "node --test test/auth/auth.browser.cjs",
     "verify": "node scripts/verify.mjs",
     "test:browser": "node ../phd-quest-backend/scripts/verify.mjs browser",
-    "test:startup": "node --test test/auth/startup.test.cjs"
+    "test:startup": "node --test test/auth/startup.test.cjs",
+    "test:production": "node --test test/production/*.test.cjs"
   },
   "dependencies": {
     "@angular/common": "22.2.6",
