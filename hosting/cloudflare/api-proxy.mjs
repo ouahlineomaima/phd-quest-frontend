@@ -12,6 +12,8 @@ const REQUEST_HEADERS = [
 ];
 const RESPONSE_HEADERS = [
   'content-type',
+  'content-disposition',
+  'strict-transport-security',
   'location',
   'retry-after',
   'etag',

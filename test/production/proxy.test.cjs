@@ -48,6 +48,8 @@ test('proxy pins upstream and preserves cookies, CSRF/origin, identity and concu
       'x-phdq-user': 'synthetic-user',
       'x-phdq-session': 'synthetic-session',
       'x-phdq-workspace': 'synthetic-workspace',
+      'content-disposition': 'attachment; filename="fixture-backup.json"',
+      'strict-transport-security': 'max-age=31536000',
       etag: '8',
     });
     for (const name of ['session', 'flow'])
@@ -61,6 +63,11 @@ test('proxy pins upstream and preserves cookies, CSRF/origin, identity and concu
   assert.equal(response.status, 200);
   assert.equal(response.headers.getSetCookie().length, 2);
   assert.equal(response.headers.get('x-phdq-workspace'), 'synthetic-workspace');
+  assert.equal(
+    response.headers.get('content-disposition'),
+    'attachment; filename="fixture-backup.json"',
+  );
+  assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
   assert.equal(response.headers.get('cache-control'), 'no-store, private');
   assert.equal(response.headers.get('cloudflare-cdn-cache-control'), 'no-store');
 });
