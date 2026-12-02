@@ -43,8 +43,8 @@ Onboarding retains the application's scrolling content area; mobile screenshots 
 
 ## Acceptance and synchronization
 
-Feature 3.10's five final runtime checks are recorded as PASS — user validated, and its local closure is committed separately in the backend documentation. GitHub synchronization remains deferred until Feature 3.11 acceptance and explicit push approval. Existing local-only recovery and Docker/Mailpit exceptions remain documented; no new recovery verification is claimed here.
+Feature 3.10's five final runtime checks are recorded as PASS — user validated, and its closure is committed separately in the backend documentation. Features 3.10 and 3.11 are completed and Feature 3.12 preparation is accepted. The user now explicitly authorizes Git synchronization of `main` and matching `production` branches; final branch hashes/results are reported in delivery. Existing local-only recovery and Docker/Mailpit exceptions remain documented; no new recovery verification is claimed here.
 
 Manual acceptance: review the landing page in both themes on desktop/mobile, open a FAQ, follow Sign in/Get started, and confirm Open dashboard with your existing session. New-account onboarding keeps its existing choices; no account creation or research replacement is necessary for visual acceptance. The future video section must remain absent.
 
-**FEATURE 3.11 — ACCEPTED LOCALLY, 2026-12-02.** The user accepted Features 3.10 and 3.11 in the Feature 3.12 brief. Existing verification/screenshots above remain historical evidence. Feature 3.12 production preparation is now separately authorized; push and deployment remain unexecuted and require separate approval.
+**FEATURE 3.11 — COMPLETED AND ACCEPTED, 2026-12-02.** Existing verification/screenshots above remain historical evidence. Feature 3.12 preparation is accepted; Git publication is separately authorized. Cloud deployment and data transfer remain unauthorized.
