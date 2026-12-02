@@ -84,7 +84,7 @@ export async function proxyApi({ request, env }, send = fetch) {
       ...(!['GET', 'HEAD'].includes(request.method) ? { body: request.body, duplex: 'half' } : {}),
       redirect: 'manual',
       cache: 'no-store',
-      cf: { cacheTtl: 0, cacheEverything: false },
+      cf: { cacheEverything: false },
       signal: AbortSignal.timeout(70000),
     });
   } catch {
