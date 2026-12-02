@@ -330,7 +330,7 @@ test('research routes require the private gate and never initialize automaticall
   assert.equal(proxy['/api/**'].changeOrigin, false);
   const scripts = require('../../package.json').scripts;
   assert.equal(scripts.start, scripts['start:auth']);
-  assert.match(scripts.start, /--host localhost --port 4300 --proxy-config proxy.auth.cjs/);
+  assert.match(scripts.start, /--host localhost --port 4200 --proxy-config proxy.auth.cjs/);
 });
 
 for (const mismatch of ['user', 'session', 'workspace', 'missing']) {
