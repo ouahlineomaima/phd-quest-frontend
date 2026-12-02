@@ -1,5 +1,13 @@
 name = "phd-quest"
 pages_build_output_dir = "./dist/phd-quest/browser"
 compatibility_date = "2026-12-02"
-# User-approved proposed name; availability is verified only at provisioning.
-# Runtime bindings and secrets belong in Pages Production settings, never browser assets.
+# Non-secret runtime bindings are managed here, scoped to production only.
+# PHDQ_PROXY_SECRET remains an encrypted Cloudflare dashboard secret.
+
+[env.production.vars]
+PHDQ_DEPLOYMENT_ENV = "production"
+PHDQ_PUBLIC_ORIGIN = "https://phd-quest.pages.dev"
+PHDQ_API_ORIGIN = "https://phd-quest-api.onrender.com"
+
+# Preview receives no API bindings, even when production is configured.
+[env.preview.vars]
