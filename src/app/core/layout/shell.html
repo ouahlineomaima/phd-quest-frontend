@@ -1,5 +1,5 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
-<header class="topbar">
+<header class="topbar" [attr.inert]="mobile() && drawer() ? '' : null">
   <div class="header-brand">
     <button
       #menu
@@ -16,7 +16,7 @@
       class="brand-link"
       aria-label="PhD Quest home"
       (click)="closeDrawer()"
-      ><pq-brand [compact]="collapsed() && !mobile()"
+      ><pq-brand [compact]="mobile()"
     /></a>
   </div>
   <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -57,7 +57,8 @@
       id="quick-create"
       class="button create-outline quick-create-trigger"
       aria-label="Quick create"
-      title="Quick create"
+      aria-haspopup="menu"
+      pqTooltip="Quick create"
       [attr.aria-expanded]="quickOpen()"
       aria-controls="quick-create-actions"
       [disabled]="!calendar.summary()"
@@ -72,31 +73,31 @@
   </div>
 </header>
 <div
-  #quick
+  pqPopover
+  #quickMenu="pqPopover"
+  pqPopoverKind="menu"
   id="quick-create-actions"
-  popover="auto"
-  role="group"
   aria-label="Quick create actions"
-  class="quick-create-menu"
-  [style.top.px]="quickTop()"
-  (toggle)="quickOpen.set(quick.matches(':popover-open'))"
+  class="pq-popover pq-menu quick-create-menu"
+  (pqPopoverOpen)="quickOpen.set($event)"
 >
-  <button type="button" (click)="quickCreate('create-task')">
+  <button type="button" role="menuitem" class="pq-menu-item" (click)="quickCreate('create-task')">
     <pq-icon name="task-plus" /><span
       ><strong>New task</strong><small>Schedule a research activity.</small></span
     ></button
-  ><button type="button" (click)="quickCreate('create-plan')">
+  ><button type="button" role="menuitem" class="pq-menu-item" (click)="quickCreate('create-plan')">
     <pq-icon name="calendar-plus" /><span
       ><strong>New weekly plan</strong><small>Prepare a new research week.</small></span
     ></button
-  ><button type="button" (click)="quickCreate('create-goal')">
+  ><button type="button" role="menuitem" class="pq-menu-item" (click)="quickCreate('create-goal')">
     <pq-icon name="target" /><span
       ><strong>New goal</strong><small>Define a research outcome.</small></span
     >
   </button>
   @if (planning.lastSaved(); as saved) {
     <a
-      class="button"
+      class="pq-menu-item"
+      role="menuitem"
       [routerLink]="['/app/weekly-plan']"
       [queryParams]="{ week: saved.id }"
       (click)="closeQuick()"
@@ -118,32 +119,61 @@
     aria-label="Main navigation"
     (keydown)="trapFocus($event)"
   >
-    <p class="nav-label eyebrow">Workspace</p>
-    <nav aria-label="Main">
-      @for (link of links; track link.path) {
-        <a
-          [routerLink]="link.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [title]="link.title"
-          (click)="closeDrawer()"
-          ><pq-icon [name]="link.icon" /><span class="nav-text">{{ link.title }}</span
-          ><span class="active-dot"></span
-        ></a>
-      }
-    </nav>
+    <div class="drawer-heading">
+      <strong>Navigation</strong>
+      <button
+        type="button"
+        class="icon-button drawer-close"
+        aria-label="Close navigation"
+        (click)="closeDrawer()"
+      >
+        <pq-icon name="close" />
+      </button>
+    </div>
+    <div class="sidebar-scroll">
+      <div class="navigation-groups">
+        @for (group of groups; track group.title) {
+          <nav [attr.aria-label]="group.title">
+            <p class="nav-label">{{ group.title }}</p>
+            @for (link of group.links; track link.path) {
+              <a
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [attr.aria-label]="link.label"
+                [pqTooltip]="collapsed() && !mobile() ? link.label : ''"
+                (click)="closeDrawer()"
+                ><pq-icon [name]="link.icon" /><span class="nav-text">{{ link.label }}</span
+                ><span class="active-dot" aria-hidden="true"></span
+              ></a>
+            }
+          </nav>
+        }
+      </div>
+      <nav class="utility-navigation" aria-label="Settings and support">
+        @for (link of utilityLinks; track link.path) {
+          <a
+            [routerLink]="link.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="link.label"
+            [pqTooltip]="collapsed() && !mobile() ? link.label : ''"
+            (click)="closeDrawer()"
+            ><pq-icon [name]="link.icon" /><span class="nav-text">{{ link.label }}</span
+            ><span class="active-dot" aria-hidden="true"></span
+          ></a>
+        }
+      </nav>
+    </div>
     <div class="sidebar-bottom">
       <button
         class="collapse-button"
-        (click)="mobile() ? closeDrawer() : collapsed.set(!collapsed())"
-        [attr.aria-label]="
-          mobile() ? 'Close navigation' : collapsed() ? 'Expand sidebar' : 'Collapse sidebar'
-        "
+        (click)="collapsed.set(!collapsed())"
+        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
         [attr.aria-expanded]="!collapsed()"
+        [pqTooltip]="collapsed() ? 'Expand sidebar' : ''"
       >
-        <pq-icon [name]="mobile() ? 'close' : 'collapse'" /><span class="nav-text">{{
-          mobile() ? 'Close navigation' : 'Collapse sidebar'
-        }}</span>
+        <pq-icon name="collapse" /><span class="nav-text">Collapse sidebar</span>
       </button>
     </div>
   </aside>

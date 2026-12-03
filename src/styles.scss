@@ -1,3 +1,7 @@
+@use './styles/tokens';
+@use './styles/controls';
+@use './styles/overlays';
+
 @font-face {
   font-family: Inter;
   src: url('/fonts/inter.ttf') format('truetype');
@@ -240,50 +244,6 @@ svg {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-.button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 10px 16px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  font-size: 12px;
-  transition:
-    background 0.18s,
-    border-color 0.18s;
-}
-.button:hover:not(:disabled) {
-  background: var(--surface-raised);
-  border-color: var(--muted);
-}
-.button.primary {
-  background: var(--button-primary);
-  border-color: var(--button-primary);
-  color: var(--on-primary);
-}
-.button.primary:hover:not(:disabled) {
-  background: #6032b8;
-}
-.icon-button {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.icon-button:hover {
-  background: var(--surface-raised);
-  color: var(--text);
-}
 .preview-note {
   display: flex;
   align-items: center;
@@ -418,23 +378,4 @@ dialog p,
 .goal-description {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-/* Shared creation control for planning, goals and the application header. */
-.button.create-outline {
-  border-color: var(--primary);
-  color: var(--primary-text);
-  background: transparent;
-}
-.button.create-outline:hover:not(:disabled) {
-  background: var(--primary-soft);
-  border-color: var(--primary-text);
-}
-.button.create-outline:focus-visible {
-  outline: 2px solid var(--primary-text);
-  outline-offset: 3px;
-}
-.button.create-outline:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }

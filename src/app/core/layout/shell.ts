@@ -7,7 +7,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Icon } from '../../shared/components/icon/icon';
 import { ThemeSwitch } from '../../shared/components/theme-switch';
-import { NAVIGATION } from '../navigation/navigation';
+import { NAVIGATION, NAVIGATION_GROUPS } from '../navigation/navigation';
+import { Popover } from '../../shared/components/popover';
+import { Tooltip } from '../../shared/components/tooltip';
 import { Brand } from './brand';
 import { HealthService } from '../services/health.service';
 import { GamificationHeader } from './gamification-header';
@@ -32,6 +34,8 @@ import { AccountMenu } from '../../features/account/account-menu';
     GoalDetails,
     AccountMenu,
     ThemeSwitch,
+    Popover,
+    Tooltip,
   ],
   providers: PRIVATE_RESEARCH_PROVIDERS,
   templateUrl: './shell.html',
@@ -49,10 +53,11 @@ export class Shell {
   readonly planning = inject(PlanningApi);
   readonly calendar = inject(GamificationState);
   readonly quickOpen = signal(false);
-  readonly quickTop = signal(60);
-  private readonly quick = viewChild<ElementRef<HTMLElement>>('quick');
+  private readonly quick = viewChild<Popover>('quickMenu');
   readonly focus = inject(FocusTimer);
   readonly links = NAVIGATION;
+  readonly groups = NAVIGATION_GROUPS;
+  readonly utilityLinks = NAVIGATION.filter((link) => link.group === 'Utility');
   readonly health = inject(HealthService);
   readonly collapsed = signal(false);
   readonly drawer = signal(false);
@@ -103,17 +108,24 @@ export class Shell {
     this.drawer.set(true);
     requestAnimationFrame(() =>
       this.scope.active()
-        ? this.sidebar()?.nativeElement.querySelector<HTMLAnchorElement>('a')?.focus()
+        ? this.sidebar()?.nativeElement.querySelector<HTMLButtonElement>('.drawer-close')?.focus()
         : undefined,
     );
   }
   closeDrawer() {
-    if (this.drawer() && this.mobile()) this.menu()?.nativeElement.focus();
+    const restore = this.drawer() && this.mobile();
     this.drawer.set(false);
+    if (restore)
+      requestAnimationFrame(() => {
+        if (this.scope.active() && !this.drawer() && this.mobile())
+          this.menu()?.nativeElement.focus();
+      });
   }
   trapFocus(event: KeyboardEvent) {
     if (!this.mobile() || !this.drawer() || event.key !== 'Tab') return;
-    const items = this.sidebar()?.nativeElement.querySelectorAll<HTMLElement>('a, button');
+    const items = [
+      ...(this.sidebar()?.nativeElement.querySelectorAll<HTMLElement>('a, button') ?? []),
+    ].filter((item) => item.getClientRects().length > 0 && !item.hasAttribute('disabled'));
     if (!items?.length) return;
     const first = items[0],
       last = items[items.length - 1];
@@ -129,27 +141,10 @@ export class Shell {
   toggleQuick(event: Event) {
     this.closeDrawer();
     this.player()?.close(false);
-    const menu = this.quick()?.nativeElement;
-    if (!menu) return;
-    if (menu.matches(':popover-open')) {
-      menu.hidePopover();
-      return;
-    }
-    this.quickTop.set(
-      Math.max(
-        8,
-        Math.min(
-          window.innerHeight - 200,
-          (event.currentTarget as HTMLElement).getBoundingClientRect().bottom + 10,
-        ),
-      ),
-    );
-    menu.showPopover();
-    menu.querySelector<HTMLButtonElement>('button')?.focus();
+    this.quick()?.toggle(event.currentTarget as HTMLElement);
   }
   closeQuick() {
-    const menu = this.quick()?.nativeElement;
-    if (menu?.matches(':popover-open')) menu.hidePopover();
+    this.quick()?.close(false);
   }
   quickCreate(kind: 'create-task' | 'create-plan' | 'create-goal') {
     this.closeQuick();

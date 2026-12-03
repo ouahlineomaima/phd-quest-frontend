@@ -1,0 +1,87 @@
+# Incremental Design System — Review 01
+
+Adopt these foundations when reviewing each screen. Existing domain components, routes,
+facades and data contracts stay in their current feature folders. Review 01 changes the
+application shell and shared foundations, not dashboard or other feature content.
+
+## Foundations
+
+`src/styles.scss` imports `styles/_tokens.scss`, `_controls.scss` and `_overlays.scss`.
+Existing semantic surface/color tokens and the Inter/Space Grotesk heading hierarchy remain
+the foundation. Dark and light modes use the existing ThemeService and persistence key.
+
+| Standard   | Tokens / nominal values                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Spacing    | `--space-4`, `8`, `12`, `16`, `24`, `32`: 4–32px                                                                            |
+| Typography | `--text-caption`, `--text-body`, `--text-emphasis`: 12 / 14 / 16px at default text size; rem units respect text preferences |
+| Controls   | `--control-sm`, `--control-md`, `--control-touch`: 32 / 40 / 44px minimums                                                  |
+| Radius     | `--radius-6`, `8`, `12`, `16`, `pill`                                                                                       |
+| Icons      | `--icon-sm`, `--icon-md`, `--icon-lg`: 16 / 20 / 24px                                                                       |
+| Feedback   | Existing `--success`, `--warning`; new `--error`, `--error-soft`, `--destructive`, `--button-destructive`                   |
+| Motion     | `--motion-fast`: 160ms; existing global reduced-motion overrides remain active                                              |
+
+Warning and destructive/error feedback have distinct roles. `--color-warning` aliases the
+existing `--warning` token for compatibility until its owning feature is reviewed. New code
+uses the canonical names. Solid destructive buttons use white text on the destructive fill;
+destructive menu actions use the theme-aware destructive text/soft background.
+
+## Controls
+
+Reuse `.button` with `.primary`, `.secondary`, `.outline`, `.ghost` or `.destructive`.
+The existing `.create-outline` class remains an alias for outline styling. Default controls
+use 40px minimum height; `.small` uses 32px and `.touch` uses 44px. Coarse pointers and mobile
+receive 44px minimum targets. Minimums permit content to grow with text scaling.
+
+Hover/active states, shared visible keyboard focus, disabled opacity and busy feedback are
+consistent. Pair `aria-busy="true"` with the actual native `disabled` property while a command
+is pending; CSS does not prevent submissions. An aria-disabled navigation link also needs
+appropriate activation prevention in its owning component. Do not disable the theme switch
+or unrelated navigation during a feature mutation.
+
+Thin theme-aware scrollbars continue to cover nested application surfaces; native scrolling
+and the existing forced-colors exception are preserved. Do not hide scrollbars to conceal overflow.
+
+## Contextual overlays
+
+Reuse the standalone `Popover` directive (`pqPopover`, exported as `pqPopover`) on a native
+popover with `.pq-popover`. Use `pqPopoverKind="menu"` and `.pq-menu` for dropdowns; use
+`.pq-menu-item` with native buttons/links and `role="menuitem"`. Separators use
+`.pq-menu-separator`; destructive actions add `.destructive`.
+
+The default width is 280px at normal text size, bounded by the viewport. Shared placement
+aligns to the trigger, flips above where possible, clamps to an 8px viewport gutter and
+responds to panel resizing and scrolling. Panels scroll inside shorter viewports.
+
+Call `toggle(trigger)` / `show(trigger)` and bind the trigger's expanded state to `isOpen()`.
+Menus focus their first enabled item immediately. Arrow keys, Home and End navigate menu
+items; Escape closes and returns focus. Native outside-click dismissal remains active.
+Tab can leave a contextual popover; it closes without trapping or stealing external focus.
+These are nonmodal overlays, not replacements for native modal dialogs.
+
+Statistics, account controls, Quick create and the existing row action menu use this shared
+behavior. The row action menu preserves its existing inputs and chosen-action output.
+
+`pqTooltip="Label"` supplies a descriptive, noninteractive tooltip on hover or focus, links
+it with `aria-describedby`, supports Escape, and permits hovering its content. Use it for
+collapsed navigation and icon-only controls, while retaining an explicit accessible name.
+Never place interactive controls or essential instructions inside a tooltip.
+
+## Shell conventions
+
+- Navigation data defines Workspace, Research and Progress groups, with Settings/Help in
+  a bottom utility section. Sidebar collapse remains at the bottom; short viewports scroll
+  the navigation region while retaining that control.
+- Branding stays exclusively in the global header. The existing asset is reused; the mobile
+  header uses its compact mark. Theme changes retain the existing brand identity.
+- Header control/statistic values remain reactive. Statistics use backend-supplied values;
+  formatting a local calendar date must not shift it into a different timezone.
+- Mobile keeps primary controls and statistics in two rows and hides redundant breadcrumbs.
+  An active timer receives another row when necessary. Tablet header composition can also
+  wrap; every action remains accessible. The drawer has a top close control, inert background,
+  trapped navigation focus, Escape/backdrop dismissal and focus return to its trigger.
+- Existing shell breakpoints at 760px (drawer) and 1100px (compact desktop) remain recognizable.
+  The tablet header composes at 1000px; compact controls and timer wrapping have local thresholds.
+  Do not force specialized feature layouts into these shell breakpoints.
+
+Native dialogs, feature forms, cards and state patterns will be consolidated only through
+their approved screen reviews. No UI library, dependency or architectural replacement is introduced.

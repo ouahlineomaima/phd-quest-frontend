@@ -76,16 +76,12 @@
   }
 </div>
 <section
-  #panel
+  pqPopover
+  #details="pqPopover"
   id="player-details"
-  class="player-details"
-  popover="auto"
-  tabindex="-1"
-  role="dialog"
+  class="pq-popover player-details"
   aria-labelledby="player-details-title"
-  [style.left.px]="left()"
-  [style.top.px]="top()"
-  (toggle)="onToggle($event)"
+  (pqPopoverOpen)="!$event && open.set(null)"
 >
   <div class="detail-heading">
     <h2 id="player-details-title">
@@ -110,57 +106,50 @@
   @if (player) {
     @switch (open()) {
       @case ('streak') {
+        <p class="stat-value">{{ player.currentStreak }}<span>day streak</span></p>
         <dl>
-          <div>
-            <dt>Current streak</dt>
-            <dd>{{ player.currentStreak }} days</dd>
-          </div>
           <div>
             <dt>Longest streak</dt>
             <dd>{{ player.longestStreak }} days</dd>
           </div>
           <div>
-            <dt>Today · {{ player.todayActivity.date }}</dt>
+            <dt>Today</dt>
             <dd>
               {{
-                player.todayActivity.taskCompletionCount > 0
-                  ? 'Qualifying activity completed'
-                  : 'No qualifying activity yet'
+                player.todayActivity.taskCompletionCount > 0 ? 'Active today' : 'No activity yet'
               }}
             </dd>
           </div>
         </dl>
-        <p class="motivation">
-          {{
-            player.todayActivity.taskCompletionCount > 0
-              ? 'You showed up today. Keep making room for research.'
-              : player.currentStreak > 0
-                ? 'Complete a task today to continue your streak.'
-                : 'One completed task can start your next streak.'
-          }}
+        <p class="activity-date">
+          <time [attr.datetime]="player.todayActivity.date">{{
+            readableDate(player.todayActivity.date)
+          }}</time><span>{{ player.timezone }}</span>
         </p>
-        <p class="muted">Activity dates use {{ player.timezone }}.</p>
       }
       @case ('xp') {
+        <p class="stat-value">{{ player.totalXp }}<span>total XP</span></p>
         <dl>
-          <div>
-            <dt>Total accumulated XP</dt>
-            <dd>{{ player.totalXp }}</dd>
-          </div>
           <div>
             <dt>XP to next level</dt>
             <dd>{{ player.xpRemainingToNextLevel }}</dd>
           </div>
         </dl>
-        <p class="muted">Confirmed rewards from your XP ledger. Completing work earns progress.</p>
       }
       @case ('level') {
         <p class="level-title">Level {{ player.playerLevel }}</p>
+        <div
+          class="level-progress"
+          role="progressbar"
+          aria-label="Player XP toward next level"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="player.levelProgressPercent"
+          [attr.aria-valuetext]="player.xpIntoLevel + ' of ' + player.xpForNextLevel + ' XP'"
+        >
+          <span [style.width.%]="player.levelProgressPercent"></span>
+        </div>
         <dl>
-          <div>
-            <dt>Progress toward next level</dt>
-            <dd>{{ player.levelProgressPercent }}%</dd>
-          </div>
           <div>
             <dt>XP in this level</dt>
             <dd>{{ player.xpIntoLevel }} / {{ player.xpForNextLevel }}</dd>
@@ -170,10 +159,6 @@
             <dd>{{ player.totalXp }}</dd>
           </div>
           @if (player.xpForNextLevel > 0) {
-            <div>
-              <dt>Level {{ player.playerLevel + 1 }} at</dt>
-              <dd>{{ player.totalXp + player.xpRemainingToNextLevel }} total XP</dd>
-            </div>
             <div>
               <dt>Remaining</dt>
               <dd>{{ player.xpRemainingToNextLevel }} XP</dd>

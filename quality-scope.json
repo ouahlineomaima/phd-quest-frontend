@@ -1,5 +1,8 @@
 {
   "typescript": [
+    "src/app/shared/components/icon/icon.ts",
+    "src/app/shared/components/{popover,popover-position,tooltip}.ts",
+    "src/app/core/navigation/navigation.ts",
     "src/app/core/services/api-timeout.ts",
     "src/app/shared/components/theme-switch.ts",
     "src/app/features/settings/settings.ts",
@@ -43,6 +46,7 @@
     "src/app/features/settings/backup-panel.html"
   ],
   "javascript": [
+    "test/design-system/*.cjs",
     "hosting/cloudflare/*.mjs",
     "functions/**/*.js",
     "test/production/*.cjs",

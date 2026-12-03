@@ -1,0 +1,87 @@
+.pq-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(var(--popover-width, 17.5rem), calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--text-body);
+}
+.pq-popover.pq-menu {
+  padding: var(--space-8);
+}
+.pq-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--control-md);
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-body);
+  cursor: pointer;
+  text-decoration: none;
+}
+.pq-menu-item:hover:not(:disabled),
+.pq-menu-item:focus-visible {
+  background: var(--primary-soft);
+}
+.pq-menu-item:active:not(:disabled) {
+  background: var(--surface-raised);
+}
+.pq-menu-item > pq-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  color: var(--primary-text);
+}
+.pq-menu-item.destructive,
+.pq-menu-item.destructive > pq-icon {
+  color: var(--destructive);
+}
+.pq-menu-item.destructive:hover:not(:disabled) {
+  background: var(--error-soft);
+}
+.pq-menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pq-menu-separator {
+  height: 1px;
+  border: 0;
+  margin: var(--space-8) 0;
+  background: var(--border);
+}
+.pq-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .pq-menu-item {
+    min-height: var(--control-touch);
+  }
+}
