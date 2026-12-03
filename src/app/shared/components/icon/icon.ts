@@ -12,6 +12,8 @@ const paths: Record<string, readonly string[]> = {
   timer: ['M10 2h4M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8M12 10v4l3 2'],
   graduation: ['m2 9 10-6 10 6-10 6Z', 'M6 12v6c4 3 8 3 12 0v-6M22 9v9'],
   'chevron-down': ['m6 9 6 6 6-6'],
+  'chevron-left': ['m15 6-6 6 6 6'],
+  'chevron-right': ['m9 6 6 6-6 6'],
   'task-plus': ['M4 5h10M4 11h8M4 17h8M18 12v10M13 17h10'],
   'calendar-plus': [
     'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z',

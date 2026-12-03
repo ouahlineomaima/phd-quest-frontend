@@ -241,7 +241,7 @@ async function main() {
           assert.ok(header.height >= 56 && header.height <= 64, 'Normal desktop header is 56–64px');
           const collapse = page.getByRole('button', { name: 'Collapse sidebar', exact: true });
           const collapseBox = await collapse.boundingBox();
-          assert.equal(collapseBox.width, 32);
+          assert.equal(collapseBox.width, 44);
           assert.equal((await collapse.innerText()).trim(), '');
           await page.locator('.sidebar a[aria-label="Dashboard"]').focus();
           await collapse.focus();

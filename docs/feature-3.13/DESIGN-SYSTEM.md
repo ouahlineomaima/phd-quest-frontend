@@ -69,8 +69,8 @@ Never place interactive controls or essential instructions inside a tooltip.
 ## Shell conventions
 
 - Navigation data defines Workspace, Research and Progress groups, with Settings/Help in
-  a bottom utility section. Sidebar collapse remains at the bottom; short viewports scroll
-  the navigation region while retaining that control.
+  a bottom utility section. Desktop collapse sits at the top of the sidebar/main boundary;
+  short viewports scroll the navigation region without moving or clipping that control.
 - Branding stays exclusively in the global header. The existing asset is reused; the mobile
   header uses its compact mark. Theme changes retain the existing brand identity.
 - Header control/statistic values remain reactive. Statistics use backend-supplied values;
@@ -97,11 +97,16 @@ their approved screen reviews. No UI library, dependency or architectural replac
   40px minimum; captions/body text remain 12/14px. Density reduces whitespace, not type size.
 - Expanded sidebars use 13rem (208px at default text size) through 1366px desktop width,
   otherwise 14rem. Rem sizing supports larger text; labels may wrap when scaling requires it.
-- The bottom collapse control is icon-only, with a 32px desktop target, explicit accessible
-  name and shared tooltip in both states. It has a 4px footer gap/padding instead of a
-  full-width button. Coarse pointers keep a 44px target; mobile keeps its existing top close.
+- Desktop collapse/expand uses a 26px circular face inside a transparent 44px interaction
+  target. Position it absolutely in the sidebar, 4px below the global header, centered on the
+  boundary with `translateX(50%)`. A half-pixel right offset centers it on the 1px border's
+  stroke. Left/right chevrons indicate collapse/expand; retain the native button, explicit
+  accessible name, `aria-expanded`, `aria-controls`, visible focus and shared tooltip.
+- The desktop sidebar allows visible overflow for the boundary control; only its inner
+  navigation region scrolls. No bottom control/footer row is reserved. Mobile hides this
+  desktop control and retains the existing top close button and drawer overflow behavior.
 - Keep navigation in the existing flex scroll region with `min-height: 0` and `overflow-y: auto`.
-  The collapse footer stays outside that scroll region. All items should fit the requested
+  The boundary control stays outside that scroll region. All items should fit the requested
   laptop sizes at 100% zoom, while very short windows and 200% text retain native scrolling.
   Never force a fixed height or hide overflow to satisfy a density screenshot.
 - Chrome's previous WebKit rule explicitly selected a 10px scrollbar after overriding the

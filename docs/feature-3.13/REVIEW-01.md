@@ -117,3 +117,32 @@ the compact/collapsed sidebar, scaled text, timer and `chrome-scrollbar.png`.
 
 Platform overlay-scrollbar visibility still follows OS/browser preferences. This focused pass
 does not add Safari/Firefox or a full screen-reader certification to the previous evidence.
+
+## Final boundary-control placement
+
+The desktop collapse/expand control now sits just below the global header on the sidebar/main
+border, replacing the bottom row entirely. Its 26px circular face is centered on the 1px border
+inside a transparent 44px target. Absolute positioning in the sidebar follows expanded,
+collapsed and text-scaled widths without JavaScript layout calculations. The control stays
+outside `.sidebar-scroll`; desktop overflow allows it to extend into the main-content gutter.
+
+Left/right chevrons indicate collapse/expand. The native button retains its accessible name,
+expanded state, controlled navigation reference, focus indication and shared tooltip. Mobile
+hides the boundary control and retains the existing drawer close, overflow and focus behavior.
+
+Run only the focused placement check with the isolated demonstration environment:
+
+```powershell
+node test/design-system/sidebar-boundary.browser.cjs
+```
+
+Evidence and updated expanded/collapsed screenshots in both themes are saved separately under
+`.artifacts/feature-3.13/review-01/sidebar-boundary/`. Authentication uses the synthetic account;
+research writes and external requests are blocked and the research export is compared before/after.
+
+Focused Chrome verification passed for 12 desktop size/theme/state combinations across
+1280×600, 1366×650 and 1440×900. Alignment is on the border stroke in both states, including
+clicks on the transparent hit area on either side. Keyboard activation, tooltip/Escape,
+scroll independence, 200% text and the unchanged mobile drawer at 390/320px passed. The
+research fingerprint remained unchanged. Targeted lint and the production build passed
+(314.32 kB initial bundle). No broader regression suites or live-provider checks were rerun.

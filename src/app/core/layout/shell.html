@@ -119,6 +119,17 @@
     aria-label="Main navigation"
     (keydown)="trapFocus($event)"
   >
+    <button
+      type="button"
+      class="icon-button collapse-button"
+      (click)="collapsed.set(!collapsed())"
+      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [attr.aria-expanded]="!collapsed()"
+      aria-controls="app-navigation"
+      [pqTooltip]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+    >
+      <pq-icon [name]="collapsed() ? 'chevron-right' : 'chevron-left'" />
+    </button>
     <div class="drawer-heading">
       <strong>Navigation</strong>
       <button
@@ -164,18 +175,6 @@
           ></a>
         }
       </nav>
-    </div>
-    <div class="sidebar-bottom">
-      <button
-        type="button"
-        class="icon-button collapse-button"
-        (click)="collapsed.set(!collapsed())"
-        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        [attr.aria-expanded]="!collapsed()"
-        [pqTooltip]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-      >
-        <pq-icon name="collapse" />
-      </button>
     </div>
   </aside>
   <main id="main-content" tabindex="-1" [attr.inert]="mobile() && drawer() ? '' : null">
