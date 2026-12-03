@@ -85,3 +85,29 @@ Never place interactive controls or essential instructions inside a tooltip.
 
 Native dialogs, feature forms, cards and state patterns will be consolidated only through
 their approved screen reviews. No UI library, dependency or architectural replacement is introduced.
+
+## Compact density and height-aware layouts
+
+- The desktop header targets 56–64px at normal text size: 56px minimum, 8px vertical padding,
+  existing 40px controls and shell-scoped branding (32px mark, nominal 18px wordmark, 1.2 line
+  height). The shared brand defaults used by public/authentication screens remain unchanged.
+  Minimum heights let larger text and active-timer/tablet/mobile rows grow without clipping.
+- On fine-pointer desktops at most 760px high, compact navigation uses 8px sidebar padding,
+  4px group spacing, no inter-item gap and 4px item vertical padding. Items retain their
+  40px minimum; captions/body text remain 12/14px. Density reduces whitespace, not type size.
+- Expanded sidebars use 13rem (208px at default text size) through 1366px desktop width,
+  otherwise 14rem. Rem sizing supports larger text; labels may wrap when scaling requires it.
+- The bottom collapse control is icon-only, with a 32px desktop target, explicit accessible
+  name and shared tooltip in both states. It has a 4px footer gap/padding instead of a
+  full-width button. Coarse pointers keep a 44px target; mobile keeps its existing top close.
+- Keep navigation in the existing flex scroll region with `min-height: 0` and `overflow-y: auto`.
+  The collapse footer stays outside that scroll region. All items should fit the requested
+  laptop sizes at 100% zoom, while very short windows and 200% text retain native scrolling.
+  Never force a fixed height or hide overflow to satisfy a density screenshot.
+- Chrome's previous WebKit rule explicitly selected a 10px scrollbar after overriding the
+  standard `thin` setting. Chrome/Safari now use the token `--scrollbar-size` (8px, with a
+  2px transparent thumb inset); Firefox retains standard `thin`. The rules apply to actual
+  nested scroll containers, including `main` and `.sidebar-scroll`, rather than only the body.
+  Coarse pointers use 12px/native auto; forced-colors mode keeps platform scrollbars. OS
+  overlay visibility still follows browser/platform settings. Preserve wheel, keyboard and
+  drag scrolling, themed hover feedback and accessible focus.

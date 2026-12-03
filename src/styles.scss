@@ -82,13 +82,14 @@
   }
   @supports selector(::-webkit-scrollbar) {
     * {
-      /* Let the rounded thumb styles below control Chromium/Safari scrollbars. */
+      /* Modern Chrome supports both APIs. Select the explicit 8px WebKit geometry
+         instead of letting the standard width override it; Firefox keeps thin. */
       scrollbar-width: auto;
       scrollbar-color: auto;
     }
     ::-webkit-scrollbar {
-      width: 10px;
-      height: 10px;
+      width: var(--scrollbar-size);
+      height: var(--scrollbar-size);
     }
     ::-webkit-scrollbar-track,
     ::-webkit-scrollbar-corner {
@@ -110,6 +111,14 @@
       display: none;
       width: 0;
       height: 0;
+    }
+  }
+  @media (pointer: coarse) {
+    :root {
+      --scrollbar-size: var(--space-12);
+    }
+    * {
+      scrollbar-width: auto;
     }
   }
 }

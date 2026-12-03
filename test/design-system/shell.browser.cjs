@@ -5,7 +5,7 @@ const { createHash } = require('node:crypto');
 const backend = path.resolve(__dirname, '../../../phd-quest-backend');
 const { configuration } = require(path.join(backend, 'scripts/ux-demo/config.cjs'));
 const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'));
-const output = path.resolve('.artifacts/feature-3.13/review-01/after');
+const output = path.resolve('.artifacts/feature-3.13/review-01/final-refinements/after');
 const wait = async (page) => {
   await page.waitForTimeout(220);
 };
@@ -13,8 +13,16 @@ const digest = (value) => createHash('sha256').update(JSON.stringify(value)).dig
 
 async function main() {
   fs.mkdirSync(output, { recursive: true });
-  const config = configuration(),
-    browser = await launchBrowser();
+  const config = configuration();
+  const chrome = [
+    process.env.ProgramFiles,
+    process.env['ProgramFiles(x86)'],
+    process.env.LOCALAPPDATA,
+  ]
+    .filter(Boolean)
+    .map((root) => path.join(root, 'Google/Chrome/Application/chrome.exe'))
+    .find((file) => fs.existsSync(file));
+  const browser = await launchBrowser(chrome ? { executablePath: chrome } : {});
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
   const page = await context.newPage(),
     errors = [],
@@ -22,6 +30,7 @@ async function main() {
     checks = [];
   let timer = false;
   const contrasts = [];
+  const density = [];
   try {
     page.on('pageerror', (error) => errors.push(error.message));
     await context.route('**/*', async (route) => {
@@ -89,10 +98,10 @@ async function main() {
       );
     };
     for (const [width, height] of [
-      [1440, 960],
-      [1440, 600],
+      [1280, 600],
+      [1366, 650],
+      [1440, 900],
       [1024, 768],
-      [768, 900],
       [390, 844],
       [320, 740],
     ]) {
@@ -111,7 +120,7 @@ async function main() {
             () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
           ),
         );
-        if (width === 1440 && height === 960) {
+        if (width === 1440 && height === 900) {
           const values = await page.evaluate(() => {
             const sample = globalThis.document.createElement('span');
             globalThis.document.body.append(sample);
@@ -224,17 +233,71 @@ async function main() {
           const scroll = await page
             .locator('.sidebar-scroll')
             .evaluate((el) => ({ height: el.clientHeight, scroll: el.scrollHeight }));
-          if (height >= 768)
-            assert.ok(scroll.scroll <= scroll.height + 1, 'Tall sidebar needs no scrolling');
+          assert.ok(
+            scroll.scroll <= scroll.height + 1,
+            'All normal desktop navigation fits without scrolling',
+          );
+          const header = await page.locator('.topbar').boundingBox();
+          assert.ok(header.height >= 56 && header.height <= 64, 'Normal desktop header is 56–64px');
+          const collapse = page.getByRole('button', { name: 'Collapse sidebar', exact: true });
+          const collapseBox = await collapse.boundingBox();
+          assert.equal(collapseBox.width, 32);
+          assert.equal((await collapse.innerText()).trim(), '');
+          await page.locator('.sidebar a[aria-label="Dashboard"]').focus();
+          await collapse.focus();
+          await page.getByRole('tooltip', { name: 'Collapse sidebar', exact: true }).waitFor();
+          await page.keyboard.press('Escape');
+          assert.ok(
+            await page
+              .locator('.sidebar .nav-text')
+              .evaluateAll((elements) =>
+                elements.every(
+                  (el) =>
+                    el.scrollWidth <= el.clientWidth + 1 &&
+                    el.clientHeight <= parseFloat(globalThis.getComputedStyle(el).lineHeight) + 1,
+                ),
+              ),
+            'Desktop labels remain single-line and unclipped',
+          );
+          const scrollbar = await page.locator('main').evaluate((el) => ({
+            width: globalThis.getComputedStyle(el, '::-webkit-scrollbar').width,
+            overflow: globalThis.getComputedStyle(el).overflowY,
+            thumb: globalThis.getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor,
+          }));
+          assert.equal(scrollbar.width, '8px');
+          assert.equal(scrollbar.overflow, 'auto');
+          const sidebar = await page.locator('.sidebar').boundingBox();
+          if (width <= 1366) assert.ok(sidebar.width <= 208);
+          density.push({
+            width,
+            height,
+            theme,
+            headerHeight: header.height,
+            sidebarWidth: sidebar.width,
+            navigationHeight: scroll.height,
+            navigationContentHeight: scroll.scroll,
+            scrollbar,
+          });
         }
-        if ([1440, 390, 768].includes(width) && (height === 960 || height === 844 || width === 768))
-          await page.screenshot({ path: path.join(output, `shell-${theme}-${width}.png`) });
+        await page.screenshot({ path: path.join(output, `shell-${theme}-${width}x${height}.png`) });
         checks.push(
           `${width}x${height} ${theme}: layout, popovers, menus, focus and navigation PASS`,
         );
       }
     }
-    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await wait(page);
+    const constrained = await page
+      .locator('.sidebar-scroll')
+      .evaluate((el) => ({ height: el.clientHeight, content: el.scrollHeight }));
+    assert.ok(
+      constrained.content > constrained.height,
+      'Genuinely constrained height retains overflow',
+    );
+    await page.locator('.utility-navigation a').last().focus();
+    await bounds(page.locator('.utility-navigation a').last());
+    await bounds(page.getByRole('button', { name: 'Collapse sidebar', exact: true }));
+    await page.setViewportSize({ width: 1440, height: 900 });
     await wait(page);
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
     await wait(page);
@@ -283,7 +346,7 @@ async function main() {
     timer = true;
     await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('focus')));
     await page.getByRole('link', { name: 'Return to active focus timer' }).waitFor();
-    for (const width of [1440, 1024, 390, 320]) {
+    for (const width of [1280, 1366, 1440, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       await wait(page);
       await bounds(page.getByRole('link', { name: 'Return to active focus timer' }));
@@ -324,6 +387,16 @@ async function main() {
       });
     }
     checks.push('200% shell text scaling and representative text contrast in both themes PASS');
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await wait(page);
+    await page.locator('main').hover();
+    await page.mouse.wheel(0, 300);
+    await wait(page);
+    assert.ok(
+      await page.locator('main').evaluate((el) => el.scrollTop > 0),
+      'Native wheel scrolling remains available',
+    );
+    await page.screenshot({ path: path.join(output, 'chrome-scrollbar.png') });
     await page.getByRole('button', { name: /Streak:/ }).click();
     await page.mouse.click(page.viewportSize().width - 12, page.viewportSize().height - 12);
     assert.equal(
@@ -357,6 +430,9 @@ async function main() {
       productionAccess: false,
       researchRecordsModified: false,
       representativeContrast: contrasts,
+      density,
+      installedChrome: !!chrome,
+      browserVersion: browser.version(),
     };
     fs.writeFileSync(path.join(output, 'verification.json'), JSON.stringify(report, null, 2));
     console.log(

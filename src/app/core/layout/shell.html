@@ -167,13 +167,14 @@
     </div>
     <div class="sidebar-bottom">
       <button
-        class="collapse-button"
+        type="button"
+        class="icon-button collapse-button"
         (click)="collapsed.set(!collapsed())"
         [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
         [attr.aria-expanded]="!collapsed()"
-        [pqTooltip]="collapsed() ? 'Expand sidebar' : ''"
+        [pqTooltip]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
       >
-        <pq-icon name="collapse" /><span class="nav-text">Collapse sidebar</span>
+        <pq-icon name="collapse" />
       </button>
     </div>
   </aside>

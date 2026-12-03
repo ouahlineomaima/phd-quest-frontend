@@ -78,3 +78,42 @@ The browser check requires the existing backend Playwright tooling/browser and n
 permission to read the ignored demo configuration. No dependency/browser downloads occur.
 
 No backend changes, research modifications, push or deployment are part of Review 01.
+
+## Final shell refinements — 2026-12-03
+
+Manual feedback requested better use of laptop height. Desktop branding now uses smaller
+shell-scoped dimensions and the header's normal height measures **56.4px**. Navigation keeps
+the approved groups and 12/14px caption/body sizes, while fine-pointer desktops at heights
+up to 760px reduce padding and gaps. The expanded sidebar is 208px wide through 1366px
+desktop width. Collapse/expand is an icon-only 32px desktop control with an accessible name
+and shared tooltip; its small footer remains outside the navigation scroll region.
+
+Chrome's previous rule explicitly chose a 10px WebKit scrollbar after resetting standard
+`thin` to `auto`. The explicit geometry is now 8px on the actual scroll containers, with
+the existing theme colors/inset thumb and native scrolling. Touch/coarse pointers retain
+wider scrollbars/targets; forced-colors keeps platform rendering.
+
+| Updated focused check                                        | Result                                                                       |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Final frontend production build / targeted lint              | PASS — 314.25 kB initial bundle; no lint warnings                            |
+| Installed Google Chrome                                      | PASS — 158.0.8127.38, default 100% zoom                                      |
+| 1280×600, 1366×650, 1440×900, both themes                    | PASS — all navigation fits, no clipped/wrapped desktop labels; 56.4px header |
+| 1024×768 and mobile 390×844 / 320×740, both themes           | PASS                                                                         |
+| Compact icon control, tooltip, expanded/collapsed navigation | PASS                                                                         |
+| 1280×400 constrained height                                  | PASS — navigation scrolls; utility links and collapse remain reachable       |
+| 200% shell text, mobile drawer, menus, active-timer display  | PASS — existing focused checks reused                                        |
+| Native wheel scrolling and actual Chrome scrollbar geometry  | PASS — 8px rule on `main`; themed native overflow retained                   |
+| Browser errors / research fingerprint                        | None / unchanged                                                             |
+
+The updated browser run passed 19 checks including 12 viewport/theme cases. The timer remains
+a browser-only fixture; no timer or research data was persisted. Authentication verification
+uses only the synthetic account's own sessions. No backend or production changes were made.
+
+Updated evidence is separate from the first accepted screenshots:
+`.artifacts/feature-3.13/review-01/final-refinements/{before,after}/`.
+The `after/verification.json` file includes measured header/sidebar sizes, navigation overflow
+and Chrome scrollbar styles. Updated images include `shell-{dark,light}-{width}x{height}.png`,
+the compact/collapsed sidebar, scaled text, timer and `chrome-scrollbar.png`.
+
+Platform overlay-scrollbar visibility still follows OS/browser preferences. This focused pass
+does not add Safari/Firefox or a full screen-reader certification to the previous evidence.
