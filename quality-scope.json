@@ -1,5 +1,8 @@
 {
   "typescript": [
+    "src/app/features/dashboard/**/*.ts",
+    "src/app/shared/components/ui.ts",
+    "src/app/shared/formatting/*.ts",
     "src/app/shared/components/icon/icon.ts",
     "src/app/shared/components/{popover,popover-position,tooltip}.ts",
     "src/app/core/navigation/navigation.ts",
@@ -32,6 +35,7 @@
     "src/app/shared/components/action-menu.ts"
   ],
   "templates": [
+    "src/app/features/dashboard/**/*.html",
     "src/app/features/settings/settings.html",
     "src/app/features/landing/**/*.html",
     "src/app/features/account/**/*.html",

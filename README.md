@@ -4,6 +4,7 @@
 with the dedicated synthetic demo backend; real research and production remain separate.
 [Review 01](docs/feature-3.13/REVIEW-01.md) introduces the application shell refinements and
 [incremental Design System standards](docs/feature-3.13/DESIGN-SYSTEM.md).
+[Review 02](docs/feature-3.13/REVIEW-02.md) applies the compact widget patterns to the dashboard.
 
 [Cloudflare Pages production operations](docs/deployment/README.md) — **Feature 3.12 is completed and user accepted.** See [production closure](docs/deployment/RELEASE-STATUS.md).
 

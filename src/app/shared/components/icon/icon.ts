@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 const paths: Record<string, readonly string[]> = {
+  refresh: ['M20 11a8 8 0 1 0-2.3 6.3', 'M20 4v7h-7'],
   user: ['M20 21v-2a7 7 0 0 0-14 0v2', 'M13 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
   'sign-out': ['M9 4H4v16h5', 'M10 12h11m-4-4 4 4-4 4'],
   more: ['M5 12h.01M12 12h.01M19 12h.01'],

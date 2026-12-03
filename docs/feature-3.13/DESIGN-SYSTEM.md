@@ -1,8 +1,9 @@
-# Incremental Design System — Review 01
+# Incremental Design System — Reviews 01–02
 
 Adopt these foundations when reviewing each screen. Existing domain components, routes,
-facades and data contracts stay in their current feature folders. Review 01 changes the
-application shell and shared foundations, not dashboard or other feature content.
+facades and data contracts stay in their current feature folders. Review 01 establishes the
+application shell and shared foundations; Review 02 applies compact overview patterns to the
+dashboard. Other feature screens remain subject to their individual reviews.
 
 ## Foundations
 
@@ -116,3 +117,35 @@ their approved screen reviews. No UI library, dependency or architectural replac
   Coarse pointers use 12px/native auto; forced-colors mode keeps platform scrollbars. OS
   overlay visibility still follows browser/platform settings. Preserve wheel, keyboard and
   drag scrolling, themed hover feedback and accessible focus.
+
+## Review 02 — overview widgets and formatting
+
+- Existing `Card`, `SectionHeading`, `Stat`, `Badge`, `Ring` and `EmptyState` accept an opt-in
+  `density="compact"`; their default presentation stays unchanged for unreviewed screens.
+  Compact cards use 16px padding/12px radius, widget headings use 16px type and 12px captions,
+  metric values use 26px type, badges use readable 12px captions, and compact rings are 96px.
+  `Stat` projects optional supporting progress/navigation without a new metric subsystem.
+- Compose widgets in a two-column grid with 16px gaps and `align-items: start`. Avoid fixed
+  card heights or stretching content to fill neighboring cards. At 620px or less of available
+  content width, use one widget column; mobile also uses a single column. Summary metrics
+  use three desktop columns and stack on small phones. The shell remains responsible for
+  navigation and global XP/streak/player-level presentation.
+- Use existing semantic scope colors: weekly primary/violet, monthly accent/cyan, research
+  gold. Task progress and manual validation stay separately labeled. Manual goals have no
+  invented percentages. Journey progress and current-chapter checkpoint progress have
+  distinct labels and accessible progress indicators.
+- Use `shared/formatting/research-format.ts` for explicit English (`en-GB`) number, calendar-date
+  and timestamp presentation. Calendar dates are formatted as supplied using UTC only to
+  prevent date shifting; event instants use the server-supplied workspace timezone. Hours
+  round to one decimal for display. Never hardcode an assumed timezone offset or baseline.
+- Paired workload bars share a scale based on the maximum of **both** planned and recorded
+  values. Zero stays zero; no minimum bar fabricates work. Provide a legend, readable day
+  labels, a today marker based on the workspace date and a keyboard-accessible values table.
+  Skill distribution uses authoritative active counts: levels 1–3 in development, level 4
+  advanced, with the remaining active skills not started; archived exclusions stay server-owned.
+- Initial loading/error states replace missing content; refreshing keeps confirmed content
+  available with busy feedback. Errors continue through the central toast host, with an
+  inline retry/state where needed. Optional reference failures must not erase history.
+
+These patterns are documented through the dashboard. They do not redesign other feature pages,
+introduce new tracking, or change domain calculations.
