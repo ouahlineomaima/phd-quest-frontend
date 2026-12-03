@@ -1,6 +1,9 @@
 <div class="stack task-picker">
   <div>
-    <h3>Linked tasks (optional)</h3>
+    <h3>
+      Linked tasks (optional)
+      <span class="selection-count" role="status">{{ selected().length }} selected</span>
+    </h3>
     <p class="muted small">
       Choose tasks from one or more weeks. They contribute equally;
       {{
@@ -13,53 +16,70 @@
       remains manual.
     </p>
   </div>
-  <div class="selected-tasks">
-    @for (task of picked(); track task.sourceId) {
-      <div class="picked-task">
-        <span
-          >{{ task.title
-          }}<small>{{ task.weekId }}{{ task.date ? ' / ' + task.date : '' }}</small></span
-        ><button
-          type="button"
-          class="button"
-          [disabled]="disabled()"
-          [attr.aria-label]="'Remove ' + task.title + ' from ' + task.weekId"
-          (click)="toggle(task.sourceId, false)"
-        >
-          Remove
-        </button>
-      </div>
-    } @empty {
-      <p class="muted small">No tasks linked. This remains a manual {{ context() }}.</p>
-    }
-  </div>
+  <details class="selection-review">
+    <summary>Review selected activities ({{ selected().length }})</summary>
+    <div class="selected-tasks">
+      @for (task of picked(); track task.sourceId) {
+        <div class="picked-task">
+          <span
+            >{{ task.title
+            }}<small>{{ task.weekId }}{{ task.date ? ' / ' + task.date : '' }}</small></span
+          ><button
+            type="button"
+            class="button"
+            [disabled]="disabled()"
+            [attr.aria-label]="'Remove ' + task.title + ' from ' + task.weekId"
+            (click)="toggle(task.sourceId, false)"
+          >
+            Remove
+          </button>
+        </div>
+      } @empty {
+        <p class="muted small">No tasks linked. This remains a manual {{ context() }}.</p>
+      }
+    </div>
+  </details>
   @if (error()) {
     <pq-notification [message]="error()" tone="error" />
     <button type="button" class="button" [disabled]="disabled() || loading()" (click)="load()">
       Reload tasks
     </button>
   }
-  @if (weeks().length) {
-    <label
-      >Task week<select
-        [value]="selectedWeek()"
-        [disabled]="disabled()"
-        (change)="chooseWeek($any($event.target).value)"
+  @if (eligibleWeeks().length) {
+    <div class="picker-controls">
+      <label
+        >Task week<select
+          aria-label="Task week"
+          [value]="selectedWeek()"
+          [disabled]="disabled()"
+          (change)="chooseWeek($any($event.target).value)"
+        >
+          @for (week of eligibleWeeks(); track week.id) {
+            <option [value]="week.id" [selected]="week.id === selectedWeek()">
+              {{ week.weekId }} / {{ week.title }}
+            </option>
+          }
+        </select></label
+      ><label
+        >Search tasks in selected week<input
+          type="search"
+          [value]="search()"
+          [disabled]="disabled() || loading()"
+          (input)="search.set($any($event.target).value)"
+          (keydown.enter)="$event.preventDefault()"
+      /></label>
+      <label
+        >Show activities<select
+          aria-label="Show activities"
+          [value]="selectedOnly() ? 'selected' : 'all'"
+          [disabled]="disabled()"
+          (change)="selectedOnly.set($any($event.target).value === 'selected')"
+        >
+          <option value="all">All tasks</option>
+          <option value="selected">Selected tasks</option>
+        </select></label
       >
-        @for (week of weeks(); track week.id) {
-          <option [value]="week.id" [selected]="week.id === selectedWeek()">
-            {{ week.weekId }} / {{ week.title }}
-          </option>
-        }
-      </select></label
-    ><label
-      >Search tasks in selected week<input
-        type="search"
-        [value]="search()"
-        [disabled]="disabled() || loading()"
-        (input)="search.set($any($event.target).value)"
-        (keydown.enter)="$event.preventDefault()"
-    /></label>
+    </div>
   }
   @if (loading()) {
     <pq-loading label="Loading saved tasks" />
@@ -76,13 +96,20 @@
               (change)="toggle(source(task.id), $any($event.target).checked)"
             /><span
               >{{ task.title
-              }}<small>{{ task.status }}{{ task.isOptional ? ' / optional' : '' }}</small></span
+              }}<small
+                >{{ task.status }} · {{ task.estimatedMinutes }} min{{
+                  task.isOptional ? ' / optional' : ''
+                }}</small
+              ></span
             ></label
           >
         }
       </fieldset>
     } @empty {
-      <p class="muted small">No tasks available in this selection. Linking tasks is optional.</p>
+      <p class="muted small">
+        No eligible tasks match this selection. Existing selections are retained; linking is
+        optional.
+      </p>
     }
   }
 </div>

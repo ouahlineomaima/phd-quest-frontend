@@ -45,6 +45,7 @@ const { suggestedXp, objectiveCommand, rebaseTaskDraft } = load(
 );
 const { TaskFields } = load('app/features/weekly-plan/components/task-fields.ts');
 const { PlanningEditor } = load('app/features/weekly-plan/components/planning-editor.ts');
+const { goalDraft, goalFitsDate } = load('app/features/goals/goal.models.ts');
 
 test('goal previews preserve the chosen period when the shell calendar has not loaded', () => {
   const editor = Object.create(PlanningEditor.prototype);
@@ -60,6 +61,7 @@ test('goal previews preserve the chosen period when the shell calendar has not l
     isTask: () => false,
     isGoal: () => true,
     isGoalAction: () => false,
+    linksOnly: () => false,
     isDeletion: () => false,
     goal: () => draft,
     sourceGoal: () => null,
@@ -70,6 +72,64 @@ test('goal previews preserve the chosen period when the shell calendar has not l
   date.set('2026-11-30');
   assert.equal(editor.command().date, '2026-11-30');
   assert.equal(editor.command().goal.weekId, '2026-11-22');
+});
+
+test('link-only planning preserves saved goal metadata, identity/version and manual validation', () => {
+  const source = {
+    id: 'saved-goal',
+    title: 'Saved title',
+    description: 'Context',
+    deliverable: 'Brief',
+    scope: 'research',
+    weekId: null,
+    month: null,
+    targetDate: '2027-04-12',
+    relatedWeekId: '2026-11-29',
+    relatedRoadmapLevel: 2,
+    editVersion: 'saved-version',
+    completedAt: '2026-12-01T12:00:00Z',
+    linkedTaskIds: ['2026-11-29:original'],
+  };
+  const editor = Object.create(PlanningEditor.prototype);
+  Object.assign(editor, {
+    request: () => ({ kind: 'edit-goal', requestId: 'request', linksOnly: true }),
+    source: () => null,
+    date: () => '',
+    adjustments: () => [],
+    goalResolutions: () => [],
+    isPlan: () => false,
+    isTask: () => false,
+    isGoal: () => true,
+    isGoalAction: () => false,
+    isDeletion: () => false,
+    linksOnly: () => true,
+    sourceGoal: () => source,
+    goal: () => ({
+      ...goalDraft(source),
+      title: 'Unrelated draft metadata',
+      linkedTaskIds: ['2026-11-29:original', '2026-12-06:other'],
+    }),
+  });
+  const command = editor.command();
+  assert.deepEqual(command.goal, {
+    title: source.title,
+    linkedTaskIds: ['2026-11-29:original', '2026-12-06:other'],
+  });
+  assert.equal(command.goalId, source.id);
+  assert.equal(command.goalVersion, source.editVersion);
+  assert.equal(command.goalAction, undefined);
+  assert.equal(source.completedAt, '2026-12-01T12:00:00Z');
+  editor.linksOnly = () => false;
+  editor.goal = () => ({ ...goalDraft(source), title: 'Edited metadata' });
+  assert.deepEqual(editor.command().goal.linkedTaskIds, source.linkedTaskIds);
+});
+
+test('goal activity eligibility respects weekly/monthly boundaries and research scope', () => {
+  assert.equal(goalFitsDate({ scope: 'weekly', weekId: '2026-11-29' }, '2026-12-05'), true);
+  assert.equal(goalFitsDate({ scope: 'weekly', weekId: '2026-11-29' }, '2026-12-06'), false);
+  assert.equal(goalFitsDate({ scope: 'monthly', month: '2026-12' }, '2026-11-30'), false);
+  assert.equal(goalFitsDate({ scope: 'monthly', month: '2026-12' }, '2026-12-01'), true);
+  assert.equal(goalFitsDate({ scope: 'research' }, '2027-01-01'), true);
 });
 
 test('planning XP suggestions follow every duration boundary', () => {

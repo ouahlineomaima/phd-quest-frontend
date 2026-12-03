@@ -1,14 +1,12 @@
 <dialog
   #dialog
+  class="pq-modal"
   aria-labelledby="import-title"
   aria-describedby="import-description"
   (cancel)="cancel($event)"
 >
-  <header class="dialog-header">
-    <div>
-      <span class="eyebrow">Bring your week into focus</span>
-      <h2 id="import-title">Import Weekly Plan</h2>
-    </div>
+  <header class="pq-modal-header">
+    <h2 id="import-title">Import weekly plan</h2>
     <button
       class="icon-button"
       aria-label="Close import"
@@ -18,227 +16,255 @@
       <pq-icon name="close" />
     </button>
   </header>
-  <div class="dialog-body">
+  <div class="pq-modal-body stack compact-form">
+    <ol class="import-steps" aria-label="Import stages">
+      <li [attr.aria-current]="step() === 1 ? 'step' : null">1. Select file</li>
+      <li [attr.aria-current]="step() === 2 ? 'step' : null">2. Review &amp; resolve</li>
+      <li [attr.aria-current]="step() === 3 ? 'step' : null">3. Confirm</li>
+    </ol>
     <p id="import-description" class="muted small">
-      Choose a version 1 JSON plan. Review it first — nothing is saved until you confirm. Existing
-      weeks are never replaced.
+      Version 1 JSON · max 500 KiB · Sunday–Saturday. Nothing is saved until confirmation. Existing
+      identities and history are preserved through a safe merge.
     </p>
-    <label class="file-label" for="plan-file"
-      ><pq-icon name="upload" /><span
-        ><strong>Choose a JSON file</strong
-        ><small>.json · max 500 KiB · Sunday–Saturday</small></span
-      ></label
-    ><input
-      id="plan-file"
-      type="file"
-      accept=".json,application/json"
-      autofocus
-      [disabled]="busy()"
-      (change)="choose($event)"
-    />
-    @if (filename()) {
-      <p class="filename">Selected: {{ filename() }}</p>
-    }
-    @if (busy()) {
-      <div class="busy-state">
-        <pq-loading
-          [label]="
-            stage() === 'saving'
-              ? 'Saving your plan. Please wait…'
-              : stage() === 'reading'
-                ? 'Reading JSON file…'
-                : 'Validating with the backend…'
-          "
-        />
+    @if (step() === 1) {
+      <label class="file-choice"
+        >Select JSON file<input
+          id="plan-file"
+          type="file"
+          accept=".json,application/json"
+          autofocus
+          [disabled]="busy()"
+          (change)="choose($event)"
+      /></label>
+    } @else {
+      <div class="selected-file">
+        <span>{{ filename() }}</span><button
+          class="button small"
+          [disabled]="busy()"
+          (click)="step.set(1)"
+        >
+          Change file
+        </button>
       </div>
     }
+    @if (busy()) {
+      <pq-loading
+        [label]="
+          stage() === 'saving'
+            ? 'Saving your plan…'
+            : stage() === 'reading'
+              ? 'Reading JSON…'
+              : 'Validating with the backend…'
+        "
+      />
+    }
     @if (error(); as failure) {
-      <section class="stack">
+      <section class="import-error" role="alert">
+        <h3>{{ failure.message }}</h3>
         <pq-notification [message]="failure.message" />
         @if (failure.details.length) {
           <ul>
             @for (detail of failure.details; track $index) {
               <li>
-                <code>{{ detail.field }}</code><span>{{ detail.message }}</span>
+                <code>{{ detail.field }}</code> {{ detail.message }}
               </li>
             }
           </ul>
         }
-        <p>Check the version 1 format, then choose a corrected file or validate this file again.</p>
-        <button class="button" (click)="validate()" [disabled]="!canValidate() || busy()">
-          Validate again
-        </button>
+        <p>Correct the file or review it again. Saved data is unchanged.</p>
       </section>
     }
     @if (preview(); as result) {
       @if (!result.canImport) {
-        <div class="import-error" role="alert">
-          <h3>Resolve the merge conflicts before confirming.</h3>
-          @for (conflict of result.conflicts; track conflict.code) {
+        <section class="import-error" role="alert">
+          <h3>Review required before confirming</h3>
+          @for (conflict of result.conflicts; track $index) {
             <p>{{ conflict.message }}</p>
           }
           <p>
-            Existing records and progress are preserved. Review identity choices and workload
-            adjustments below, then review this file again.
+            Resolve identities or workload below, then review again. Existing records and progress
+            are preserved.
           </p>
-        </div>
-      }
-      <div class="preview-heading">
-        <pq-badge [tone]="result.canImport ? 'success' : 'muted'">{{
-          result.canImport ? 'Valid plan · not saved yet' : 'Import blocked'
-        }}</pq-badge>
-        <h3>{{ result.plan.title }}</h3>
-        <p>{{ result.plan.startDate }} – {{ result.plan.endDate }} · Sunday–Saturday</p>
-      </div>
-      <div class="preview-totals">
-        <div>
-          <strong>{{ result.totals.taskCount }}</strong><span>Tasks</span>
-        </div>
-        <div>
-          <strong>{{ result.totals.estimatedMinutes }} min</strong><span>Estimated workload</span>
-        </div>
-        <div>
-          <strong class="gold">{{ result.totals.potentialXp }}</strong><span
-            >Potential XP · not awarded</span
-          >
-        </div>
-      </div>
-      @if (lastMerge(); as merge) {
-        <section class="stack merge-review">
-          <h3>Safe weekly plan merge</h3>
-          <label
-            >Import behavior<select
-              aria-label="Import behavior"
-              [value]="importMode()"
-              (change)="modeChanged($event)"
-            >
-              <option value="merge">Merge plans (recommended)</option>
-              <option value="metadata">Update plan metadata only</option>
-            </select></label
-          >
-          @if (importMode() === 'merge') {
-            <label class="merge-check"
-              ><input
-                type="checkbox"
-                [checked]="updateMetadata()"
-                (change)="updateMetadata.set($any($event.target).checked); changed()"
-              />Also apply the imported plan title and notes</label
-            >
-          } @else {
-            <p class="muted small">
-              Only the imported title and notes are applied. Tasks, goals, capacity, history and
-              research links are preserved.
-            </p>
-          }
-          <p class="muted small">
-            Tasks match only by their stable ID within this week. Objectives without reliable source
-            identity require explicit resolution; titles are never used to guess relationships.
-          </p>
-          <ul>
-            @for (change of merge.changes; track $index) {
-              <li>{{ change }}</li>
-            }
-          </ul>
-          @for (issue of merge.issues; track issue.id) {
-            @if (issue.goalId && issue.promotions?.length) {
-              <label
-                >{{ issue.message
-                }}<select
-                  aria-label="Goal promotion"
-                  [value]="goalResolutionValue(issue.goalId)"
-                  (change)="resolveGoal(issue.goalId, $event)"
-                >
-                  <option value="">Choose an explicit promotion</option>
-                  @for (option of issue.promotions; track option.scope) {
-                    <option [value]="option.scope">
-                      Promote to {{ scopeLabel(option.scope) }} Goal {{ option.month || '' }}
-                    </option>
-                  }
-                </select></label
-              >
-            } @else if (issue.code !== 'WORKLOAD_EXCEEDED') {
-              <label
-                >{{ issue.message
-                }}<select
-                  [value]="resolutionValue(issue.id)"
-                  (change)="resolution(issue.id, $event)"
-                >
-                  <option value="">Choose an explicit resolution</option>
-                  <option value="preserve">
-                    Preserve existing records / skip this incoming update
-                  </option>
-                  @if (issue.id.startsWith('objective:')) {
-                    <option value="new">Add as a new Weekly Goal</option>
-                  }
-                </select></label
-              >
-            }
-          }
-          @for (plan of merge.plans; track plan.weekId) {
-            <p class="muted small">
-              Resulting week: {{ plan.tasks.length }} tasks /
-              {{ plan.objectiveDetails.length }} legacy goal sources. Actual research time is
-              independent of capacity.
-            </p>
-            @if (importMode() === 'merge') {
-              <pq-workload-editor
-                [plan]="plan"
-                [draft]="adjustment(plan.weekId)"
-                [version]="merge.versions[plan.weekId]"
-                (changed)="adjusted($event)"
-              />
-            }
-          }
         </section>
       }
-      <section class="objectives-preview">
-        <h3>Weekly Goals</h3>
-        <p class="muted small">
-          Legacy objectives become unified Weekly Goals with stable source mappings. Review identity
-          conflicts before saving.
-        </p>
-        <ul>
-          @for (objective of result.plan.objectives; track $index) {
-            <li>{{ objective }}</li>
-          }
-        </ul>
-      </section>
-      <section class="days-preview">
-        <h3>Tasks by day</h3>
-        @for (day of result.days; track day.date) {
-          <details [open]="$index === 0">
-            <summary>
-              <span>{{ days[$index] }} · {{ day.date }}</span
-              ><span
-                >{{ day.taskCount }} {{ day.taskCount === 1 ? 'task' : 'tasks' }} ·
-                {{ day.estimatedMinutes }} min</span
+      @if (step() !== 1) {
+        <header class="preview-heading">
+          <pq-badge [tone]="result.canImport ? 'success' : 'muted'">{{
+            result.canImport ? 'Reviewed · not saved' : 'Import blocked'
+          }}</pq-badge>
+          <h3>{{ result.plan.title }}</h3>
+          <p>{{ result.plan.startDate }} – {{ result.plan.endDate }}</p>
+        </header>
+        <div class="preview-totals">
+          <span
+            ><strong>{{ result.totals.taskCount }}</strong> tasks</span
+          ><span
+            ><strong>{{ result.totals.estimatedMinutes }} min</strong> planned</span
+          ><span
+            ><strong class="gold">{{ result.totals.potentialXp }} XP</strong> potential, not
+            awarded</span
+          >
+        </div>
+      }
+      @if (step() === 2) {
+        @if (lastMerge(); as merge) {
+          <details class="review-section">
+            <summary>Merge settings &amp; proposed changes</summary>
+            <div class="stack">
+              <label
+                >Import behavior<select
+                  aria-label="Import behavior"
+                  [disabled]="busy()"
+                  [value]="importMode()"
+                  (change)="modeChanged($event)"
+                >
+                  <option value="merge">Merge plans (recommended)</option>
+                  <option value="metadata">Update plan metadata only</option>
+                </select></label
               >
+              @if (importMode() === 'merge') {
+                <label class="merge-check"
+                  ><input
+                    type="checkbox"
+                    [disabled]="busy()"
+                    [checked]="updateMetadata()"
+                    (change)="updateMetadata.set($any($event.target).checked); changed()"
+                  />Also apply the imported title and notes</label
+                >
+              } @else {
+                <p class="muted small">
+                  Only title and notes change. Tasks, goals, capacity, history and research links
+                  are preserved.
+                </p>
+              }
+              <p class="muted small">
+                Matching uses stable IDs within the week. Titles never determine relationships.
+              </p>
+              <ul>
+                @for (change of merge.changes; track $index) {
+                  <li>{{ change }}</li>
+                }
+              </ul>
+            </div>
+          </details>
+          <details class="review-section" [open]="merge.issues.length > 0">
+            <summary>
+              Identity &amp; goal-period resolution · {{ merge.issues.length }} review items
             </summary>
-            <div class="day-tasks">
-              @for (task of tasksFor(day.date); track task.id) {
-                <pq-plan-task [task]="task" />
+            <div class="stack">
+              @for (issue of merge.issues; track issue.id) {
+                @if (issue.goalId && issue.promotions?.length) {
+                  <label
+                    >{{ issue.message
+                    }}<select
+                      aria-label="Goal promotion"
+                      [disabled]="busy()"
+                      [value]="goalResolutionValue(issue.goalId)"
+                      (change)="resolveGoal(issue.goalId, $event)"
+                    >
+                      <option value="">Choose an explicit promotion</option>
+                      @for (option of issue.promotions; track option.scope) {
+                        <option [value]="option.scope">
+                          Promote to {{ scopeLabel(option.scope) }} Goal {{ option.month || '' }}
+                        </option>
+                      }
+                    </select></label
+                  >
+                } @else if (issue.code !== 'WORKLOAD_EXCEEDED') {
+                  <label
+                    >{{ issue.message
+                    }}<select
+                      [disabled]="busy()"
+                      [value]="resolutionValue(issue.id)"
+                      (change)="resolution(issue.id, $event)"
+                    >
+                      <option value="">Choose an explicit resolution</option>
+                      <option value="preserve">
+                        Preserve existing records / skip incoming update
+                      </option>
+                      @if (issue.id.startsWith('objective:')) {
+                        <option value="new">Add as a new Weekly Goal</option>
+                      }
+                    </select></label
+                  >
+                }
               } @empty {
-                <p class="muted small">No tasks planned for this day.</p>
+                <p class="muted small">No identity or goal-period conflicts.</p>
               }
             </div>
           </details>
+          @if (importMode() === 'merge') {
+            <details class="review-section">
+              <summary>Workload adjustments</summary>
+              <div class="stack">
+                @for (plan of merge.plans; track plan.weekId) {
+                  <pq-workload-editor
+                    [plan]="plan"
+                    [draft]="adjustment(plan.weekId)"
+                    [version]="merge.versions[plan.weekId]"
+                    (changed)="adjusted($event)"
+                  />
+                }
+              </div>
+            </details>
+          }
         }
-      </section>
-      @if (result.plan.notes) {
-        <section>
-          <h3>Notes</h3>
-          <p class="preview-notes">{{ result.plan.notes }}</p>
+        <details class="review-section">
+          <summary>Weekly goals · {{ result.plan.objectives.length }}</summary>
+          <ul>
+            @for (objective of result.plan.objectives; track $index) {
+              <li>{{ objective }}</li>
+            }
+          </ul>
+          <p class="muted small">
+            Legacy objectives become unified Weekly Goals with stable source mappings. Resolve
+            identity conflicts explicitly.
+          </p>
+        </details>
+        <section class="days-preview">
+          <h3>Daily task previews</h3>
+          @for (day of result.days; track day.date) {
+            <details class="review-section">
+              <summary>
+                {{ days[$index] }} · {{ day.date }}
+                <span>{{ day.taskCount }} tasks · {{ day.estimatedMinutes }} min</span>
+              </summary>
+              <div class="day-tasks">
+                @for (task of tasksFor(day.date); track task.id) {
+                  <pq-plan-task [compact]="true" [task]="task" />
+                } @empty {
+                  <p class="muted small">No tasks planned.</p>
+                }
+              </div>
+            </details>
+          }
+        </section>
+        @if (result.plan.notes) {
+          <details class="review-section">
+            <summary>Plan notes</summary>
+            <p class="preview-notes">{{ result.plan.notes }}</p>
+          </details>
+        }
+      }
+      @if (step() === 3) {
+        <section class="confirmation">
+          <h3>Ready to confirm</h3>
+          <p>
+            Confirm the reviewed merge and explicit resolutions. No XP is awarded by import. Saved
+            task identity, validation and history remain protected.
+          </p>
+          <p class="muted small">
+            {{ lastMerge()?.changes?.length || 0 }} proposed changes. Use Back to review for full
+            details.
+          </p>
         </section>
       }
     }
   </div>
-  <footer class="dialog-footer">
-    <span class="muted small"
-      >No records are saved before confirmation. Existing identities and history are
-      preserved.</span
-    >
-    <div class="row">
-      <button class="button" [disabled]="stage() === 'saving'" (click)="close()">Cancel</button
+  <footer class="pq-modal-footer">
+    <button class="button" [disabled]="stage() === 'saving'" (click)="close()">Cancel</button>
+    @if (step() === 3) {
+      <button class="button" [disabled]="busy()" (click)="step.set(2)">Back to review</button
       ><button
         class="button primary"
         [disabled]="stage() !== 'preview' || !preview()?.canImport"
@@ -246,6 +272,19 @@
       >
         {{ stage() === 'saving' ? 'Saving…' : 'Confirm import' }}
       </button>
-    </div>
+    } @else {
+      <button class="button" [disabled]="!canValidate() || busy()" (click)="validate()">
+        Review file again
+      </button>
+      @if (step() === 2) {
+        <button
+          class="button primary"
+          [disabled]="stage() !== 'preview' || !preview()?.canImport"
+          (click)="reviewImport()"
+        >
+          Continue to confirm
+        </button>
+      }
+    }
   </footer>
 </dialog>

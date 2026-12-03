@@ -37,6 +37,7 @@ export class TaskCardDetailsState {
   styleUrl: './plan-task.scss',
 })
 export class PlanTask {
+  readonly compact = input(false);
   readonly task = input.required<PlanTaskInput | SavedTask>();
   readonly focusedMinutes = input(0);
   readonly weekId = input('');

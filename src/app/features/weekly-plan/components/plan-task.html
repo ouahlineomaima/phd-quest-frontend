@@ -1,4 +1,4 @@
-<article [class.completed]="completed()" [attr.aria-busy]="saving()">
+<article [class.compact]="compact()" [class.completed]="completed()" [attr.aria-busy]="saving()">
   <header class="task-header">
     <div class="row wrap task-badges">
       <pq-badge [tone]="task().priority === 'high' ? 'gold' : 'primary'"

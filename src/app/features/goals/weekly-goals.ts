@@ -12,7 +12,7 @@ import { PlanningApi } from '../weekly-plan/services/planning-api';
   selector: 'pq-weekly-goals',
   standalone: true,
   imports: [Card, GoalCard, Icon, RouterLink, Notification, Loading],
-  template: `<pq-card
+  template: `<pq-card density="compact"
     ><header class="goals-heading">
       <div>
         <h2>Weekly goals</h2>
@@ -20,7 +20,12 @@ import { PlanningApi } from '../weekly-plan/services/planning-api';
           {{ week(weekId()) }} · {{ weekly().length }} goal{{ weekly().length === 1 ? '' : 's' }}
         </p>
       </div>
-      <button type="button" class="button create-outline" [disabled]="!weekId()" (click)="add()">
+      <button
+        type="button"
+        class="button small create-outline"
+        [disabled]="!weekId()"
+        (click)="add()"
+      >
         <pq-icon name="plus" />Add goal
       </button>
     </header>
@@ -80,7 +85,7 @@ import { PlanningApi } from '../weekly-plan/services/planning-api';
         align-items: start;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 18px;
+        margin-bottom: 12px;
       }
       .goals-heading > div {
         min-width: 0;
@@ -113,7 +118,7 @@ import { PlanningApi } from '../weekly-plan/services/planning-api';
         line-height: 1.8;
       }
       .broader-goals {
-        margin-top: 18px;
+        margin-top: 12px;
         border-top: 1px solid var(--border);
         padding-top: 15px;
       }
@@ -137,8 +142,8 @@ import { PlanningApi } from '../weekly-plan/services/planning-api';
         justify-content: center;
         gap: 7px;
         font-size: 11px;
-        margin-top: 18px;
-        padding-top: 14px;
+        margin-top: 12px;
+        padding-top: 8px;
         border-top: 1px solid var(--border);
       }
       .all-goals pq-icon {

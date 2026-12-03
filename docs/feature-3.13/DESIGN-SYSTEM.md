@@ -1,9 +1,10 @@
-# Incremental Design System — Reviews 01–02
+# Incremental Design System — Reviews 01–03
 
 Adopt these foundations when reviewing each screen. Existing domain components, routes,
 facades and data contracts stay in their current feature folders. Review 01 establishes the
 application shell and shared foundations; Review 02 applies compact overview patterns to the
-dashboard. Other feature screens remain subject to their individual reviews.
+dashboard. Review 03 applies planning, modal and activity-selection patterns to weekly planning
+and its shared goal interfaces. Other feature screens remain subject to their individual reviews.
 
 ## Foundations
 
@@ -86,6 +87,9 @@ such as the workload chart's keyboard-accessible daily values table.
 - Navigation data defines Workspace, Research and Progress groups, with Settings/Help in
   a bottom utility section. Desktop collapse sits at the top of the sidebar/main boundary;
   short viewports scroll the navigation region without moving or clipping that control.
+- Sidebar item type matches the `production` branch: 12px nominal, weight 500, expressed as
+  0.75rem to preserve text scaling. Compact density affects spacing, without changing groups,
+  active-state styling or the border-centered collapse control.
 - Branding stays exclusively in the global header. The existing asset is reused; the mobile
   header uses its compact mark. Theme changes retain the existing brand identity.
 - Header control/statistic values remain reactive. Statistics use backend-supplied values;
@@ -161,5 +165,39 @@ their approved screen reviews. No UI library, dependency or architectural replac
   available with busy feedback. Errors continue through the central toast host, with an
   inline retry/state where needed. Optional reference failures must not erase history.
 
-These patterns are documented through the dashboard. They do not redesign other feature pages,
-introduce new tracking, or change domain calculations.
+## Modal and planning conventions — Review 03
+
+- Opt in to `.pq-modal`, with `.pq-modal-header`, one `.pq-modal-body` and
+  `.pq-modal-footer`. A form wrapper uses `.pq-modal-form`. Header and footer never scroll;
+  the body owns overflow with `min-height: 0`. Set `--modal-width` when needed. Use a native
+  named dialog, a top-right X with an accessible close name, and right-aligned wrapping
+  Cancel/Review/Confirm actions. Keep the existing busy, Escape, focus-return and unsaved-change
+  protections. Essential confirmation actions belong in the fixed footer, not deep in the body.
+- `.compact-form` and `.form-grid` provide consistent inputs and two-column layouts that
+  become one column on small screens. Preserve labels, native validation, duration shortcuts,
+  suggested/custom XP behavior and protected historical values. Workload lists share the
+  modal body scroll; do not add a second scrolling pane merely to limit form length.
+- Weekly planning has a single week/date/previous/next/Today toolbar and a compact summary
+  for completion, planned/recorded workload and earned XP. Capacity/remaining allocation
+  share one secondary line; potential XP and planning explanations can be disclosed there.
+  Completed-task counts and completion percentage remain green. Empty days show no fabricated
+  completion. Use actual saved statuses for every day indicator. Task card compactness is
+  opt-in; preserve priority/mandatory tags, status/menu alignment and execution controls.
+- Import stages are Select file, Review & resolve, Confirm. Use one native file selector,
+  a compact reviewed summary, and disclosures for merge settings, identity decisions,
+  workload and daily previews. Conflicts remain visible outside disclosures. Any adjustment
+  invalidates confirmation until backend review succeeds again. Confirmation remains explicit.
+- Edit goal retains all metadata and task management. Link activities is a separate focused
+  interface with read-only goal context and Cancel/Review/Save links. Both use
+  `TaskLinksPicker`: eligible weeks, date groups, search, status/duration, total selected count,
+  All/Selected filtering and optional review/removal of selections across weeks. Filtering
+  never clears links. Existing out-of-period links stay preserved and removable; new selections
+  respect the current scope/period. Server promotion, rescheduling and validation rules remain
+  authoritative. Other existing consumers can omit the optional period restriction.
+- Link-only requests send the saved title (required by the current DTO) and selected task
+  references with the existing goal version and planning preview/confirm digest. Other metadata
+  is omitted, including API-normalized null fields. Metadata editing preserves links unless
+  explicitly changed; stale versions require inspection/review. Manual validation is separate.
+
+These patterns do not introduce tracking or change domain calculations. Apply the modal frame
+incrementally to later reviews; unreviewed dialogs retain their existing behavior.

@@ -6,17 +6,25 @@ import { ResearchApi } from '../../core/services/research-api';
 import type { Goal } from '../../core/services/research-api';
 import { PlanningApi, watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { goalPeriod } from './goal.models';
+import { Icon } from '../../shared/components/icon/icon';
 @Component({
   selector: 'pq-goal-details',
   standalone: true,
-  imports: [],
-  template: `<dialog #dialog aria-labelledby="goal-detail-title" (cancel)="close($event)">
+  imports: [Icon],
+  template: `<dialog
+    #dialog
+    class="pq-modal"
+    aria-labelledby="goal-detail-title"
+    (cancel)="close($event)"
+  >
     @if (planning.details(); as goal) {
-      <div class="stack">
-        <header class="row spread">
-          <h2 id="goal-detail-title">Goal details</h2>
-          <button type="button" class="button" (click)="close()">Close</button>
-        </header>
+      <header class="pq-modal-header">
+        <h2 id="goal-detail-title">Goal details</h2>
+        <button type="button" class="icon-button" aria-label="Close goal details" (click)="close()">
+          <pq-icon name="close" />
+        </button>
+      </header>
+      <div class="pq-modal-body stack">
         <h3>{{ goal.title }}</h3>
         <p class="muted small">{{ period(goal) }}</p>
         <p class="description">{{ goal.description || 'No description added.' }}</p>
@@ -59,18 +67,19 @@ import { goalPeriod } from './goal.models';
             }
           </details>
         }
-        @if (goal.status !== 'archived') {
-          <div class="actions">
-            <button class="button" (click)="edit(goal)">Edit goal and activities</button
-            ><button
-              class="button primary"
-              (click)="action(goal, goal.completedAt ? 'reopen' : 'complete')"
-            >
-              {{ goal.completedAt ? 'Reopen goal' : 'Validate goal' }}</button
-            ><button class="button" (click)="action(goal, 'archive')">Archive goal</button>
-          </div>
-        }
       </div>
+      <footer class="pq-modal-footer">
+        @if (goal.status !== 'archived') {
+          <button class="button" (click)="edit(goal)">Edit goal and activities</button
+          ><button class="button" (click)="edit(goal, true)">Link activities</button
+          ><button
+            class="button primary"
+            (click)="action(goal, goal.completedAt ? 'reopen' : 'complete')"
+          >
+            {{ goal.completedAt ? 'Reopen goal' : 'Validate goal' }}</button
+          ><button class="button" (click)="action(goal, 'archive')">Archive goal</button>
+        }
+      </footer>
     }
   </dialog>`,
   styles: [
@@ -79,10 +88,7 @@ import { goalPeriod } from './goal.models';
         display: contents;
       }
       dialog {
-        width: min(680px, calc(100vw - 32px));
-        max-height: calc(100dvh - 32px);
-        padding: 24px;
-        overflow: auto;
+        --modal-width: 680px;
       }
       h2 {
         font-size: 21px;
@@ -157,9 +163,9 @@ export class GoalDetails {
     this.planning.details.set(null);
     if (this.opener?.isConnected) this.opener.focus();
   }
-  edit(goal: Goal) {
+  edit(goal: Goal, linksOnly = false) {
     this.close();
-    this.planning.open('edit-goal', { goal });
+    this.planning.open('edit-goal', { goal, linksOnly });
   }
   action(goal: Goal, goalAction: 'complete' | 'reopen' | 'archive') {
     this.close();

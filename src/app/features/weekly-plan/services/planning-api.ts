@@ -59,6 +59,7 @@ export class PlanningApi {
       goal?: Goal;
       goalAction?: 'complete' | 'reopen' | 'archive';
       focusGoals?: boolean;
+      linksOnly?: boolean;
       goalScope?: GoalType;
     } = {},
   ) {

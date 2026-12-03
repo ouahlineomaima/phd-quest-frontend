@@ -15,7 +15,11 @@ import type { GoalChoice } from './goal.models';
     <label
       >Search goals<input type="search" [value]="search()" (input)="search.set(value($event))"
     /></label>
-    <div class="goal-options">
+    <div
+      class="goal-options"
+      [style.max-height]="scrollable() ? '240px' : 'none'"
+      [style.overflow]="scrollable() ? 'auto' : 'visible'"
+    >
       @for (goal of filtered(); track goal.id) {
         <label class="goal-option"
           ><input
@@ -103,6 +107,7 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
+  readonly scrollable = input(true);
   readonly goals = input<GoalChoice[]>([]);
   readonly selected = input<string[] | undefined>([]);
   readonly date = input('');

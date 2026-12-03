@@ -36,7 +36,16 @@ import { Loading } from '../../../shared/components/ui';
 import { DurationInput } from './duration-input';
 import { TaskFields } from './task-fields';
 import { GoalFields } from '../../goals/goal-fields';
-import { goalDraft, canonicalWeek, goalTypeLabel } from '../../goals/goal.models';
+import {
+  goalDraft,
+  linkedGoalDraft,
+  goalPeriod,
+  canonicalWeek,
+  goalTypeLabel,
+} from '../../goals/goal.models';
+import { TaskLinksPicker } from '../../goals/task-links-picker';
+import { Icon } from '../../../shared/components/icon/icon';
+import { Tooltip } from '../../../shared/components/tooltip';
 import type { GoalDraft, GoalChoice } from '../../goals/goal.models';
 import type { Goal } from '../../../core/services/research-api';
 import { GoalType, GoalStatus } from '../../../shared/models/domain.enums';
@@ -46,7 +55,17 @@ import { WorkloadEditor } from './workload-editor';
   selector: 'pq-planning-editor',
   standalone: true,
   providers: [ResearchReferences],
-  imports: [Loading, DurationInput, TaskFields, GoalFields, WorkloadEditor, ReferenceStatusNotice],
+  imports: [
+    Loading,
+    DurationInput,
+    TaskFields,
+    GoalFields,
+    WorkloadEditor,
+    ReferenceStatusNotice,
+    TaskLinksPicker,
+    Icon,
+    Tooltip,
+  ],
   templateUrl: './planning-editor.html',
   styleUrl: './planning-editor.scss',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -105,12 +124,16 @@ export class PlanningEditor {
     ['create-goal', 'edit-goal'].includes(this.request()?.kind ?? ''),
   );
   readonly isGoalAction = computed(() => this.request()?.kind === 'goal-action');
+  readonly linksOnly = computed(
+    () => this.request()?.kind === 'edit-goal' && !!this.request()?.linksOnly,
+  );
+  readonly period = goalPeriod;
   readonly isDeletion = computed(() => this.request()?.kind.startsWith('delete-') ?? false);
   readonly title = computed(
     () =>
       ({
         'create-goal': 'New goal',
-        'edit-goal': 'Edit goal',
+        'edit-goal': this.linksOnly() ? 'Link activities' : 'Edit goal',
         'goal-action':
           this.request()?.goalAction === 'complete'
             ? 'Validate goal'
@@ -382,6 +405,9 @@ export class PlanningEditor {
     this.goal.set(goal);
     this.changed();
   }
+  linksChanged(linkedTaskIds: string[]) {
+    this.goalChanged({ ...this.goal(), linkedTaskIds });
+  }
   addGoal() {
     this.planChanged({
       goals: [
@@ -509,7 +535,10 @@ export class PlanningEditor {
       command.plan = { capacityMinutes: this.plan().capacityMinutes };
     }
     if (this.isGoal()) {
-      command.goal = this.goal();
+      command.goal =
+        this.linksOnly() && this.sourceGoal()
+          ? linkedGoalDraft(this.sourceGoal()!, this.goal().linkedTaskIds ?? [])
+          : this.goal();
       if (this.sourceGoal()) {
         command.goalId = this.sourceGoal()!.id;
         command.goalVersion = this.sourceGoal()!.editVersion;

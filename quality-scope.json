@@ -31,7 +31,7 @@
     "src/app/shared/components/reference-status.ts",
     "src/app/core/services/research-api.ts",
     "src/app/features/weekly-plan/**/*.ts",
-    "src/app/features/goals/{goals,goal-card,goal-details,goal-fields,goal-picker,goal.models,weekly-goals}.ts",
+    "src/app/features/goals/{goals,goal-card,goal-details,goal-fields,goal-picker,goal.models,weekly-goals,task-links-picker}.ts",
     "src/app/shared/components/action-menu.ts"
   ],
   "templates": [
@@ -47,6 +47,7 @@
     "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors}.html",
     "src/app/features/weekly-plan/**/*.html",
     "src/app/features/goals/goals.html",
+    "src/app/features/goals/task-links-picker.html",
     "src/app/features/settings/backup-panel.html"
   ],
   "javascript": [

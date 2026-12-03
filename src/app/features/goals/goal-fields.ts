@@ -8,46 +8,48 @@ import { TaskLinksPicker } from './task-links-picker';
   selector: 'pq-goal-fields',
   standalone: true,
   imports: [TaskLinksPicker],
-  template: `<div class="stack">
-    @if (!lockedWeek()) {
-      <label
-        >Goal type<select
-          aria-label="Goal type"
-          [value]="draft().scope"
-          (change)="typeChanged($event)"
-        >
-          <option value="weekly">Weekly</option>
-          <option value="monthly">Monthly</option>
-          <option value="research">Research</option>
-        </select></label
-      >
-    }
-    @if (draft().scope === types.Weekly) {
+  template: `<div class="stack compact-form">
+    <div class="form-grid">
       @if (!lockedWeek()) {
         <label
-          >Choose a date in the goal week<input
-            type="date"
+          >Goal type<select
+            aria-label="Goal type"
+            [value]="draft().scope"
+            (change)="typeChanged($event)"
+          >
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="research">Research</option>
+          </select></label
+        >
+      }
+      @if (draft().scope === types.Weekly) {
+        @if (!lockedWeek()) {
+          <label
+            >Choose a date in the goal week<input
+              type="date"
+              required
+              min="1900-01-01"
+              max="9999-12-31"
+              [value]="draft().weekId || ''"
+              (input)="patch({ weekId: canonical(value($event)) })"
+          /></label>
+        }
+        <p class="period muted small">
+          Weekly Goal · Sunday–Saturday · {{ week(lockedWeek() || draft().weekId || '') }}
+        </p>
+      } @else if (draft().scope === types.Monthly) {
+        <label
+          >Goal month<input
+            type="month"
             required
-            min="1900-01-01"
-            max="9999-12-31"
-            [value]="draft().weekId || ''"
-            (input)="patch({ weekId: canonical(value($event)) })"
+            min="1900-01"
+            max="9999-12"
+            [value]="draft().month || ''"
+            (input)="patch({ month: value($event) })"
         /></label>
       }
-      <p class="period muted small">
-        Weekly Goal · Sunday–Saturday · {{ week(lockedWeek() || draft().weekId || '') }}
-      </p>
-    } @else if (draft().scope === types.Monthly) {
-      <label
-        >Goal month<input
-          type="month"
-          required
-          min="1900-01"
-          max="9999-12"
-          [value]="draft().month || ''"
-          (input)="patch({ month: value($event) })"
-      /></label>
-    }
+    </div>
     <label
       >Goal title<input
         required
@@ -56,7 +58,7 @@ import { TaskLinksPicker } from './task-links-picker';
         (input)="patch({ title: value($event) })" /></label
     ><label
       >Description<textarea
-        rows="3"
+        rows="2"
         maxlength="2000"
         [value]="draft().description || ''"
         (input)="patch({ description: value($event) })"
@@ -69,7 +71,7 @@ import { TaskLinksPicker } from './task-links-picker';
     /></label>
     <details>
       <summary>Deadline and research context (optional)</summary>
-      <div class="stack">
+      <div class="form-grid">
         <label
           >Due date (optional)<input
             type="date"
@@ -102,6 +104,7 @@ import { TaskLinksPicker } from './task-links-picker';
         [active]="true"
         [selected]="draft().linkedTaskIds || []"
         [existing]="existingTasks()"
+        [period]="draft()"
         (changed)="patch({ linkedTaskIds: $event })"
       />
       <p class="muted small">
@@ -123,9 +126,15 @@ import { TaskLinksPicker } from './task-links-picker';
         margin-bottom: 12px;
       }
       .period {
-        padding: 12px;
+        padding: 8px;
         border-radius: 8px;
         background: var(--primary-soft);
+      }
+      .stack {
+        gap: var(--space-12);
+      }
+      .form-grid {
+        align-items: start;
       }
     `,
   ],

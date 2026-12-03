@@ -82,8 +82,6 @@ import type { SavedWeeklyPlan } from '../models/weekly-plan.models';
       .workload-tasks {
         display: grid;
         gap: 12px;
-        max-height: 45vh;
-        overflow: auto;
         padding: 2px;
       }
       .workload-task {

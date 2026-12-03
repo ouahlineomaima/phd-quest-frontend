@@ -10,7 +10,7 @@ import { suggestedXp } from '../models/planning.models';
   selector: 'pq-task-fields',
   standalone: true,
   imports: [DurationInput, GoalPicker],
-  template: `<div class="stack">
+  template: `<div class="stack compact-form">
     <label
       >Task title<input
         required
@@ -18,24 +18,26 @@ import { suggestedXp } from '../models/planning.models';
         [value]="draft().title"
         (input)="patch({ title: value($event) })"
     /></label>
-    <label
-      >Scheduled date<input
-        type="date"
-        required
-        [value]="draft().date"
-        [readOnly]="dateReadonly()"
-        [min]="minDate()"
-        [max]="maxDate()"
-        (input)="patch({ date: value($event) })"
-    /></label>
+    <div class="form-grid">
+      <label
+        >Scheduled date<input
+          type="date"
+          required
+          [value]="draft().date"
+          [readOnly]="dateReadonly()"
+          [min]="minDate()"
+          [max]="maxDate()"
+          (input)="patch({ date: value($event) })"
+      /></label>
+      <pq-duration-input
+        [value]="draft().estimatedMinutes"
+        [disabled]="protectedEstimate()"
+        (changed)="estimate($event)"
+      />
+    </div>
     @if (dateReadonly()) {
       <p class="muted small">Use Reschedule Task to change its date safely.</p>
     }
-    <pq-duration-input
-      [value]="draft().estimatedMinutes"
-      [disabled]="protectedEstimate()"
-      (changed)="estimate($event)"
-    />
     @if (protectedEstimate()) {
       <p class="muted small">The task is no longer pending; its estimated duration is protected.</p>
     }
@@ -65,13 +67,14 @@ import { suggestedXp } from '../models/planning.models';
     }
     <label
       >Description (optional)<textarea
-        rows="3"
+        rows="2"
         maxlength="2000"
         [value]="draft().description || ''"
         (input)="patch({ description: value($event) })"
       ></textarea>
     </label>
     <pq-goal-picker
+      [scrollable]="false"
       [goals]="goals()"
       [selected]="draft().goalIds"
       [date]="draft().date"
@@ -122,6 +125,12 @@ import { suggestedXp } from '../models/planning.models';
       }
       .additional {
         padding-top: 14px;
+      }
+      .stack {
+        gap: var(--space-12);
+      }
+      .form-grid {
+        align-items: start;
       }
       .goal-options {
         max-height: 220px;

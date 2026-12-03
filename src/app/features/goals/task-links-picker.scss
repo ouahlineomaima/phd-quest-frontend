@@ -2,7 +2,7 @@
   display: block;
 }
 .task-picker {
-  gap: 14px;
+  gap: 12px;
 }
 .task-picker h3 {
   margin-bottom: 6px;
@@ -24,12 +24,12 @@
 .task-option span {
   overflow-wrap: anywhere;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--text-caption);
 }
 .picked-task .button {
   flex-shrink: 0;
@@ -41,18 +41,47 @@ small {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin: 12px 0;
+  margin: 8px 0;
 }
 .task-option input {
   flex-shrink: 0;
   margin-top: 5px;
 }
 fieldset {
-  padding: 12px;
+  padding: 8px 12px;
 }
 legend {
   font-size: 11px;
 }
 select {
   max-width: 100%;
+}
+.picker-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.picker-controls > label:first-child {
+  grid-column: 1/-1;
+}
+.selection-review summary {
+  cursor: pointer;
+  font-size: var(--text-caption);
+  color: var(--primary-text);
+}
+.selection-review[open] .selected-tasks {
+  margin-top: var(--space-8);
+}
+.selection-count {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+@media (max-width: 600px) {
+  .picked-task .button {
+    min-height: var(--control-touch);
+  }
+  .picker-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

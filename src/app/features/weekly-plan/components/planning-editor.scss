@@ -2,10 +2,7 @@
   display: contents;
 }
 .planning-dialog {
-  width: min(850px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 24px;
-  overflow-y: auto;
+  --modal-width: 850px;
 }
 fieldset {
   border: 0;
@@ -16,13 +13,13 @@ fieldset {
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 12px;
 }
 .period,
 .review,
 .draft-item,
 .workload-section {
-  padding: 16px;
+  padding: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   min-width: 0;
@@ -76,18 +73,7 @@ fieldset {
   width: auto;
   margin-top: 4px;
 }
-h2 {
-  font-size: 22px;
-  overflow-wrap: anywhere;
-}
-footer {
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
 @media (max-width: 600px) {
-  .planning-dialog {
-    padding: 16px;
-  }
   .form-grid {
     grid-template-columns: 1fr;
   }

@@ -11,10 +11,14 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import type { Subscription } from 'rxjs';
 import { Loading } from '../../shared/components/ui';
-import { LinkedTask, ResearchApi, researchError } from '../../core/services/research-api';
-import { SavedWeeklyPlan, WeekSummary } from '../weekly-plan/models/weekly-plan.models';
+import { ResearchApi, researchError } from '../../core/services/research-api';
+import type { LinkedTask } from '../../core/services/research-api';
+import type { SavedWeeklyPlan, WeekSummary } from '../weekly-plan/models/weekly-plan.models';
+import { weekDates } from '../weekly-plan/models/weekly-plan.models';
+import { goalFitsDate } from './goal.models';
+import type { GoalDraft } from './goal.models';
 @Component({
   selector: 'pq-task-links-picker',
   standalone: true,
@@ -33,6 +37,8 @@ export class TaskLinksPicker {
   readonly existing = input<LinkedTask[]>([]);
   readonly changed = output<string[]>();
   readonly context = input<'goal' | 'action' | 'skill'>('goal');
+  readonly period = input<Pick<GoalDraft, 'scope' | 'weekId' | 'month'> | null>(null);
+  readonly selectedOnly = signal(false);
   readonly weeks = signal<WeekSummary[]>([]);
   readonly plan = signal<SavedWeeklyPlan | null>(null);
   readonly selectedWeek = signal('');
@@ -40,6 +46,13 @@ export class TaskLinksPicker {
   readonly search = signal('');
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly eligibleWeeks = computed(() =>
+    this.weeks().filter((week) =>
+      weekDates(week.startDate).some(
+        (date) => !this.period() || goalFitsDate(this.period()!, date),
+      ),
+    ),
+  );
   readonly picked = computed(() =>
     this.selected().map(
       (source) =>
@@ -56,14 +69,23 @@ export class TaskLinksPicker {
     const plan = this.plan();
     if (!plan) return [];
     const query = this.search().trim().toLowerCase();
-    const tasks = plan.tasks.filter((task) =>
-      (task.title + ' ' + task.date).toLowerCase().includes(query),
+    const tasks = plan.tasks.filter(
+      (task) =>
+        (!this.period() || goalFitsDate(this.period()!, task.date)) &&
+        (!this.selectedOnly() || this.selected().includes(this.source(task.id))) &&
+        (task.title + ' ' + task.date).toLowerCase().includes(query),
     );
     return [...new Set(tasks.map((task) => task.date))]
       .sort()
       .map((date) => ({ date, tasks: tasks.filter((task) => task.date === date) }));
   });
   constructor() {
+    effect(() => {
+      const weeks = this.eligibleWeeks(),
+        current = this.selectedWeek();
+      if (this.active() && weeks.length && !weeks.some((week) => week.id === current))
+        untracked(() => this.chooseWeek(weeks[0].id));
+    });
     effect(() => {
       if (this.active()) untracked(() => this.load());
       else {
@@ -87,7 +109,9 @@ export class TaskLinksPicker {
         next: (weeks) => {
           this.weeks.set(weeks);
           const wanted = this.selected()[0]?.split(':')[0],
-            week = weeks.find((week) => week.weekId === wanted) ?? weeks[0];
+            week =
+              this.eligibleWeeks().find((week) => week.weekId === wanted) ??
+              this.eligibleWeeks()[0];
           if (week) this.chooseWeek(week.id);
           else this.loading.set(false);
         },
@@ -98,6 +122,7 @@ export class TaskLinksPicker {
       });
   }
   chooseWeek(id: string) {
+    if (!this.eligibleWeeks().some((week) => week.id === id)) return;
     this.detailRequest?.unsubscribe();
     this.selectedWeek.set(id);
     this.loading.set(true);

@@ -59,7 +59,7 @@ export interface WorkloadDraft {
 export interface PlanningCommand {
   requestId: string;
   kind: PlanningKind | GoalPlanningKind;
-  goal?: GoalDraft;
+  goal?: GoalDraft | Pick<GoalDraft, 'title' | 'linkedTaskIds'>;
   goalId?: string;
   goalVersion?: string;
   goalAction?: 'complete' | 'reopen' | 'archive';
@@ -131,6 +131,7 @@ export interface PlanningContext {
   plan: SavedWeeklyPlan | null;
 }
 export interface EditorRequest {
+  linksOnly?: boolean;
   kind: Exclude<PlanningKind, 'import'> | GoalPlanningKind;
   goal?: Goal;
   goalAction?: 'complete' | 'reopen' | 'archive';

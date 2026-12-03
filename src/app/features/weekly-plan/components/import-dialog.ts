@@ -47,6 +47,11 @@ export class ImportDialog implements AfterViewInit {
     });
   }
   readonly scopeLabel = goalTypeLabel;
+  readonly step = signal<1 | 2 | 3>(1);
+  reviewImport() {
+    if (this.stage() === 'preview' && this.preview()?.canImport && this.merge()?.canConfirm)
+      this.step.set(3);
+  }
   private readonly planning = inject(PlanningApi);
   readonly merge = signal<PlanningPreview | null>(null);
   readonly lastMerge = signal<PlanningPreview | null>(null);
@@ -97,6 +102,7 @@ export class ImportDialog implements AfterViewInit {
     )
       return;
     this.requestId = crypto.randomUUID();
+    this.step.set(1);
     this.merge.set(null);
     this.lastMerge.set(null);
     this.adjustments.set([]);
@@ -136,6 +142,7 @@ export class ImportDialog implements AfterViewInit {
     this.preview.set(null);
     this.error.set(null);
     this.stage.set('validating');
+    this.step.set(2);
     this.api
       .preview(this.source)
       .pipe(
@@ -208,6 +215,7 @@ export class ImportDialog implements AfterViewInit {
     };
   }
   changed() {
+    this.step.set(2);
     this.dirty.set(true);
     this.merge.set(null);
     this.preview.update((preview) => (preview ? { ...preview, canImport: false } : null));

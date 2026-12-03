@@ -147,8 +147,14 @@ import { scopeOf, goalPeriod } from './goal.models';
         color: var(--xp-gold);
       }
       .compact {
-        padding: 13px;
+        padding: 10px;
         background: var(--background);
+      }
+      .compact .task-summary {
+        margin: 6px 0;
+      }
+      .compact footer {
+        margin-top: 8px;
       }
     `,
   ],
@@ -179,7 +185,7 @@ export class GoalCard {
   action(action: string) {
     if (action === 'details') this.planning.showGoal(this.goal());
     else if (action === 'edit' || action === 'links')
-      this.planning.open('edit-goal', { goal: this.goal(), focusGoals: action === 'links' });
+      this.planning.open('edit-goal', { goal: this.goal(), linksOnly: action === 'links' });
     else if (action === 'complete' || action === 'reopen' || action === 'archive')
       this.planning.open('goal-action', { goal: this.goal(), goalAction: action });
   }
