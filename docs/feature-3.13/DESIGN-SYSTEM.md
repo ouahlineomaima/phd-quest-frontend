@@ -67,6 +67,20 @@ it with `aria-describedby`, supports Escape, and permits hovering its content. U
 collapsed navigation and icon-only controls, while retaining an explicit accessible name.
 Never place interactive controls or essential instructions inside a tooltip.
 
+Tooltips share one pending/visible owner application-wide. Initial pointer entry waits 300ms;
+focus and handoff from another visible tooltip are immediate. Leaving cancels pending opens;
+a 120ms bridge permits entering tooltip content. Independent open/close timers and owner
+checks prevent delayed callbacks from reopening stale tooltips. Escape, click, window blur,
+resize and destruction dismiss them without stealing focus. Pointer tooltips dismiss on
+scroll; a focused tooltip repositions while its anchor remains visible and dismisses when
+the anchor is clipped. Scrolling within tooltip content preserves it.
+
+Compact controls retain side placement where space allows. Tall targets prefer above/below
+placement to keep adjacent hover targets clear. Placement and tooltip dimensions respect an
+8px viewport gutter. Only the tooltip's own `aria-describedby` ID is removed on dismissal;
+other descriptions remain intact. Charts must also expose essential values independently,
+such as the workload chart's keyboard-accessible daily values table.
+
 ## Shell conventions
 
 - Navigation data defines Workspace, Research and Progress groups, with Settings/Help in

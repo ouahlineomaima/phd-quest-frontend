@@ -78,3 +78,38 @@ only its own synthetic login/logout sessions; it neither impersonates a real use
 research data.
 
 Feature 3.14, heatmaps, backend/production changes, migrations, push and deployment are excluded.
+
+## Final shared-tooltip correction
+
+The user accepted the dashboard redesign, with the workload tooltip defect as the remaining
+correction. Reproduction in Chrome left seven manual tooltip popovers open after rapidly
+crossing the seven days and leaving the chart. The shared directive reused one timer slot
+for opening and closing: leaving overwrote the pending open handle, so a delayed callback
+could reopen a tooltip after its trigger was abandoned. Independent directive instances
+also had no shared ownership.
+
+The correction lives in `shared/components/tooltip.ts`, with no dashboard-specific workaround.
+Separate cancellable timers, generation/interaction checks and a single pending/visible owner
+prevent stale opens and overlapping popovers. Visible handoff is immediate. Hoverable content,
+focus, Escape and existing sidebar controls remain supported. Tall targets use vertical
+placement to avoid covering neighboring days; viewport bounds, nested scrolling and existing
+accessible descriptions are respected. Shared tooltip CSS bounds tall content as well as width.
+The Design System documents the resulting shared contract.
+
+`node test/design-system/tooltip.browser.cjs` passed **15 focused cases** in installed Chrome
+158: dark/light cold rapid sweeps, immediate forward/reverse seven-day handoff, hoverable
+content, Escape, visible/pending pointer dismissal on scroll, sidebar keyboard handoff and
+description preservation, keyboard daily values, mobile positioning, and pending cancellation
+on route destruction. A frame monitor observed at most **one** visible tooltip. Desktop
+1366×650 and mobile 390×844 positioning stayed within the viewport; both theme screenshots
+are retained under ignored `.artifacts/feature-3.13/review-02/tooltip-fix/`.
+
+Browser errors and blocked research writes: none. The synthetic research export fingerprint
+was unchanged before/after; only this browser's synthetic authentication session was used
+and revoked. No backend, real research, production or recovery changes were made. Previous
+full suites were not repeated. Manual acceptance of this final correction remains pending;
+the other dashboard improvements remain accepted.
+
+Targeted directive/browser-script ESLint passed without warnings; changed files passed formatting
+and whitespace checks. One frontend production build passed with a 314.44 kB initial bundle,
+within existing budgets. No backend builds or previous full regression suites were run.
