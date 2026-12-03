@@ -1,5 +1,8 @@
 # PhD Quest frontend
 
+[Feature 3.13 local UX/UI review](docs/feature-3.13/UX-DEMO.md) uses the existing frontend
+with the dedicated synthetic demo backend; real research and production remain separate.
+
 [Cloudflare Pages production operations](docs/deployment/README.md) — **Feature 3.12 is completed and user accepted.** See [production closure](docs/deployment/RELEASE-STATUS.md).
 
 Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. **https://phd-quest.pages.dev is the authoritative daily application**, with same-origin `/api` through Pages Functions to Render and Atlas. Local 4200/3000 configuration remains preserved for development; local research copies must not overwrite production.
