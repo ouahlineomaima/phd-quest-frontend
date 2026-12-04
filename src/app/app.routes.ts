@@ -3,6 +3,7 @@ import type { Routes } from '@angular/router';
 import { authenticatedGuard, journeyGuard, publicOnlyGuard } from './core/auth/auth.guards';
 import { AuthSession } from './core/auth/auth-session';
 import type { Skills } from './features/skills/skills';
+import type { Roadmap } from './features/roadmap/roadmap';
 const page = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 export const routes: Routes = [
   {
@@ -80,6 +81,16 @@ export const routes: Routes = [
       },
       {
         path: 'roadmap',
+        canDeactivate: [
+          (component: Roadmap) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              component.accountGeneration !== auth.generation() ||
+              component.canLeave()
+            );
+          },
+        ],
         loadComponent: () => import('./features/roadmap/roadmap').then((m) => m.Roadmap),
       },
       { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },

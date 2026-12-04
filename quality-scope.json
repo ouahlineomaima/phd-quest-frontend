@@ -12,7 +12,8 @@
     "src/app/features/landing/**/*.ts",
     "src/app/features/account/**/*.ts",
     "src/app/core/services/health.service.ts",
-    "src/app/features/roadmap/roadmap-import-dialog.ts",
+    "src/app/features/roadmap/{roadmap,roadmap-import-dialog}.ts",
+    "src/app/shared/components/inline-title.ts",
     "src/app/features/settings/backup-panel.ts",
     "src/app/core/auth/**/*.ts",
     "src/app/features/auth/**/*.ts",
@@ -36,6 +37,7 @@
   ],
   "templates": [
     "src/app/features/dashboard/**/*.html",
+    "src/app/features/roadmap/roadmap.html",
     "src/app/features/settings/settings.html",
     "src/app/features/landing/**/*.html",
     "src/app/features/account/**/*.html",

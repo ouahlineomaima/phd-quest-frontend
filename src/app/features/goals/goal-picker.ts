@@ -10,7 +10,7 @@ import type { GoalChoice } from './goal.models';
   template: `<section
     class="stack goal-picker"
     [class.embedded]="embedded()"
-    aria-label="Contributing goals"
+    [attr.aria-label]="context() === 'checkpoint' ? 'Checkpoint goals' : 'Contributing goals'"
   >
     @if (!embedded()) {
       <div>
@@ -49,7 +49,7 @@ import type { GoalChoice } from './goal.models';
             type="checkbox"
             [attr.data-goal-id]="goal.id"
             [checked]="selected()?.includes(goal.id)"
-            [disabled]="disabled() || goal.status === archived"
+            [disabled]="disabled() || (goal.status === archived && context() !== 'checkpoint')"
             (change)="toggle(goal.id, $event)"
           /><pq-icon name="target" /><span
             ><strong>{{ goal.title }}</strong
@@ -57,6 +57,15 @@ import type { GoalChoice } from './goal.models';
               >{{ scope(goal) }} Goal · {{ period(goal)
               }}{{ goal.status ? ' · ' + goal.status : '' }}</small
             >
+            @if (context() === 'checkpoint') {
+              <small>{{
+                goal.progress?.mode === 'linked'
+                  ? goal.progress!.percentage + '% task completion'
+                  : goal.completedAt
+                    ? 'Manually validated goal'
+                    : 'Manual goal · not validated'
+              }}</small>
+            }
             @if (date() && !fits(goal, date())) {
               <small class="promotion-note"
                 >Outside this period — review explicit promotion before saving</small
@@ -69,7 +78,10 @@ import type { GoalChoice } from './goal.models';
       }
     </div>
     <p class="muted small">
-      {{ selected()?.length || 0 }} contributing goal{{ selected()?.length === 1 ? '' : 's' }}
+      {{ selected()?.length || 0 }}
+      {{ context() === 'checkpoint' ? 'linked' : 'contributing' }} goal{{
+        selected()?.length === 1 ? '' : 's'
+      }}
       selected
     </p>
   </section>`,
@@ -136,6 +148,7 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
+  readonly context = input<'task' | 'checkpoint'>('task');
   readonly embedded = input(false);
   readonly disabled = input(false);
   readonly scrollable = input(true);
@@ -159,7 +172,9 @@ export class GoalPicker {
     this.goals()
       .filter(
         (goal) =>
-          (goal.status !== GoalStatus.Archived || this.selected()?.includes(goal.id)) &&
+          (this.context() === 'checkpoint' ||
+            goal.status !== GoalStatus.Archived ||
+            this.selected()?.includes(goal.id)) &&
           (!this.type() || String(scopeOf(goal)) === this.type()) &&
           goal.title.toLowerCase().includes(this.search().trim().toLowerCase()),
       )

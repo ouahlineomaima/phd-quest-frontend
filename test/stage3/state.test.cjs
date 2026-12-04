@@ -48,6 +48,88 @@ const { PlanningEditor } = load('app/features/weekly-plan/components/planning-ed
 const { goalDraft, goalFitsDate } = load('app/features/goals/goal.models.ts');
 const { Switch } = load('app/shared/components/switch.ts');
 const { fieldMessage } = load('app/shared/components/form-validation.ts');
+const { Roadmap, chapterReady, sameGoalIds } = load('app/features/roadmap/roadmap.ts');
+
+test('roadmap readiness depends on manual required validation, independently of derived progress', () => {
+  const required = {
+    id: 'required',
+    mandatory: true,
+    completed: false,
+    progress: { percentage: 100 },
+  };
+  const optional = { id: 'optional', mandatory: false, completed: false };
+  assert.equal(chapterReady({ checkpoints: [required, optional] }), false);
+  assert.equal(chapterReady({ checkpoints: [{ ...required, completed: true }, optional] }), true);
+});
+
+test('roadmap goal-link dirty comparison ignores order and preserves reference arrays', () => {
+  const left = ['goal-b', 'goal-a'],
+    right = ['goal-a', 'goal-b'];
+  assert.equal(sameGoalIds(left, right), true);
+  assert.deepEqual(left, ['goal-b', 'goal-a']);
+  assert.equal(sameGoalIds(left, ['goal-a']), false);
+  assert.equal(sameGoalIds(undefined, []), true);
+});
+
+test('roadmap completion requires current chapter, required validation, confirmation and saved drafts', () => {
+  const editor = Object.create(Roadmap.prototype),
+    calls = [];
+  Object.assign(editor, {
+    confirm: () => true,
+    draftDirty: () => false,
+    save: (...args) => calls.push(args),
+  });
+  const current = {
+    levelNumber: 0,
+    status: 'current',
+    checkpoints: [{ mandatory: true, completed: false }],
+  };
+  editor.complete(current);
+  assert.equal(calls.length, 0);
+  const ready = { ...current, checkpoints: [{ mandatory: true, completed: true }] };
+  editor.complete({ ...ready, status: 'locked' });
+  assert.equal(calls.length, 0);
+  editor.confirm = () => false;
+  editor.complete(ready);
+  assert.equal(calls.length, 0);
+  editor.confirm = () => true;
+  editor.draftDirty = () => true;
+  editor.complete(ready);
+  assert.equal(calls.length, 0);
+  editor.draftDirty = () => false;
+  editor.complete(ready);
+  assert.deepEqual(calls, [['POST', 'roadmap/0/complete', { confirm: true }]]);
+});
+
+test('roadmap evidence saves preserve validation and checkpoint link edits omit unrelated fields', () => {
+  const editor = Object.create(Roadmap.prototype),
+    calls = [];
+  Object.assign(editor, {
+    evidence: () => ({ checkpoint: 'Draft evidence' }),
+    save: (...args) => calls.push(args),
+    goalsLoaded: () => true,
+    goalLoading: () => false,
+    goalError: () => '',
+    goalIds: () => ({ checkpoint: ['existing-goal'] }),
+  });
+  const level = { levelNumber: 3, status: 'current' },
+    checkpoint = { id: 'checkpoint', completed: true, evidence: 'Saved evidence' };
+  editor.checkpoint(level, checkpoint, true);
+  assert.deepEqual(calls[0].slice(0, 3), [
+    'PATCH',
+    'roadmap/3/checkpoints/checkpoint',
+    { completed: true, evidence: 'Draft evidence' },
+  ]);
+  editor.saveGoalLinks(level, checkpoint);
+  assert.deepEqual(calls[1].slice(0, 3), [
+    'PATCH',
+    'roadmap/3/checkpoints/checkpoint/goals',
+    { goalIds: ['existing-goal'] },
+  ]);
+  editor.checkpoint({ ...level, status: 'completed' }, checkpoint);
+  editor.saveGoalLinks({ ...level, status: 'locked' }, checkpoint);
+  assert.equal(calls.length, 2);
+});
 test('intent action labels retain explicit subsequent confirmation for every planning command', () => {
   for (const [request, intent, confirm] of [
     [{ kind: 'create-goal' }, 'Create goal', 'Confirm goal creation'],

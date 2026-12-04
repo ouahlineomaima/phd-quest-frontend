@@ -330,3 +330,52 @@ import workflow keep their existing descriptive wording.
 
 Archive actions use destructive styling. These labels describe the existing two-step workflow;
 they never trigger automatic saves or change manual validation semantics.
+
+## Roadmap and inline headings — Review 05A
+
+- Keep the journey path, state-colored nodes and a text/color legend. Make each entire chapter
+  a single native button, including Preparation Camp. Titles and states must remain readable;
+  locked chapters can be inspected. Use a compact Preparation summary on the map and show its
+  full description/outcomes in the drawer. Do not add a selected-chapter section below the map.
+- Reuse `.pq-modal.pq-drawer`, measured shell offsets, expandable desktop width and modal mobile
+  behavior. Keep header, two-tab navigation and footer outside the independently scrolling body.
+  Overview contains information, outcomes, manual checkpoint progress and an inline metadata form.
+  Checkpoints use `details[pqDisclosure]` with full-width headers and right-aligned chevrons.
+  Mounted controls retain drafts through tab/disclosure/width changes. Close, chapter switching,
+  import and route departure protect unsaved edits; busy saves cannot be abandoned.
+- A checkpoint shows Required/Optional, Validated/Not validated, **derived goal progress** and
+  linked goal metadata separately. Derived 100% never validates a checkpoint, completes a chapter
+  or unlocks another level. The chapter summary measures manually validated checkpoints. Chapter
+  completion still requires all required checkpoints plus explicit user confirmation.
+- Keep goal management inside its checkpoint. Reuse `GoalPicker` with `context="checkpoint"`,
+  search, type filters, selected count and checkboxes; avoid another scrolling pane. This context
+  preserves the existing roadmap policy allowing archived goals, whose contribution/history stays
+  visible. Default task context retains its existing archived-goal restrictions. Unavailable goal
+  references disable saving rather than clearing links. Only the current chapter exposes link,
+  evidence and validation mutations. Completed and locked checkpoint history remains readable.
+- Roadmap saves use the existing validated PATCH/complete endpoints, which have no planning
+  preview endpoint. Intent labels describe those existing saves; do not invent a backend preview
+  or skip an existing safeguard. Save evidence sends the unchanged validation flag to the same
+  checkpoint endpoint. Saving links must not clear evidence drafts or unrelated checkpoint edits.
+
+### Reusable inline-title editing
+
+`InlineTitle` (`pq-inline-title`) provides the year-heading pattern. Pass `value`, a specific
+`label`, `busy` and `disabled`; handle `saved` through the existing API. On success call
+`accept()`. On failure call `fail(message, details)` so the shared `FormValidation` can associate
+server field errors. `started`/`ended` let the parent allow only one heading edit at a time.
+
+- The displayed title stays a semantic heading with a native button. Pointer double-click starts
+  editing; the shared tooltip reads “Double-click to edit year title”. Enter/Space and assistive
+  activation also start editing. A compact pencil action is keyboard accessible and visible on
+  hover/focus and touch layouts; touch does not depend on double-tap.
+- Start with the current saved value, focus/select its input, and retain the same page context.
+  Enter or Save submits after shared inline validation; blur never saves or discards. Keep the
+  draft and inline errors after server failure. Only server success closes the editor.
+- Escape restores the saved value. Explicit Cancel confirms a dirty discard. Parent close,
+  switch, import, route and browser-unload guards must consult the editor's `dirty()` state.
+  Saving disables editing/cancellation until the response. Return keyboard focus to the heading
+  after saving or cancellation. Do not use a modal for a simple heading rename.
+
+Review 05A does not introduce configurable years/levels, chapter or checkpoint CRUD, reordering
+or future-level goal management. Those remain Review 05B work.
