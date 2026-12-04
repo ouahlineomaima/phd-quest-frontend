@@ -5,40 +5,18 @@
       <span class="selection-count" role="status">{{ selected().length }} selected</span>
     </h3>
     <p class="muted small">
-      Choose tasks from one or more weeks. They contribute equally;
+      Optional contributions;
       {{
-        context() === 'action'
-          ? 'action status'
+        context() === 'goal'
+          ? 'goal validation'
           : context() === 'skill'
-            ? 'skill proficiency'
-            : 'goal completion'
+            ? 'proficiency'
+            : 'action status'
       }}
       remains manual.
     </p>
   </div>
-  <details pqDisclosure class="selection-review">
-    <summary>Review selected activities ({{ selected().length }})</summary>
-    <div class="selected-tasks pq-disclosure-body">
-      @for (task of picked(); track task.sourceId) {
-        <div class="picked-task">
-          <span
-            >{{ task.title
-            }}<small>{{ task.weekId }}{{ task.date ? ' / ' + task.date : '' }}</small></span
-          ><button
-            type="button"
-            class="button"
-            [disabled]="disabled()"
-            [attr.aria-label]="'Remove ' + task.title + ' from ' + task.weekId"
-            (click)="toggle(task.sourceId, false)"
-          >
-            Remove
-          </button>
-        </div>
-      } @empty {
-        <p class="muted small">No tasks linked. This remains a manual {{ context() }}.</p>
-      }
-    </div>
-  </details>
+
   @if (error()) {
     <pq-notification [message]="error()" tone="error" />
     <button type="button" class="button" [disabled]="disabled() || loading()" (click)="load()">
@@ -56,7 +34,7 @@
         >
           @for (week of eligibleWeeks(); track week.id) {
             <option [value]="week.id" [selected]="week.id === selectedWeek()">
-              {{ week.weekId }} / {{ week.title }}
+              {{ dateLabel(week.weekId) }} · {{ week.title }}
             </option>
           }
         </select></label
@@ -81,16 +59,29 @@
       >
     </div>
   }
+  <div class="filter-chips" role="group" aria-label="Task status filters">
+    @for (option of statuses; track option.value) {
+      <button
+        type="button"
+        [disabled]="disabled()"
+        [attr.aria-pressed]="status() === option.value"
+        (click)="status.set(option.value)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
   @if (loading()) {
     <pq-loading label="Loading saved tasks" />
   } @else {
     @for (group of groups(); track group.date) {
       <fieldset>
-        <legend>{{ group.date }}</legend>
+        <legend>{{ dateLabel(group.date, true) }}</legend>
         @for (task of group.tasks; track task.id) {
           <label class="task-option"
             ><input
               type="checkbox"
+              [attr.data-task-ref]="source(task.id)"
               [checked]="selected().includes(source(task.id))"
               [disabled]="disabled()"
               (change)="toggle(source(task.id), $any($event.target).checked)"
@@ -112,4 +103,27 @@
       </p>
     }
   }
+  <details pqDisclosure class="selection-review">
+    <summary>Review selected activities ({{ selected().length }})</summary>
+    <div class="selected-tasks pq-disclosure-body">
+      @for (task of picked(); track task.sourceId) {
+        <div class="picked-task">
+          <span
+            >{{ task.title
+            }}<small>{{ task.weekId }}{{ task.date ? ' / ' + task.date : '' }}</small></span
+          ><button
+            type="button"
+            class="button"
+            [disabled]="disabled()"
+            [attr.aria-label]="'Remove ' + task.title + ' from ' + task.weekId"
+            (click)="toggle(task.sourceId, false)"
+          >
+            Remove
+          </button>
+        </div>
+      } @empty {
+        <p class="muted small">No tasks linked. This remains a manual {{ context() }}.</p>
+      }
+    </div>
+  </details>
 </div>

@@ -40,13 +40,64 @@ const { signal } = require('@angular/core');
 const { skillTabForKey } = load('app/features/skills/skill-detail-tabs.ts');
 const { SkillEditors } = load('app/features/skills/skill-editors.ts');
 const { ToastService } = load('app/core/services/toast.service.ts');
-const { suggestedXp, objectiveCommand, rebaseTaskDraft } = load(
+const { suggestedXp, objectiveCommand, rebaseTaskDraft, planningLabels } = load(
   'app/features/weekly-plan/models/planning.models.ts',
 );
 const { TaskFields } = load('app/features/weekly-plan/components/task-fields.ts');
 const { PlanningEditor } = load('app/features/weekly-plan/components/planning-editor.ts');
 const { goalDraft, goalFitsDate } = load('app/features/goals/goal.models.ts');
 const { Switch } = load('app/shared/components/switch.ts');
+const { fieldMessage } = load('app/shared/components/form-validation.ts');
+test('review action labels distinguish goal, linking, validation and archive commands', () => {
+  for (const [request, review, confirm] of [
+    [{ kind: 'create-goal' }, 'Review new goal', 'Create goal'],
+    [{ kind: 'edit-goal' }, 'Review goal changes', 'Save changes'],
+    [{ kind: 'edit-goal', linksOnly: true }, 'Review links', 'Save links'],
+    [{ kind: 'edit-task', taskLinksOnly: true }, 'Review links', 'Save links'],
+    [{ kind: 'goal-action', goalAction: 'complete' }, 'Review validation', 'Validate goal'],
+    [{ kind: 'goal-action', goalAction: 'archive' }, 'Review archive', 'Archive goal'],
+    [{ kind: 'edit-task' }, 'Review task changes', 'Save changes'],
+  ])
+    assert.deepEqual(planningLabels(request), { review, confirm });
+});
+test('field validation uses English messages for required, range and acknowledgement failures', () => {
+  assert.equal(fieldMessage({ valueMissing: true }, 'Goal title'), 'Goal title is required.');
+  assert.equal(
+    fieldMessage({ valueMissing: true }, 'Confirmation'),
+    'Confirm this option to continue.',
+  );
+  assert.equal(
+    fieldMessage({ rangeOverflow: true }, 'XP reward'),
+    'XP reward is outside the allowed range.',
+  );
+});
+test('task relationship-only commands omit protected metadata and retain plan identity/version', () => {
+  const editor = Object.create(PlanningEditor.prototype);
+  Object.assign(editor, {
+    request: () => ({ kind: 'edit-task', requestId: 'request', task: { id: 'protected-task' } }),
+    source: () => ({ id: 'saved-plan', editVersion: 'version' }),
+    date: () => '',
+    adjustments: () => [],
+    goalResolutions: () => [],
+    isPlan: () => false,
+    isTask: () => true,
+    isGoal: () => false,
+    isGoalAction: () => false,
+    isDeletion: () => false,
+    taskLinksOnly: () => true,
+    task: () => ({
+      goalIds: ['saved-goal'],
+      title: 'Protected title',
+      xpReward: 10,
+      actualMinutes: 45,
+    }),
+  });
+  const command = editor.command();
+  assert.deepEqual(command.task, { goalIds: ['saved-goal'] });
+  assert.equal(command.taskId, 'protected-task');
+  assert.equal(command.planId, 'saved-plan');
+  assert.equal(command.editVersion, 'version');
+});
 test('shared switch emits explicit boolean changes and respects disabled state', () => {
   const control = Object.create(Switch.prototype),
     values = [];

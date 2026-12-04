@@ -65,6 +65,95 @@
   background: var(--border);
 }
 /* Opt-in modal frame: header/footer stay visible; only the body scrolls. */
+.pq-required-label {
+  position: relative;
+}
+.pq-required-label::after {
+  content: '*';
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: var(--error);
+}
+.pq-field-error {
+  display: block;
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--error);
+  line-height: 1.5;
+}
+.pq-validated-form [aria-invalid='true'] {
+  border-color: var(--error);
+}
+.pq-validated-form .check-option:has(.pq-field-error) {
+  flex-wrap: wrap;
+}
+.pq-validated-form .check-option > .pq-field-error {
+  flex-basis: 100%;
+}
+.filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.filter-chips button {
+  min-height: var(--control-sm);
+  padding: var(--space-4) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+.filter-chips button[aria-pressed='true'] {
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .filter-chips button {
+    min-height: var(--control-touch);
+  }
+}
+.pq-modal.pq-drawer {
+  z-index: 50;
+  position: fixed;
+  margin: 0;
+  inset: var(--drawer-top, 56px) 0 0 auto;
+  width: min(560px, calc(100vw - var(--drawer-left, 224px)));
+  height: calc(100dvh - var(--drawer-top, 56px));
+  max-height: none;
+  border-radius: 0;
+  box-shadow: -12px 0 35px rgb(0 0 0 / 0.18);
+}
+.pq-drawer.drawer-expanded {
+  width: calc(100vw - var(--drawer-left, 224px));
+}
+.pq-drawer .pq-modal-form {
+  height: 100%;
+  max-height: none;
+}
+.pq-drawer .drawer-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-shrink: 0;
+}
+.pq-drawer .pq-modal-header > div:first-child {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .pq-modal.pq-drawer {
+    inset: var(--drawer-top, 112px) 0 0;
+    width: 100%;
+  }
+  .pq-drawer .width-control {
+    display: none;
+  }
+}
 .pq-disclosure {
   border: 1px solid var(--border);
   border-radius: var(--radius-8);

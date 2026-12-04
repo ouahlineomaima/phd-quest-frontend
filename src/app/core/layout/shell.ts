@@ -1,4 +1,3 @@
-import { GoalDetails } from '../../features/goals/goal-details';
 import { FocusTimer } from '../services/focus-timer.service';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
@@ -31,7 +30,6 @@ import { AccountMenu } from '../../features/account/account-menu';
     Brand,
     GamificationHeader,
     PlanningEditor,
-    GoalDetails,
     AccountMenu,
     ThemeSwitch,
     Popover,

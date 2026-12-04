@@ -68,7 +68,8 @@ export class Toasts {
 
   private present(): void {
     const element = this.stack().nativeElement;
-    const modal = document.querySelector('dialog:modal');
+    const modal =
+      document.querySelector('dialog:modal') ?? document.querySelector('dialog.pq-drawer[open]');
     const body = modal?.querySelector('.pq-modal-body');
     const header = modal?.querySelector('header');
     const parent = body?.parentNode ?? header?.parentNode ?? modal ?? this.home;

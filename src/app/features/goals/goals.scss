@@ -2,7 +2,7 @@
   display: flex;
   gap: 5px;
   border-bottom: 1px solid var(--border);
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   padding-bottom: 8px;
   flex-wrap: wrap;
 }
@@ -22,15 +22,26 @@
 }
 .filters {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
   align-items: end;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .filters label {
   min-width: 150px;
   max-width: 280px;
   flex: 1;
+}
+.filters .filter-chips {
+  align-self: center;
+}
+@media (max-width: 600px) {
+  .goals-heading {
+    align-items: start;
+  }
+  .filters .filter-chips {
+    flex-basis: 100%;
+  }
 }
 .goal-grid {
   display: grid;
@@ -44,4 +55,18 @@
   .filters label {
     max-width: none;
   }
+}
+.goals-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-16);
+  margin-bottom: var(--space-16);
+}
+.goals-heading h1 {
+  font-size: 1.5rem;
+}
+.goals-heading p {
+  margin-top: var(--space-4);
+  font-size: var(--text-caption);
 }

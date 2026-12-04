@@ -10,6 +10,7 @@ import { durationText } from '../models/planning.models';
         ><span [class.sr-only]="compact()">Hours</span
         ><input
           type="number"
+          [attr.name]="fieldName() ? fieldName() + '.hours' : null"
           min="0"
           [max]="maxHours()"
           step="1"
@@ -21,6 +22,7 @@ import { durationText } from '../models/planning.models';
         ><span [class.sr-only]="compact()">Minutes</span
         ><input
           type="number"
+          [attr.name]="fieldName() ? fieldName() + '.minutes' : null"
           min="0"
           max="59"
           step="1"
@@ -132,6 +134,7 @@ import { durationText } from '../models/planning.models';
   ],
 })
 export class DurationInput {
+  readonly fieldName = input('');
   readonly compact = input(false);
   readonly value = input.required<number>();
   readonly label = input('Estimated duration');

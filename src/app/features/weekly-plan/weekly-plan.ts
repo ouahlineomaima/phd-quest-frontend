@@ -397,6 +397,7 @@ export class WeeklyPlan {
         task,
         date: task.date,
         focusGoals: kind === 'link-goal',
+        taskLinksOnly: kind === 'link-goal',
       });
   }
   managePlan(kind: 'edit-plan' | 'workload' | 'delete-plan') {

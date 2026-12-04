@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { GoalType } from '../../shared/models/domain.enums';
-import type { LinkedTask } from '../../core/services/research-api';
+import type { LinkedTask, ResearchLevel } from '../../core/services/research-api';
+import { researchDate } from '../../shared/formatting/research-format';
 import type { GoalDraft } from './goal.models';
 import { canonicalWeek, weekLabel } from './goal.models';
 import { TaskLinksPicker } from './task-links-picker';
@@ -14,6 +15,7 @@ import { Disclosure } from '../../shared/components/disclosure';
       @if (!lockedWeek()) {
         <label
           >Goal type<select
+            [name]="prefix() + '.scope'"
             aria-label="Goal type"
             [value]="draft().scope"
             (change)="typeChanged($event)"
@@ -28,6 +30,7 @@ import { Disclosure } from '../../shared/components/disclosure';
         @if (!lockedWeek()) {
           <label
             >Choose a date in the goal week<input
+              [name]="prefix() + '.weekId'"
               type="date"
               required
               min="1900-01-01"
@@ -42,6 +45,7 @@ import { Disclosure } from '../../shared/components/disclosure';
       } @else if (draft().scope === types.Monthly) {
         <label
           >Goal month<input
+            [name]="prefix() + '.month'"
             type="month"
             required
             min="1900-01"
@@ -53,12 +57,14 @@ import { Disclosure } from '../../shared/components/disclosure';
     </div>
     <label
       >Goal title<input
+        [name]="prefix() + '.title'"
         required
         maxlength="300"
         [value]="draft().title"
         (input)="patch({ title: value($event) })" /></label
     ><label
       >Description<textarea
+        [name]="prefix() + '.description'"
         rows="2"
         maxlength="2000"
         [value]="draft().description || ''"
@@ -66,6 +72,7 @@ import { Disclosure } from '../../shared/components/disclosure';
       ></textarea></label
     ><label
       >Expected deliverable<input
+        [name]="prefix() + '.deliverable'"
         maxlength="500"
         [value]="draft().deliverable || ''"
         (input)="patch({ deliverable: value($event) })"
@@ -75,6 +82,7 @@ import { Disclosure } from '../../shared/components/disclosure';
       <div class="form-grid pq-disclosure-body">
         <label
           >Due date (optional)<input
+            [name]="prefix() + '.targetDate'"
             type="date"
             min="1900-01-01"
             max="9999-12-31"
@@ -82,18 +90,35 @@ import { Disclosure } from '../../shared/components/disclosure';
             (input)="patch({ targetDate: value($event) || null })" /></label
         ><label
           >Related plan week (optional, existing plan)<input
+            [name]="prefix() + '.relatedWeekId'"
             type="date"
             [value]="draft().relatedWeekId || ''"
             (input)="patch({ relatedWeekId: value($event) || null })" /></label
         ><label
-          >Related roadmap level (optional)<input
-            type="number"
-            min="0"
-            max="12"
-            step="1"
+          >Related roadmap level (optional)<select
+            aria-label="Related roadmap level (optional)"
+            [name]="prefix() + '.relatedRoadmapLevel'"
             [value]="draft().relatedRoadmapLevel ?? ''"
-            (input)="levelChanged($event)"
-        /></label>
+            (change)="levelChanged($event)"
+          >
+            <option value="">No related level</option>
+            @if (
+              draft().relatedRoadmapLevel !== null &&
+              draft().relatedRoadmapLevel !== undefined &&
+              !levelExists(draft().relatedRoadmapLevel!)
+            ) {
+              <option [value]="draft().relatedRoadmapLevel">
+                Current level {{ draft().relatedRoadmapLevel }} (unavailable)
+              </option>
+            }
+            @for (level of levels(); track level.levelNumber) {
+              <option [value]="level.levelNumber">
+                {{ level.levelNumber === 0 ? 'Preparation Camp' : 'Level ' + level.levelNumber }} ·
+                {{ level.title }}
+              </option>
+            }
+          </select></label
+        >
         <p class="small muted">
           A deadline is independent of goal period membership. A roadmap level reference does not
           link or validate checkpoints.
@@ -101,17 +126,25 @@ import { Disclosure } from '../../shared/components/disclosure';
       </div>
     </details>
     @if (showActivities()) {
-      <pq-task-links-picker
-        [active]="true"
-        [selected]="draft().linkedTaskIds || []"
-        [existing]="existingTasks()"
-        [period]="draft()"
-        (changed)="patch({ linkedTaskIds: $event })"
-      />
-      <p class="muted small">
-        Out-of-period activities require an explicit eligible promotion during review. Completing
-        tasks never validates a goal automatically.
-      </p>
+      <details pqDisclosure>
+        <summary>
+          Linked tasks
+          <span class="disclosure-count">{{ draft().linkedTaskIds?.length || 0 }} selected</span>
+        </summary>
+        <div class="pq-disclosure-body">
+          <pq-task-links-picker
+            [active]="true"
+            [selected]="draft().linkedTaskIds || []"
+            [existing]="existingTasks()"
+            [period]="draft()"
+            (changed)="patch({ linkedTaskIds: $event })"
+          />
+          <p class="muted small">
+            Out-of-period activities require an explicit eligible promotion during review.
+            Completing tasks never validates a goal automatically.
+          </p>
+        </div>
+      </details>
     }
   </div>`,
   styles: [
@@ -121,6 +154,7 @@ import { Disclosure } from '../../shared/components/disclosure';
         min-width: 0;
       }
       .period {
+        grid-column: 1/-1;
         padding: 8px;
         border-radius: 8px;
         background: var(--primary-soft);
@@ -131,15 +165,24 @@ import { Disclosure } from '../../shared/components/disclosure';
       .form-grid {
         align-items: start;
       }
+      .form-grid > label:only-child {
+        grid-column: 1/-1;
+      }
     `,
   ],
 })
 export class GoalFields {
   readonly draft = input.required<GoalDraft>();
+  readonly prefix = input('goal');
   readonly lockedWeek = input('');
   readonly defaultDate = input('');
   readonly showActivities = input(false);
   readonly existingTasks = input<LinkedTask[]>([]);
+  readonly levels = input<ResearchLevel[]>([]);
+  readonly dateLabel = researchDate;
+  levelExists(number: number) {
+    return this.levels().some((level) => level.levelNumber === number);
+  }
   readonly changed = output<GoalDraft>();
   readonly types = GoalType;
   readonly canonical = canonicalWeek;

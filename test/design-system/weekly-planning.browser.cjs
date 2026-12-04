@@ -32,9 +32,16 @@ async function main() {
     previewCommands = [],
     confirmations = [];
   let mode = 'normal';
+  let privateHeaders = {};
   const json = async (endpoint) => {
     const response = await context.request.get(origin + '/api/' + endpoint);
     assert.equal(response.ok(), true, 'Synthetic read succeeds');
+    if (endpoint === 'goals') {
+      const headers = response.headers();
+      privateHeaders = Object.fromEntries(
+        ['x-phdq-workspace', 'x-phdq-session'].map((key) => [key, headers[key]]),
+      );
+    }
     return response.json();
   };
   const check = async (name, run) => {
@@ -48,7 +55,7 @@ async function main() {
       throw new Error(`${name}: ${String(error.message).split('\n')[0]}`, { cause: error });
     }
   };
-  const modal = page.locator('dialog:modal');
+  const modal = page.locator('dialog[open]');
   const frame = async () => {
     await modal.waitFor();
     for (const bottom of [false, true]) {
@@ -113,6 +120,7 @@ async function main() {
               })
             : route.fulfill({
                 status: 201,
+                headers: privateHeaders,
                 json: {
                   plans: [],
                   deletedPlanIds: [],
@@ -270,7 +278,7 @@ async function main() {
               await deliverable.evaluate((el) => (el.required = true));
               await deliverable.fill('');
               await additional.click();
-              await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+              await modal.locator('.pq-modal-footer button[type=submit]').click();
               assert.equal(await additional.locator('..').getAttribute('open'), '');
               assert.equal(
                 await additional.locator('..').evaluate((el) => el.classList.contains('has-error')),
@@ -428,7 +436,7 @@ async function main() {
         await modal.getByLabel('Task title', { exact: true }).fill('Synthetic UI draft');
         await modal.getByRole('button', { name: '1h 0m', exact: true }).click();
         await page.waitForFunction(
-          () => globalThis.document.querySelector('dialog:modal input[max="1000"]').value === '10',
+          () => globalThis.document.querySelector('dialog[open] input[max="1000"]').value === '10',
         );
         assert.equal(await modal.getByLabel('XP reward', { exact: true }).inputValue(), '10');
         await modal.getByLabel('XP reward', { exact: true }).fill('17');
@@ -436,10 +444,10 @@ async function main() {
         assert.equal(await modal.getByLabel('XP reward', { exact: true }).inputValue(), '17');
         await modal.getByRole('button', { name: 'Use suggested XP', exact: true }).click();
         await page.waitForFunction(
-          () => globalThis.document.querySelector('dialog:modal input[max="1000"]').value === '15',
+          () => globalThis.document.querySelector('dialog[open] input[max="1000"]').value === '15',
         );
         assert.equal(await modal.getByLabel('XP reward', { exact: true }).inputValue(), '15');
-        await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+        await modal.locator('.pq-modal-footer button[type=submit]').click();
         await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
         await frame();
         let prompted = false;
@@ -459,13 +467,13 @@ async function main() {
       await page.getByRole('button', { name: 'New plan', exact: true }).click();
       await modal.getByLabel('Choose a date in the week', { exact: true }).fill('2090-01-01');
       await page.waitForFunction(
-        () => !globalThis.document.querySelector('dialog:modal button[type=submit]').disabled,
+        () => !globalThis.document.querySelector('dialog[open] button[type=submit]').disabled,
       );
       await modal.getByRole('button', { name: 'Add Weekly Goal', exact: true }).click();
       await modal.getByLabel('Goal title', { exact: true }).fill('Synthetic draft outcome');
       await modal.getByRole('button', { name: 'Add initial task', exact: true }).click();
       await modal.getByLabel('Task title', { exact: true }).fill('Synthetic draft task');
-      await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+      await modal.locator('.pq-modal-footer button[type=submit]').click();
       await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
       const command = previewCommands.at(-1);
       assert.equal(command.plan.goals[0].title, 'Synthetic draft outcome');
@@ -494,14 +502,19 @@ async function main() {
     const target = goals.find((g) => g.scope === 'research' && g.status !== 'archived');
     assert.ok(target, 'Research goal available');
     const openGoal = async (action) => {
-      await page.goto(origin + '/app/goals');
-      await page.getByLabel('Status', { exact: true }).selectOption('');
+      await page.goto(origin + '/app/goals?status=');
+      await page
+        .getByRole('group', { name: 'Goal status filters' })
+        .getByRole('button', { name: 'All statuses', exact: true })
+        .click();
       const card = page
         .locator('pq-goal-card')
         .filter({ has: page.getByRole('heading', { name: target.title, exact: true }) })
         .first();
       await card.getByRole('button', { name: 'Goal actions', exact: true }).click();
       await page.getByRole('menuitem', { name: action, exact: true }).click();
+      if (action === 'Edit goal')
+        await modal.locator('summary').filter({ hasText: 'Linked tasks' }).click();
       await modal.locator('pq-task-links-picker').waitFor();
       await modal.getByLabel('Task week', { exact: true }).waitFor();
     };
@@ -513,7 +526,7 @@ async function main() {
         await modal.getByLabel('Due date (optional)', { exact: true }).inputValue(),
         target.targetDate ?? '',
       );
-      await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+      await modal.locator('.pq-modal-footer button[type=submit]').click();
       await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
       const command = previewCommands.at(-1);
       assert.deepEqual(command.goal.linkedTaskIds, target.linkedTaskIds ?? []);
@@ -562,7 +575,7 @@ async function main() {
         await modal.getByLabel('Show activities').selectOption('all');
         await modal.getByLabel('Task week', { exact: true }).selectOption(weeks[0].id);
         await modal.getByLabel('Task week', { exact: true }).selectOption(lastWeek);
-        await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+        await modal.locator('.pq-modal-footer button[type=submit]').click();
         await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
         const command = previewCommands.at(-1);
         assert.deepEqual([...command.goal.linkedTaskIds].sort(), [...selected].sort());
@@ -603,10 +616,10 @@ async function main() {
       async () => {
         await openGoal('Edit goal');
         await modal.getByLabel('Goal title', { exact: true }).fill(target.title + ' stale draft');
-        await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+        await modal.locator('.pq-modal-footer button[type=submit]').click();
         await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
         mode = 'stale';
-        await modal.getByRole('button', { name: 'Confirm planning changes', exact: true }).click();
+        await modal.getByRole('button', { name: 'Save changes', exact: true }).click();
         await modal
           .locator('.pq-modal-body > p.warning')
           .filter({ hasText: 'Synthetic stale preview' })
@@ -616,14 +629,12 @@ async function main() {
           target.title + ' stale draft',
         );
         assert.equal(
-          await modal
-            .getByRole('button', { name: 'Confirm planning changes', exact: true })
-            .count(),
+          await modal.getByRole('button', { name: 'Save changes', exact: true }).count(),
           0,
         );
         // Error toasts use the approved top-right host; fixed footer Cancel stays accessible.
         await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
-        await modal.waitFor({ state: 'hidden' });
+        await close();
         mode = 'normal';
       },
     );
@@ -686,7 +697,7 @@ async function main() {
             await modal.getByRole('button', { name: 'Review file again', exact: true }).waitFor();
             await page.waitForFunction(
               () =>
-                !globalThis.document.querySelector('dialog:modal .pq-modal-footer .primary')
+                !globalThis.document.querySelector('dialog[open] .pq-modal-footer .primary')
                   .disabled,
             );
             const summary = modal
@@ -717,7 +728,7 @@ async function main() {
             await page.keyboard.press('Space');
             await page.waitForFunction(
               () =>
-                globalThis.document.querySelector('dialog:modal .pq-modal-footer .primary')
+                globalThis.document.querySelector('dialog[open] .pq-modal-footer .primary')
                   .disabled,
             );
             assert.equal(previewCommands.length, previews);
@@ -745,12 +756,10 @@ async function main() {
             await modal
               .getByLabel('Goal title', { exact: true })
               .fill(target.title + ' notification draft');
-            await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+            await modal.locator('.pq-modal-footer button[type=submit]').click();
             await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
             mode = 'toast-stress';
-            await modal
-              .getByRole('button', { name: 'Confirm planning changes', exact: true })
-              .click();
+            await modal.getByRole('button', { name: 'Save changes', exact: true }).click();
             await modal.locator('.toast-stack.in-modal.has-items').waitFor();
             const geometry = await modal.evaluate((el) => {
               const header = el.querySelector('.pq-modal-header').getBoundingClientRect(),
@@ -860,7 +869,7 @@ async function main() {
         await modal.getByRole('button', { name: 'Review file again' }).click();
         await page.waitForFunction(
           () =>
-            !globalThis.document.querySelector('dialog:modal .pq-modal-footer .primary').disabled,
+            !globalThis.document.querySelector('dialog[open] .pq-modal-footer .primary').disabled,
         );
         await frame();
         await modal
@@ -880,7 +889,7 @@ async function main() {
         await modal.getByLabel('Import behavior').selectOption('metadata');
         await page.waitForFunction(
           () =>
-            globalThis.document.querySelector('dialog:modal .pq-modal-footer .primary').disabled,
+            globalThis.document.querySelector('dialog[open] .pq-modal-footer .primary').disabled,
         );
         assert.equal(
           await modal.getByRole('button', { name: 'Continue to confirm' }).isDisabled(),

@@ -6,7 +6,7 @@ import type { MenuAction } from '../../shared/components/action-menu';
 import { Icon } from '../../shared/components/icon/icon';
 import { Progress } from '../../shared/components/ui';
 import { PlanningApi } from '../weekly-plan/services/planning-api';
-import { scopeOf, goalPeriod } from './goal.models';
+import { scopeOf, goalPeriod, goalTypeLabel } from './goal.models';
 @Component({
   selector: 'pq-goal-card',
   standalone: true,
@@ -22,6 +22,7 @@ import { scopeOf, goalPeriod } from './goal.models';
         [name]="compact() ? 'target' : scope() === types.Research ? 'graduation' : 'calendar'"
       />
       <div>
+        <span class="scope-label">{{ scopeLabel(scope()) }}</span>
         <h3>{{ goal().title }}</h3>
         @if (!compact()) {
           <p>{{ period(goal()) }}</p>
@@ -34,22 +35,24 @@ import { scopeOf, goalPeriod } from './goal.models';
         {{ goal().progress!.completed }}/{{ goal().progress!.total }} linked tasks completed
       </p>
       <div class="progress-row">
-        <pq-progress [value]="goal().progress!.percentage ?? 0" label="Goal progress" /><strong
-          >{{ goal().progress!.percentage }}%</strong
-        >
+        <pq-progress
+          [value]="goal().progress!.percentage ?? 0"
+          tone="success"
+          label="Linked task completion"
+        /><strong>{{ goal().progress!.percentage }}%</strong>
       </div>
     } @else {
       <p class="task-summary">Manual goal · no contributing tasks yet</p>
     }
     <footer>
-      <span [class.validated]="!!goal().completedAt">{{
+      <span [class.validated]="goal().status !== statuses.Archived && !!goal().completedAt">{{
         goal().status === statuses.Archived
           ? 'Archived'
           : goal().completedAt
-            ? 'Validated'
+            ? 'Goal validated'
             : goal().progress?.percentage === 100
               ? 'Ready for validation'
-              : 'Not yet validated'
+              : 'Goal not yet validated'
       }}</span><button type="button" class="text-link" (click)="planning.showGoal(goal())">
         View details<pq-icon name="chevron" />
       </button>
@@ -109,7 +112,24 @@ import { scopeOf, goalPeriod } from './goal.models';
       }
       .progress-row strong {
         font-size: 11px;
+        color: var(--success);
+      }
+      .scope-label {
+        display: inline-block;
+        font-size: var(--text-caption);
         color: var(--primary-text);
+        background: var(--primary-soft);
+        border-radius: var(--radius-6);
+        padding: 0 var(--space-8);
+        margin-bottom: var(--space-4);
+      }
+      .monthly .scope-label {
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .research .scope-label {
+        color: var(--xp-gold);
+        background: var(--gold-soft);
       }
       footer {
         display: flex;
@@ -166,6 +186,7 @@ export class GoalCard {
   readonly types = GoalType;
   readonly statuses = GoalStatus;
   readonly period = goalPeriod;
+  readonly scopeLabel = goalTypeLabel;
   readonly scope = computed(() => scopeOf(this.goal()));
   readonly actions = computed<MenuAction[]>(() => [
     { id: 'details', label: 'View details', icon: 'info' },

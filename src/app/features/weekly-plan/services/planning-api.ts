@@ -45,8 +45,14 @@ export class PlanningApi {
   private readonly events = inject(PlanningEvents);
   readonly request = signal<EditorRequest | null>(null);
   readonly details = signal<Goal | null>(null);
+  dismissCurrent: (() => boolean) | null = null;
+  private canOpen() {
+    const modal = document.querySelector('dialog:modal');
+    if (modal && !modal.classList.contains('pq-drawer')) return false;
+    return !this.request() || !!this.dismissCurrent?.();
+  }
   showGoal(goal: Goal) {
-    if (!this.request() && !document.querySelector('dialog:modal')) this.details.set(goal);
+    if (this.canOpen()) this.details.set(goal);
   }
   readonly lastSaved = signal<{ id: string; weekId: string } | null>(null);
   open(
@@ -60,10 +66,13 @@ export class PlanningApi {
       goalAction?: 'complete' | 'reopen' | 'archive';
       focusGoals?: boolean;
       linksOnly?: boolean;
+      taskLinksOnly?: boolean;
       goalScope?: GoalType;
     } = {},
   ) {
-    if (this.request() || document.querySelector('dialog:modal')) return;
+    if (!this.canOpen()) return;
+    if (!['create-goal', 'edit-goal', 'goal-action'].includes(kind)) this.details.set(null);
+    if (options.goal && this.details()) this.details.set(options.goal);
     this.request.set({ ...options, kind, requestId: crypto.randomUUID() });
   }
   context(date: string) {

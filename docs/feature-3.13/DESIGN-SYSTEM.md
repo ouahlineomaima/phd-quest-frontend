@@ -174,7 +174,7 @@ their approved screen reviews. No UI library, dependency or architectural replac
   Cancel/Review/Confirm actions. Keep the existing busy, Escape, focus-return and unsaved-change
   protections. Essential confirmation actions belong in the fixed footer, not deep in the body.
 - `.compact-form` and `.form-grid` provide consistent inputs and two-column layouts that
-  become one column on small screens. Preserve labels, native validation, duration shortcuts,
+  become one column on small screens. Preserve labels, validation constraints, duration shortcuts,
   suggested/custom XP behavior and protected historical values. Workload lists share the
   modal body scroll; do not add a second scrolling pane merely to limit form length.
 - Weekly planning has a single week/date/previous/next/Today toolbar and a compact summary
@@ -210,7 +210,7 @@ bordered surface, consistent padding, readable title and far-right chevron. The 
 is the native clickable/focusable control, with Enter/Space and native expanded semantics.
 Keep controls mounted inside the details; do not use conditional rendering to hide its body.
 Collapsing must preserve draft values, selected references and validation. Invalid events
-open affected sections before native form validation focuses the field. An attempted invalid
+open affected sections before the validation controller focuses the field. An attempted invalid
 section retains a visible “Check fields” marker until corrected. Server conflicts and unresolved
 identity/promotion messages stay outside collapsible content as well as near their controls.
 Counts belong in the summary when useful, such as contributing goals or selected activities.
@@ -247,3 +247,71 @@ scrollable notification area consumes body space, never covers the X or fixed fo
 keeps dismissal controls usable inside the modal's focus scope. Closing the modal returns
 notifications to the normal top-right host. Queuing, expiry/pause, live announcements and
 error dismissal rules stay centralized in `ToastService`; features must not create local hosts.
+
+## Goals and lateral drawers — Review 04
+
+- Use the existing planning editor's named native dialog as one persistent goal drawer for
+  View/Edit/Create. Desktop drawers are nonmodal, right aligned below the measured global
+  header; mobile drawers are modal and fill the available width. Expanded desktop width stops
+  at the current sidebar boundary. Follow the Skill Tree interaction pattern: independent body
+  scrolling, fixed header and form footer, named X, Escape, focus return and responsive sizing.
+  Do not add a second editor or another research data service.
+- View/Edit keep the selected goal, parent page, active tab and view scroll context. Width and
+  disclosure changes retain mounted form controls. Cancel returns an existing goal to View;
+  X/Escape closes the drawer. Dirty cancellation, closing and switching goals require explicit
+  discard confirmation. Busy operations cannot be discarded. Quick create and Weekly plan
+  use the same entry points. Mobile changes modality without resetting the draft.
+- Goal view uses keyboard-operable Overview/Activities/Relationships tabs (arrows, Home/End).
+  Activities use authoritative task DTOs, stable composite identities, week/day grouping and
+  All/Completed/Pending chips. Relationships show only existing plan/level metadata and current
+  roadmap checkpoint links. Unavailable references stay explicit and do not clear associations.
+- Use single-selection `aria-pressed` chips for status filters; retain existing goal type tabs
+  and search. Scope labels are Weekly/violet, Monthly/cyan and Research/gold. Task completion
+  bars are green. Manual validation has a separate label and action, including at 100% progress.
+  Do not derive validation from task completion or invent progress for manual goals.
+- Goal forms retain metadata and linked activities. Use bordered disclosures for optional
+  context and Linked tasks with a selected count. Roadmap context uses existing level options;
+  preserve an unavailable current reference rather than replacing it. Display calendar dates
+  through the existing formatter; date inputs retain browser date-entry controls.
+- Focused Link activities and Link to goals remain separate modal forms. Reuse `TaskLinksPicker`
+  and `GoalPicker`, including scope eligibility, composite task identity, multi-selection
+  checkboxes, search, status/type filters and selections across filters/weeks. Put the task list
+  before the optional selected-activities review. No editable metadata belongs in these forms.
+  Task linking sends only `task.goalIds` plus the existing plan/task identity and version. Goal
+  linking sends saved title and task references plus goal identity/version; unrelated metadata
+  is omitted. Keep backend preview, promotion resolution, stale checks and explicit confirmation.
+- Named X buttons have no Close tooltip. The central toast host uses the reserved notification
+  lane inside both modal dialogs and open desktop goal drawers, preserving header/footer access.
+
+## Field validation and action wording — Review 04
+
+Reviewed planning forms opt into `form[pqFormValidation]` (`FormValidation`). It sets
+`novalidate` to replace native validation popovers while keeping native constraint definitions
+(`required`, bounds, type, maxlength) authoritative for client checks. It does not replace backend
+validation. Unreviewed forms retain their existing validation behavior.
+
+- Keep a visible label and existing helper associations. Required fields get a shared visual
+  asterisk; native `required` exposes the semantic requirement. Do not mark multi-selection
+  checkboxes as required unless the domain requires acknowledgement.
+- Validate on blur and after attempted submission; input/change clears stale server messages
+  and rechecks touched fields. Render English inline errors with invalid borders, `aria-invalid`
+  and `aria-describedby`, preserving existing helper IDs. Accessible names stay independent of
+  error text. Values and selections remain mounted after failure.
+- Submission renders all field errors, opens containing disclosures, then scrolls/focuses the
+  first invalid control. Server `{field, message}` details map to stable input names such as
+  `goal.title` or `task.estimatedMinutes.hours`. Unmapped errors remain in the existing inline
+  summary and centralized toast; never guess a field. Disclosure headers flag remaining errors.
+- Successful client validation still requires the existing backend preview. Changes invalidate
+  that preview, and failed/stale confirmations retain drafts and require review again.
+
+| Context     | Review action       | Confirmation  |
+| ----------- | ------------------- | ------------- |
+| Create goal | Review new goal     | Create goal   |
+| Edit goal   | Review goal changes | Save changes  |
+| Linking     | Review links        | Save links    |
+| Validation  | Review validation   | Validate goal |
+| Archive     | Review archive      | Archive goal  |
+| Edit task   | Review task changes | Save changes  |
+
+Archive actions use destructive styling. These labels describe the existing two-step workflow;
+they never trigger automatic saves or change manual validation semantics.

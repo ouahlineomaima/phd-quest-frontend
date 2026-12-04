@@ -20,6 +20,7 @@ import { weekDates } from '../weekly-plan/models/weekly-plan.models';
 import { goalFitsDate } from './goal.models';
 import { Disclosure } from '../../shared/components/disclosure';
 import type { GoalDraft } from './goal.models';
+import { researchDate } from '../../shared/formatting/research-format';
 @Component({
   selector: 'pq-task-links-picker',
   standalone: true,
@@ -40,6 +41,13 @@ export class TaskLinksPicker {
   readonly context = input<'goal' | 'action' | 'skill'>('goal');
   readonly period = input<Pick<GoalDraft, 'scope' | 'weekId' | 'month'> | null>(null);
   readonly selectedOnly = signal(false);
+  readonly status = signal('');
+  readonly statuses = [
+    { value: '', label: 'All' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'pending', label: 'Pending' },
+  ];
+  readonly dateLabel = researchDate;
   readonly weeks = signal<WeekSummary[]>([]);
   readonly plan = signal<SavedWeeklyPlan | null>(null);
   readonly selectedWeek = signal('');
@@ -74,6 +82,7 @@ export class TaskLinksPicker {
       (task) =>
         (!this.period() || goalFitsDate(this.period()!, task.date)) &&
         (!this.selectedOnly() || this.selected().includes(this.source(task.id))) &&
+        (!this.status() || String(task.status) === this.status()) &&
         (task.title + ' ' + task.date).toLowerCase().includes(query),
     );
     return [...new Set(tasks.map((task) => task.date))]

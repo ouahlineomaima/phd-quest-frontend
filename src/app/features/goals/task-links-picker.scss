@@ -58,11 +58,8 @@ select {
 }
 .picker-controls {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(90px, 0.55fr);
   gap: var(--space-12);
-}
-.picker-controls > label:first-child {
-  grid-column: 1/-1;
 }
 .selection-review[open] .selected-tasks {
   margin-top: var(--space-8);
@@ -78,6 +75,9 @@ select {
     min-height: var(--control-touch);
   }
   .picker-controls {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 0.6fr);
+  }
+  .picker-controls > label:first-child {
+    grid-column: 1/-1;
   }
 }

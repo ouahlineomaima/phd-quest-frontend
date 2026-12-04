@@ -19,8 +19,25 @@ import type { GoalChoice } from './goal.models';
       </div>
     }
     <label
-      >Search goals<input type="search" [value]="search()" (input)="search.set(value($event))"
+      >Search goals<input
+        type="search"
+        [disabled]="disabled()"
+        [value]="search()"
+        (input)="search.set(value($event))"
+        (keydown.enter)="$event.preventDefault()"
     /></label>
+    <div class="filter-chips" role="group" aria-label="Contributing goal type filters">
+      @for (option of types; track option.value) {
+        <button
+          type="button"
+          [disabled]="disabled()"
+          [attr.aria-pressed]="type() === option.value"
+          (click)="type.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
     <div
       class="goal-options"
       [style.max-height]="scrollable() ? '240px' : 'none'"
@@ -30,8 +47,9 @@ import type { GoalChoice } from './goal.models';
         <label class="goal-option"
           ><input
             type="checkbox"
+            [attr.data-goal-id]="goal.id"
             [checked]="selected()?.includes(goal.id)"
-            [disabled]="goal.status === archived"
+            [disabled]="disabled() || goal.status === archived"
             (change)="toggle(goal.id, $event)"
           /><pq-icon name="target" /><span
             ><strong>{{ goal.title }}</strong
@@ -119,12 +137,20 @@ import type { GoalChoice } from './goal.models';
 })
 export class GoalPicker {
   readonly embedded = input(false);
+  readonly disabled = input(false);
   readonly scrollable = input(true);
   readonly goals = input<GoalChoice[]>([]);
   readonly selected = input<string[] | undefined>([]);
   readonly date = input('');
   readonly changed = output<string[]>();
   readonly search = signal('');
+  readonly type = signal('');
+  readonly types = [
+    { value: '', label: 'All' },
+    { value: 'weekly', label: 'Weekly' },
+    { value: 'monthly', label: 'Monthly' },
+    { value: 'research', label: 'Research' },
+  ];
   readonly archived = GoalStatus.Archived;
   readonly period = goalPeriod;
   readonly scope = (goal: GoalChoice) => goalTypeLabel(scopeOf(goal));
@@ -134,6 +160,7 @@ export class GoalPicker {
       .filter(
         (goal) =>
           (goal.status !== GoalStatus.Archived || this.selected()?.includes(goal.id)) &&
+          (!this.type() || String(scopeOf(goal)) === this.type()) &&
           goal.title.toLowerCase().includes(this.search().trim().toLowerCase()),
       )
       .sort((a, b) => Number(goalFitsDate(b, this.date())) - Number(goalFitsDate(a, this.date()))),
@@ -142,6 +169,7 @@ export class GoalPicker {
     return (event.target as HTMLInputElement).value;
   }
   toggle(id: string, event: Event) {
+    if (this.disabled()) return;
     this.changed.emit(
       (event.target as HTMLInputElement).checked
         ? [...new Set([...(this.selected() ?? []), id])]

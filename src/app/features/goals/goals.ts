@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { GoalType } from '../../shared/models/domain.enums';
 import { Notification } from '../../shared/components/notification';
-import { Loading, PageHeader, EmptyState } from '../../shared/components/ui';
+import { Loading, EmptyState } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
 import { ResearchApi, researchError } from '../../core/services/research-api';
 import type { Goal } from '../../core/services/research-api';
@@ -14,7 +14,7 @@ import { scopeOf, canonicalWeek } from './goal.models';
 @Component({
   selector: 'pq-goals',
   standalone: true,
-  imports: [Notification, Loading, PageHeader, EmptyState, Icon, GoalCard],
+  imports: [Notification, Loading, EmptyState, Icon, GoalCard],
   templateUrl: './goals.html',
   styleUrl: './goals.scss',
 })
@@ -37,6 +37,12 @@ export class Goals {
     { value: GoalType.Weekly, label: 'Weekly' },
     { value: GoalType.Monthly, label: 'Monthly' },
     { value: GoalType.Research, label: 'Research' },
+  ];
+  readonly statuses = [
+    { value: '', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'completed', label: 'Validated' },
+    { value: 'archived', label: 'Archived' },
   ];
   readonly filtered = computed(() =>
     this.goals().filter(

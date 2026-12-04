@@ -131,6 +131,7 @@ export interface PlanningContext {
   plan: SavedWeeklyPlan | null;
 }
 export interface EditorRequest {
+  taskLinksOnly?: boolean;
   linksOnly?: boolean;
   kind: Exclude<PlanningKind, 'import'> | GoalPlanningKind;
   goal?: Goal;
@@ -142,6 +143,36 @@ export interface EditorRequest {
   objectiveId?: string;
   date?: string;
   requestId: string;
+}
+export function planningLabels(
+  request: Pick<EditorRequest, 'kind' | 'linksOnly' | 'taskLinksOnly' | 'goalAction'>,
+): { review: string; confirm: string } {
+  if (request.linksOnly || request.taskLinksOnly)
+    return { review: 'Review links', confirm: 'Save links' };
+  if (request.kind === 'goal-action')
+    return request.goalAction === 'archive'
+      ? { review: 'Review archive', confirm: 'Archive goal' }
+      : request.goalAction === 'reopen'
+        ? { review: 'Review reopening', confirm: 'Reopen goal' }
+        : { review: 'Review validation', confirm: 'Validate goal' };
+  const labels: Partial<Record<EditorRequest['kind'], [string, string]>> = {
+    'create-goal': ['Review new goal', 'Create goal'],
+    'edit-goal': ['Review goal changes', 'Save changes'],
+    'create-task': ['Review new task', 'Create task'],
+    'edit-task': ['Review task changes', 'Save changes'],
+    'duplicate-task': ['Review duplicate task', 'Duplicate task'],
+    'move-task': ['Review reschedule', 'Reschedule task'],
+    'create-plan': ['Review new plan', 'Create plan'],
+    'edit-plan': ['Review plan changes', 'Save changes'],
+    workload: ['Review workload', 'Save workload'],
+    'delete-task': ['Review deletion', 'Delete task'],
+    'delete-plan': ['Review deletion', 'Delete plan'],
+  };
+  const [review, confirm] = labels[request.kind] ?? [
+    'Review planning changes',
+    'Confirm planning changes',
+  ];
+  return { review, confirm };
 }
 export function rebaseTaskDraft(
   original: SavedTask,

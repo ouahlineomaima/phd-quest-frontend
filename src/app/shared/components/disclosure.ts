@@ -7,7 +7,11 @@ export class Disclosure {
     const element = inject<ElementRef<HTMLDetailsElement>>(ElementRef).nativeElement;
     let attempted = false;
     const mark = () => {
-      if (attempted) element.classList.toggle('has-error', !!element.querySelector(':invalid'));
+      if (attempted)
+        element.classList.toggle(
+          'has-error',
+          !!element.querySelector(':invalid,[aria-invalid="true"]'),
+        );
     };
     const invalid = () => {
       attempted = true;

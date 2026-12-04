@@ -15,6 +15,7 @@ import { suggestedXp } from '../models/planning.models';
   template: `<div class="stack compact-form">
     <label
       >Task title<input
+        [name]="prefix() + '.title'"
         required
         maxlength="160"
         [value]="draft().title"
@@ -24,6 +25,7 @@ import { suggestedXp } from '../models/planning.models';
       <div class="scheduled-field">
         <label
           >Scheduled date<input
+            [name]="prefix() + '.date'"
             type="date"
             required
             [value]="draft().date"
@@ -43,6 +45,7 @@ import { suggestedXp } from '../models/planning.models';
       </div>
       <pq-duration-input
         [compact]="true"
+        [fieldName]="prefix() + '.estimatedMinutes'"
         [value]="draft().estimatedMinutes"
         [disabled]="protectedEstimate()"
         (changed)="estimate($event)"
@@ -54,6 +57,7 @@ import { suggestedXp } from '../models/planning.models';
     <div class="reward-row">
       <label
         >XP reward<input
+          [name]="prefix() + '.xpReward'"
           type="number"
           required
           min="0"
@@ -77,6 +81,7 @@ import { suggestedXp } from '../models/planning.models';
     }
     <label
       >Description (optional)<textarea
+        [name]="prefix() + '.description'"
         rows="2"
         maxlength="2000"
         [value]="draft().description || ''"
@@ -93,6 +98,7 @@ import { suggestedXp } from '../models/planning.models';
           [embedded]="true"
           [scrollable]="false"
           [goals]="goals()"
+          [disabled]="draft().goalIds === undefined"
           [selected]="draft().goalIds"
           [date]="draft().date"
           (changed)="patch({ goalIds: $event })"
@@ -104,6 +110,7 @@ import { suggestedXp } from '../models/planning.models';
       <div class="stack pq-disclosure-body">
         <label
           >Priority<select
+            [name]="prefix() + '.priority'"
             aria-label="Priority"
             [value]="draft().priority"
             (change)="priority($event)"
@@ -120,6 +127,7 @@ import { suggestedXp } from '../models/planning.models';
         />
         <label
           >Expected deliverable<input
+            [name]="prefix() + '.deliverable'"
             maxlength="500"
             [value]="draft().deliverable"
             (input)="patch({ deliverable: value($event) })"
@@ -188,6 +196,7 @@ import { suggestedXp } from '../models/planning.models';
 })
 export class TaskFields {
   readonly draft = input.required<TaskDraft>();
+  readonly prefix = input('task');
   readonly key = input.required<string>();
   readonly existing = input<SavedTask | null>(null);
   readonly initiallyCustom = input(false);

@@ -1,23 +1,88 @@
 <dialog
   #dialog
   class="planning-dialog pq-modal"
+  [class.pq-drawer]="drawer()"
+  [class.drawer-expanded]="expanded()"
   aria-labelledby="planning-title"
+  tabindex="-1"
   (cancel)="cancel($event)"
+  (keydown.escape)="escape($event)"
 >
-  @if (request(); as request) {
-    <form class="pq-modal-form" (submit)="review($event)">
-      <header class="pq-modal-header">
-        <h2 id="planning-title">{{ title() }}</h2>
+  @if (viewGoal(); as goal) {
+    <header class="pq-modal-header">
+      <div>
+        <p class="muted small">Goal details</p>
+        <h2 id="planning-title" tabindex="-1">{{ goal.title }}</h2>
+      </div>
+      <div class="drawer-controls">
         <button
           type="button"
+          class="button small width-control"
+          [attr.aria-expanded]="expanded()"
+          (click)="expanded.set(!expanded())"
+        >
+          <pq-icon name="collapse" />{{
+            expanded() ? 'Collapse details' : 'Expand details'
+          }}</button
+        ><button
+          type="button"
           class="icon-button"
-          aria-label="Close planning editor"
-          pqTooltip="Close"
-          [disabled]="busy()"
+          aria-label="Close goal drawer"
           (click)="cancel()"
         >
           <pq-icon name="close" />
         </button>
+      </div>
+    </header>
+    <div class="pq-modal-body" [attr.aria-busy]="detailLoading()" (scroll)="rememberGoalScroll()">
+      @if (detailLoading()) {
+        <p class="muted small" role="status">Refreshing goal details…</p>
+      }
+      @if (detailError()) {
+        <p class="warning" role="alert">{{ detailError() }}</p>
+        <button class="button small" (click)="refreshDetails()">Retry goal details</button>
+      }
+      <pq-goal-details
+        [goal]="goal"
+        [timezone]="calendarTimezone()"
+        [levels]="references.roadmap.data()"
+        [relationshipsReady]="references.roadmap.ready()"
+        [tab]="goalTab()"
+        [status]="activityStatus()"
+        (statusChanged)="activityStatus.set($event)"
+        (tabChanged)="chooseGoalTab($event)"
+        (edit)="editDetail()"
+        (link)="linkDetail()"
+        (action)="actionDetail($event)"
+      />
+      <pq-reference-status label="Roadmap" [status]="references.roadmap" />
+    </div>
+  }
+  @if (request(); as request) {
+    <form pqFormValidation class="pq-modal-form" (submit)="review($event)">
+      <header class="pq-modal-header">
+        <h2 id="planning-title">{{ title() }}</h2>
+        <div class="drawer-controls">
+          @if (drawer()) {
+            <button
+              type="button"
+              class="button small width-control"
+              [attr.aria-expanded]="expanded()"
+              (click)="expanded.set(!expanded())"
+            >
+              {{ expanded() ? 'Collapse details' : 'Expand details' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Close planning editor"
+            [disabled]="busy()"
+            (click)="cancel()"
+          >
+            <pq-icon name="close" />
+          </button>
+        </div>
       </header>
       <div class="pq-modal-body stack compact-form">
         <fieldset class="stack" [disabled]="busy()">
@@ -33,7 +98,7 @@
           @if (loading()) {
             <pq-loading label="Checking the canonical weekly period" />
           }
-          @if (!isGoal() && !isGoalAction()) {
+          @if (!isGoal() && !isGoalAction() && !taskLinksOnly()) {
             @if (context(); as context) {
               <div class="period">
                 <strong>Sunday–Saturday: {{ context.startDate }} – {{ context.endDate }}</strong>
@@ -69,6 +134,7 @@
           @if (isPlan()) {
             <label
               >Plan title<input
+                name="plan.title"
                 required
                 maxlength="160"
                 [value]="plan().title || ''"
@@ -77,11 +143,13 @@
             <div class="form-grid">
               <label
                 >Research phase (optional)<input
+                  name="plan.phase"
                   maxlength="160"
                   [value]="plan().phase || ''"
                   (input)="planChanged({ phase: value($event) })" /></label
               ><label
                 >Weekly theme (optional)<input
+                  name="plan.theme"
                   maxlength="300"
                   [value]="plan().theme || ''"
                   (input)="planChanged({ theme: value($event) })"
@@ -96,6 +164,7 @@
               (changed)="planChanged({ capacityMinutes: $event })"
             /><label
               >Plan notes<textarea
+                name="plan.notes"
                 rows="2"
                 maxlength="5000"
                 [value]="plan().notes || ''"
@@ -115,6 +184,8 @@
                     <div class="pq-disclosure-body">
                       <pq-goal-fields
                         [draft]="goal"
+                        [levels]="references.roadmap.data()"
+                        [prefix]="'plan.goals.' + index"
                         [lockedWeek]="context()?.weekId || ''"
                         (changed)="initialGoalChanged(index, $event)"
                       /><button type="button" class="button" (click)="removeInitialGoal(index)">
@@ -140,6 +211,7 @@
                     <div class="pq-disclosure-body">
                       <pq-task-fields
                         [draft]="task"
+                        [prefix]="'plan.tasks.' + index"
                         [key]="task.id!"
                         [goals]="goalChoices()"
                         [minDate]="context()?.startDate || ''"
@@ -166,7 +238,7 @@
               </p>
             }
           }
-          @if (isTask()) {
+          @if (isTask() && !taskLinksOnly()) {
             <pq-task-fields
               [draft]="task()"
               [key]="request.requestId"
@@ -195,6 +267,7 @@
           @if (isGoal() && !linksOnly()) {
             <pq-goal-fields
               [draft]="goal()"
+              [levels]="references.roadmap.data()"
               [defaultDate]="date()"
               [showActivities]="true"
               [existingTasks]="sourceGoal()?.linkedTasks || []"
@@ -212,7 +285,6 @@
                 {{ period(context) }} ·
                 {{ context.completedAt ? 'Validated' : 'Not yet validated' }}
               </p>
-              <p>{{ context.description }}</p>
             </section>
             <pq-task-links-picker
               [active]="true"
@@ -226,6 +298,24 @@
               Only activity links change. Goal metadata and manual validation are preserved. Review
               before saving.
             </p>
+          }
+          @if (taskLinksOnly()) {
+            <section class="period" aria-label="Task context">
+              <h3>{{ existingTask()?.title }}</h3>
+              <p>
+                {{ dateLabel(existingTask()!.date) }} · {{ existingTask()?.estimatedMinutes }} min ·
+                {{ existingTask()?.status }}
+              </p>
+            </section>
+            <pq-goal-picker
+              [embedded]="true"
+              [scrollable]="false"
+              [goals]="goalChoices()"
+              [disabled]="!references.goals.ready() || task().goalIds === undefined"
+              [selected]="task().goalIds"
+              [date]="task().date"
+              (changed)="taskChangedLinks($event)"
+            />
           }
           @if (isGoalAction()) {
             <p>{{ title() }}: {{ sourceGoal()?.title }}</p>
@@ -257,6 +347,7 @@
           }
           @if (
             !linksOnly() &&
+            !taskLinksOnly() &&
             (request.kind === 'workload' || (lastProjection()?.plans?.length && !isDeletion()))
           ) {
             <details
@@ -383,23 +474,32 @@
         }
       </div>
       <footer class="pq-modal-footer">
-        <button type="button" class="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button type="button" class="button" [disabled]="busy()" (click)="cancelEditor()">
+          Cancel
+        </button>
         <button
           type="submit"
           class="button"
+          [class.destructive]="request.goalAction === 'archive'"
           [class.primary]="!preview()"
-          [disabled]="busy() || loading() || (request.kind === 'create-plan' && !!context()?.plan)"
+          [disabled]="
+            busy() ||
+            loading() ||
+            (taskLinksOnly() && (!references.goals.ready() || task().goalIds === undefined)) ||
+            (request.kind === 'create-plan' && !!context()?.plan)
+          "
         >
-          {{ busy() ? 'Working...' : 'Review changes' }}
+          {{ busy() ? 'Working...' : reviewLabel() }}
         </button>
         @if (preview(); as preview) {
           <button
             type="button"
             class="button primary"
+            [class.destructive]="request.goalAction === 'archive' || isDeletion()"
             [disabled]="busy() || !preview.canConfirm"
             (click)="confirm()"
           >
-            {{ linksOnly() ? 'Save links' : 'Confirm planning changes' }}
+            {{ confirmLabel() }}
           </button>
         }
       </footer>
