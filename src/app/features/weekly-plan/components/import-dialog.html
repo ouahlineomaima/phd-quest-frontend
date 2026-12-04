@@ -28,7 +28,14 @@
     </p>
     @if (step() === 1) {
       <label class="file-choice"
-        >Select JSON file<input
+        ><pq-icon name="upload" /><span
+          ><strong>Choose a JSON file</strong
+          ><small
+            >Drop your file here or click to browse<br />.json · max 500 KiB ·
+            Sunday–Saturday</small
+          ></span
+        ><input
+          aria-label="Select JSON file"
           id="plan-file"
           type="file"
           accept=".json,application/json"
@@ -108,7 +115,7 @@
       }
       @if (step() === 2) {
         @if (lastMerge(); as merge) {
-          <details class="review-section">
+          <details pqDisclosure class="review-section">
             <summary>Merge settings &amp; proposed changes</summary>
             <div class="stack">
               <label
@@ -123,14 +130,12 @@
                 </select></label
               >
               @if (importMode() === 'merge') {
-                <label class="merge-check"
-                  ><input
-                    type="checkbox"
-                    [disabled]="busy()"
-                    [checked]="updateMetadata()"
-                    (change)="updateMetadata.set($any($event.target).checked); changed()"
-                  />Also apply the imported title and notes</label
-                >
+                <pq-switch
+                  label="Also apply the imported title and notes"
+                  [disabled]="busy()"
+                  [checked]="updateMetadata()"
+                  (changed)="updateMetadata.set($event); changed()"
+                />
               } @else {
                 <p class="muted small">
                   Only title and notes change. Tasks, goals, capacity, history and research links
@@ -147,7 +152,7 @@
               </ul>
             </div>
           </details>
-          <details class="review-section" [open]="merge.issues.length > 0">
+          <details pqDisclosure class="review-section" [open]="merge.issues.length > 0">
             <summary>
               Identity &amp; goal-period resolution · {{ merge.issues.length }} review items
             </summary>
@@ -194,7 +199,7 @@
             </div>
           </details>
           @if (importMode() === 'merge') {
-            <details class="review-section">
+            <details pqDisclosure class="review-section">
               <summary>Workload adjustments</summary>
               <div class="stack">
                 @for (plan of merge.plans; track plan.weekId) {
@@ -209,7 +214,7 @@
             </details>
           }
         }
-        <details class="review-section">
+        <details pqDisclosure class="review-section">
           <summary>Weekly goals · {{ result.plan.objectives.length }}</summary>
           <ul>
             @for (objective of result.plan.objectives; track $index) {
@@ -224,7 +229,7 @@
         <section class="days-preview">
           <h3>Daily task previews</h3>
           @for (day of result.days; track day.date) {
-            <details class="review-section">
+            <details pqDisclosure class="review-section">
               <summary>
                 {{ days[$index] }} · {{ day.date }}
                 <span>{{ day.taskCount }} tasks · {{ day.estimatedMinutes }} min</span>
@@ -240,7 +245,7 @@
           }
         </section>
         @if (result.plan.notes) {
-          <details class="review-section">
+          <details pqDisclosure class="review-section">
             <summary>Plan notes</summary>
             <p class="preview-notes">{{ result.plan.notes }}</p>
           </details>
@@ -274,7 +279,7 @@
       </button>
     } @else {
       <button class="button" [disabled]="!canValidate() || busy()" (click)="validate()">
-        Review file again
+        {{ reviewed() ? 'Review file again' : 'Review file' }}
       </button>
       @if (step() === 2) {
         <button

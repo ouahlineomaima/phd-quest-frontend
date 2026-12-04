@@ -7,11 +7,17 @@ import type { GoalChoice } from './goal.models';
   selector: 'pq-goal-picker',
   standalone: true,
   imports: [Icon],
-  template: `<section class="stack goal-picker" aria-label="Contributing goals">
-    <div>
-      <h3>Contributing goals</h3>
-      <p class="muted small">Select the goals this task helps achieve. Links are optional.</p>
-    </div>
+  template: `<section
+    class="stack goal-picker"
+    [class.embedded]="embedded()"
+    aria-label="Contributing goals"
+  >
+    @if (!embedded()) {
+      <div>
+        <h3>Contributing goals</h3>
+        <p class="muted small">Select the goals this task helps achieve. Links are optional.</p>
+      </div>
+    }
     <label
       >Search goals<input type="search" [value]="search()" (input)="search.set(value($event))"
     /></label>
@@ -60,6 +66,11 @@ import type { GoalChoice } from './goal.models';
         border: 1px solid var(--border);
         border-radius: 12px;
       }
+      .goal-picker.embedded {
+        padding: 0;
+        border: 0;
+        gap: var(--space-12);
+      }
       .goal-picker h3 {
         font-size: 13px;
       }
@@ -107,6 +118,7 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
+  readonly embedded = input(false);
   readonly scrollable = input(true);
   readonly goals = input<GoalChoice[]>([]);
   readonly selected = input<string[] | undefined>([]);

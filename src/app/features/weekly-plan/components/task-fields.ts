@@ -3,13 +3,15 @@ import { Component, computed, effect, input, output, signal } from '@angular/cor
 import { DurationInput } from './duration-input';
 import type { GoalChoice } from '../../goals/goal.models';
 import { GoalPicker } from '../../goals/goal-picker';
+import { Disclosure } from '../../../shared/components/disclosure';
+import { Switch } from '../../../shared/components/switch';
 import type { SavedTask } from '../models/weekly-plan.models';
 import type { TaskDraft } from '../models/planning.models';
 import { suggestedXp } from '../models/planning.models';
 @Component({
   selector: 'pq-task-fields',
   standalone: true,
-  imports: [DurationInput, GoalPicker],
+  imports: [DurationInput, GoalPicker, Disclosure, Switch],
   template: `<div class="stack compact-form">
     <label
       >Task title<input
@@ -19,25 +21,33 @@ import { suggestedXp } from '../models/planning.models';
         (input)="patch({ title: value($event) })"
     /></label>
     <div class="form-grid">
-      <label
-        >Scheduled date<input
-          type="date"
-          required
-          [value]="draft().date"
-          [readOnly]="dateReadonly()"
-          [min]="minDate()"
-          [max]="maxDate()"
-          (input)="patch({ date: value($event) })"
-      /></label>
+      <div class="scheduled-field">
+        <label
+          >Scheduled date<input
+            type="date"
+            required
+            [value]="draft().date"
+            [readOnly]="dateReadonly()"
+            [min]="minDate()"
+            [max]="maxDate()"
+            [attr.aria-describedby]="'task-date-help-' + key()"
+            (input)="patch({ date: value($event) })"
+        /></label>
+        <p class="date-help" [id]="'task-date-help-' + key()">
+          {{
+            dateReadonly()
+              ? 'Use Reschedule Task to change its date safely.'
+              : 'Choose the day for this task.'
+          }}
+        </p>
+      </div>
       <pq-duration-input
+        [compact]="true"
         [value]="draft().estimatedMinutes"
         [disabled]="protectedEstimate()"
         (changed)="estimate($event)"
       />
     </div>
-    @if (dateReadonly()) {
-      <p class="muted small">Use Reschedule Task to change its date safely.</p>
-    }
     @if (protectedEstimate()) {
       <p class="muted small">The task is no longer pending; its estimated duration is protected.</p>
     }
@@ -73,16 +83,25 @@ import { suggestedXp } from '../models/planning.models';
         (input)="patch({ description: value($event) })"
       ></textarea>
     </label>
-    <pq-goal-picker
-      [scrollable]="false"
-      [goals]="goals()"
-      [selected]="draft().goalIds"
-      [date]="draft().date"
-      (changed)="patch({ goalIds: $event })"
-    />
-    <details>
+    <details pqDisclosure>
+      <summary>
+        Contributing goals
+        <span class="disclosure-count">{{ draft().goalIds?.length || 0 }} selected</span>
+      </summary>
+      <div class="pq-disclosure-body">
+        <pq-goal-picker
+          [embedded]="true"
+          [scrollable]="false"
+          [goals]="goals()"
+          [selected]="draft().goalIds"
+          [date]="draft().date"
+          (changed)="patch({ goalIds: $event })"
+        />
+      </div>
+    </details>
+    <details pqDisclosure>
       <summary>Additional task details</summary>
-      <div class="stack additional">
+      <div class="stack pq-disclosure-body">
         <label
           >Priority<select
             aria-label="Priority"
@@ -94,13 +113,11 @@ import { suggestedXp } from '../models/planning.models';
             <option value="high">High</option>
           </select></label
         >
-        <label class="check-option"
-          ><input
-            type="checkbox"
-            [checked]="draft().isOptional"
-            (change)="patch({ isOptional: checked($event) })"
-          />Optional task</label
-        >
+        <pq-switch
+          label="Optional task"
+          [checked]="draft().isOptional"
+          (changed)="patch({ isOptional: $event })"
+        />
         <label
           >Expected deliverable<input
             maxlength="500"
@@ -132,6 +149,21 @@ import { suggestedXp } from '../models/planning.models';
       .form-grid {
         align-items: start;
       }
+      .date-help {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: var(--text-caption);
+        font-weight: 400;
+        line-height: 1.5;
+      }
+      .scheduled-field input {
+        height: max(var(--control-md), calc(1.6em + 18px));
+      }
+      @media (max-width: 600px) {
+        .scheduled-field input {
+          height: max(var(--control-touch), calc(1.6em + 18px));
+        }
+      }
       .goal-options {
         max-height: 220px;
         overflow: auto;
@@ -150,11 +182,6 @@ import { suggestedXp } from '../models/planning.models';
         display: block;
         color: var(--muted);
         font-size: 10px;
-      }
-      summary {
-        cursor: pointer;
-        color: var(--primary-text);
-        font-size: 12px;
       }
     `,
   ],

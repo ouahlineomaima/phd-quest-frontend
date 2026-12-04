@@ -68,12 +68,25 @@ export class Toasts {
 
   private present(): void {
     const element = this.stack().nativeElement;
-    const parent = document.querySelector('dialog:modal') ?? this.home;
+    const modal = document.querySelector('dialog:modal');
+    const body = modal?.querySelector('.pq-modal-body');
+    const header = modal?.querySelector('header');
+    const parent = body?.parentNode ?? header?.parentNode ?? modal ?? this.home;
     if (!parent) return;
+    // Use reserved flow space inside dialogs, never a floating layer over close/save controls.
+    const inModal = !!modal;
+    if (element.matches(':popover-open') && (inModal || element.parentNode !== parent))
+      element.hidePopover();
+    if (inModal) element.removeAttribute('popover');
+    else if (!element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
+    element.classList.toggle('in-modal', inModal);
+    element.classList.toggle('has-items', this.toasts.items().length > 0);
     if (element.parentNode !== parent) {
-      if (element.matches(':popover-open')) element.hidePopover();
-      parent.appendChild(element);
+      if (body) parent.insertBefore(element, body);
+      else if (header) parent.insertBefore(element, header.nextSibling);
+      else parent.appendChild(element);
     }
+    if (inModal) return;
     if (this.toasts.items().length) {
       if (!element.matches(':popover-open')) element.showPopover();
     } else if (element.matches(':popover-open')) element.hidePopover();

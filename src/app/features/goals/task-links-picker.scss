@@ -64,15 +64,11 @@ select {
 .picker-controls > label:first-child {
   grid-column: 1/-1;
 }
-.selection-review summary {
-  cursor: pointer;
-  font-size: var(--text-caption);
-  color: var(--primary-text);
-}
 .selection-review[open] .selected-tasks {
   margin-top: var(--space-8);
 }
 .selection-count {
+  margin-left: var(--space-8);
   color: var(--muted);
   font-size: var(--text-caption);
   font-weight: 400;

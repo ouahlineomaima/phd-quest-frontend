@@ -16,9 +16,7 @@ fieldset {
   gap: 12px;
 }
 .period,
-.review,
-.draft-item,
-.workload-section {
+.review {
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -34,14 +32,6 @@ fieldset {
 }
 .draft-item {
   margin-top: 8px;
-}
-.draft-item summary,
-.workload-section > summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 12px;
-  color: var(--primary-text);
 }
 .draft-item > button {
   margin-top: 12px;
@@ -78,9 +68,7 @@ fieldset {
     grid-template-columns: 1fr;
   }
   .period,
-  .review,
-  .draft-item,
-  .workload-section {
+  .review {
     padding: 12px;
   }
 }

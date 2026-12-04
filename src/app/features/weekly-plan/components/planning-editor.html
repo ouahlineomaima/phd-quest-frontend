@@ -110,15 +110,17 @@
                   Goals already associated with this week remain available without duplication.
                 </p>
                 @for (goal of plan().goals || []; track goal.draftId; let index = $index) {
-                  <details class="draft-item" open>
+                  <details pqDisclosure class="draft-item" open>
                     <summary>Goal {{ index + 1 }}: {{ goal.title || 'Untitled' }}</summary>
-                    <pq-goal-fields
-                      [draft]="goal"
-                      [lockedWeek]="context()?.weekId || ''"
-                      (changed)="initialGoalChanged(index, $event)"
-                    /><button type="button" class="button" (click)="removeInitialGoal(index)">
-                      Remove draft goal
-                    </button>
+                    <div class="pq-disclosure-body">
+                      <pq-goal-fields
+                        [draft]="goal"
+                        [lockedWeek]="context()?.weekId || ''"
+                        (changed)="initialGoalChanged(index, $event)"
+                      /><button type="button" class="button" (click)="removeInitialGoal(index)">
+                        Remove draft goal
+                      </button>
+                    </div>
                   </details>
                 }
                 <button
@@ -133,18 +135,20 @@
               <section class="stack">
                 <h3>Initial tasks (optional)</h3>
                 @for (task of plan().tasks || []; track task.id; let index = $index) {
-                  <details class="draft-item" open>
+                  <details pqDisclosure class="draft-item" open>
                     <summary>Task {{ index + 1 }}: {{ task.title || 'Untitled' }}</summary>
-                    <pq-task-fields
-                      [draft]="task"
-                      [key]="task.id!"
-                      [goals]="goalChoices()"
-                      [minDate]="context()?.startDate || ''"
-                      [maxDate]="context()?.endDate || ''"
-                      (changed)="initialTaskChanged(index, $event)"
-                    /><button type="button" class="button" (click)="removeInitialTask(index)">
-                      Remove draft task
-                    </button>
+                    <div class="pq-disclosure-body">
+                      <pq-task-fields
+                        [draft]="task"
+                        [key]="task.id!"
+                        [goals]="goalChoices()"
+                        [minDate]="context()?.startDate || ''"
+                        [maxDate]="context()?.endDate || ''"
+                        (changed)="initialTaskChanged(index, $event)"
+                      /><button type="button" class="button" (click)="removeInitialTask(index)">
+                        Remove draft task
+                      </button>
+                    </div>
                   </details>
                 }
                 <button
@@ -256,27 +260,30 @@
             (request.kind === 'workload' || (lastProjection()?.plans?.length && !isDeletion()))
           ) {
             <details
+              pqDisclosure
               class="workload-section"
               [open]="request.kind === 'workload' || !!lastProjection()?.issues?.length"
             >
               <summary>Adjust workload without losing this draft</summary>
-              <p class="muted small">
-                Review again after adjusting capacity or pending estimates. One confirmation saves
-                everything together.
-              </p>
-              @if (adjustments().length) {
-                <button type="button" class="button" (click)="discardWorkload()">
-                  Discard workload adjustments
-                </button>
-              }
-              @for (plan of workloadPlans(); track plan.weekId) {
-                <pq-workload-editor
-                  [plan]="plan"
-                  [draft]="adjustment(plan.weekId)"
-                  [version]="version(plan.weekId)"
-                  (changed)="adjustmentChanged($event)"
-                />
-              }
+              <div class="pq-disclosure-body">
+                <p class="muted small">
+                  Review again after adjusting capacity or pending estimates. One confirmation saves
+                  everything together.
+                </p>
+                @if (adjustments().length) {
+                  <button type="button" class="button" (click)="discardWorkload()">
+                    Discard workload adjustments
+                  </button>
+                }
+                @for (plan of workloadPlans(); track plan.weekId) {
+                  <pq-workload-editor
+                    [plan]="plan"
+                    [draft]="adjustment(plan.weekId)"
+                    [version]="version(plan.weekId)"
+                    (changed)="adjustmentChanged($event)"
+                  />
+                }
+              </div>
             </details>
           }
         </fieldset>

@@ -18,11 +18,12 @@ import type { LinkedTask } from '../../core/services/research-api';
 import type { SavedWeeklyPlan, WeekSummary } from '../weekly-plan/models/weekly-plan.models';
 import { weekDates } from '../weekly-plan/models/weekly-plan.models';
 import { goalFitsDate } from './goal.models';
+import { Disclosure } from '../../shared/components/disclosure';
 import type { GoalDraft } from './goal.models';
 @Component({
   selector: 'pq-task-links-picker',
   standalone: true,
-  imports: [Notification, Loading],
+  imports: [Notification, Loading, Disclosure],
   templateUrl: './task-links-picker.html',
   styleUrl: './task-links-picker.scss',
 })

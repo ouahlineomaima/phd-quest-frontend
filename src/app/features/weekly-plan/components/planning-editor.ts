@@ -46,6 +46,7 @@ import {
 import { TaskLinksPicker } from '../../goals/task-links-picker';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Tooltip } from '../../../shared/components/tooltip';
+import { Disclosure } from '../../../shared/components/disclosure';
 import type { GoalDraft, GoalChoice } from '../../goals/goal.models';
 import type { Goal } from '../../../core/services/research-api';
 import { GoalType, GoalStatus } from '../../../shared/models/domain.enums';
@@ -65,6 +66,7 @@ import { WorkloadEditor } from './workload-editor';
     TaskLinksPicker,
     Icon,
     Tooltip,
+    Disclosure,
   ],
   templateUrl: './planning-editor.html',
   styleUrl: './planning-editor.scss',

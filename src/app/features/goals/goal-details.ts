@@ -7,10 +7,11 @@ import type { Goal } from '../../core/services/research-api';
 import { PlanningApi, watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { goalPeriod } from './goal.models';
 import { Icon } from '../../shared/components/icon/icon';
+import { Disclosure } from '../../shared/components/disclosure';
 @Component({
   selector: 'pq-goal-details',
   standalone: true,
-  imports: [Icon],
+  imports: [Icon, Disclosure],
   template: `<dialog
     #dialog
     class="pq-modal"
@@ -47,24 +48,29 @@ import { Icon } from '../../shared/components/icon/icon';
           }
         </section>
         @if (goal.migrationSources?.length) {
-          <details>
+          <details pqDisclosure>
             <summary>Preserved legacy history</summary>
-            @for (source of goal.migrationSources; track source.planId + ':' + source.objectiveId) {
-              <p class="small">
-                {{ source.title }} · Week {{ source.weekId }} ·
-                {{
-                  source.validatedAt
-                    ? 'Validated ' + source.validatedAt
-                    : 'Not validated at migration'
-                }}
-              </p>
-              @if (source.description) {
-                <p>{{ source.description }}</p>
+            <div class="pq-disclosure-body">
+              @for (
+                source of goal.migrationSources;
+                track source.planId + ':' + source.objectiveId
+              ) {
+                <p class="small">
+                  {{ source.title }} · Week {{ source.weekId }} ·
+                  {{
+                    source.validatedAt
+                      ? 'Validated ' + source.validatedAt
+                      : 'Not validated at migration'
+                  }}
+                </p>
+                @if (source.description) {
+                  <p>{{ source.description }}</p>
+                }
+                @if (source.deliverable) {
+                  <p>{{ source.deliverable }}</p>
+                }
               }
-              @if (source.deliverable) {
-                <p>{{ source.deliverable }}</p>
-              }
-            }
+            </div>
           </details>
         }
       </div>
@@ -97,8 +103,7 @@ import { Icon } from '../../shared/components/icon/icon';
         font-size: 17px;
         overflow-wrap: anywhere;
       }
-      h4,
-      summary {
+      h4 {
         font-size: 12px;
         margin-bottom: 10px;
       }
@@ -108,8 +113,7 @@ import { Icon } from '../../shared/components/icon/icon';
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
-      section,
-      details {
+      section {
         border-top: 1px solid var(--border);
         padding-top: 14px;
       }

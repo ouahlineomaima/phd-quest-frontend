@@ -70,8 +70,52 @@ Screenshots: `weekly-{1440,1280,390}-{dark,light}.png`, `tasks-{dark,light}.png`
 `task-{dark,light}.png`, `link-activities{,-mobile}.png`, `import-review{,-mobile}.png`.
 Only the test browser's own synthetic login/logout session was created and revoked.
 Persisted confirmation/replay, provider tests and broad earlier suites were intentionally not
-repeated. Existing top-right error toasts may cover the header's close area; fixed Cancel and
-Escape remain available. The approved toast behavior is unchanged by this review.
+repeated. The original top-right toast overlap is addressed by the shared notification flow
+described in the final refinements below.
 
 Review 03 is ready for manual acceptance at `http://localhost:4200/app/weekly-plan`.
 No next review is started.
+
+## Final refinements
+
+All other Review 03 changes were manually approved by the user. This refinement keeps the
+approved page/task-card/sidebar layouts and fixed modal header/footer actions.
+
+- Date and estimated-duration inputs align at consistent heights. The date helper stays
+  below its field. Other duration consumers retain their existing layout.
+- Native shared disclosures replace text-link treatments in reviewed planning/goal/import
+  modals. They retain mounted form controls, use full-width keyboard-accessible headers and
+  far-right chevrons, and open/flag sections containing attempted invalid fields. Contributing
+  goals shows its selected count when collapsed. Unresolved server conflicts stay prominent.
+- Reusable Switch supplies binary draft options; Optional task and applying imported metadata
+  use it. Multi-select goals/activities and explicit deletion acknowledgements retain checkboxes.
+  No switch introduces automatic saving or changes review/confirmation semantics.
+- The dashed upload area is restored with one native file input. The three import stages and
+  all merge safeguards remain. First/subsequent labels are Review file / Review file again.
+- One centralized notification host reserves bounded space between modal header and body;
+  long/stacked errors cannot obscure the X or footer. Outside modals it remains top-right.
+
+Refinement browser evidence and screenshots are ignored under
+`.artifacts/feature-3.13/review-03/refinements/`. Checks use the existing synthetic account,
+real read-only previews and browser-only error/confirmation fixtures, block research writes,
+and compare the complete research export before/after. Native hidden-field validation uses a
+temporary browser-only constraint fixture. No backend, real data or deployment changes occur.
+
+| Final refinement check                                          | Result                                                                                                               |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Dark/light task editor at 1440×900, 1280×600 and 390×844        | PASS — 6 cases, including alignment, keyboard switches, goal-checkbox retention and disclosure state                 |
+| Dark/light import at laptop/mobile sizes                        | PASS — 4 cases, including full-area file selection, first/subsequent review labels, chevrons and switch invalidation |
+| Dark/light long/stacked notifications at laptop/mobile sizes    | PASS — 4 cases; close and Cancel hit targets unobstructed; normal host restored after closing                        |
+| 200% task-form text spot check                                  | PASS — inputs grow and modal body/footer remain usable                                                               |
+| Targeted Switch, toast queue/expiry and XP behavior             | PASS — 5 logic tests                                                                                                 |
+| Browser errors / attempted research writes / export fingerprint | None / none / unchanged                                                                                              |
+
+The final frontend production build passed at 318.00 kB initial bundle, within existing budgets.
+Targeted lint, formatting and whitespace checks passed without warnings.
+
+The 14-case responsive report is `refinements/verification-responsive.json`; the additional
+text-scaling spot check is `refinements/verification.json`. Screenshots use `task-*`, `file-*`
+and `notifications-*` prefixes in the same ignored directory. No previous broad suites or
+live provider tests were repeated. Chrome-only checks and browser confirmation/error fixtures
+remain the verification boundary; manual acceptance and broader assistive-technology review
+are pending for these final refinements. Earlier Review 03 changes remain manually approved.

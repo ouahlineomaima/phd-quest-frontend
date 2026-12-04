@@ -201,3 +201,49 @@ their approved screen reviews. No UI library, dependency or architectural replac
 
 These patterns do not introduce tracking or change domain calculations. Apply the modal frame
 incrementally to later reviews; unreviewed dialogs retain their existing behavior.
+
+## Shared disclosure and Switch conventions — Review 03 refinements
+
+Use native `<details pqDisclosure>` with one `<summary>` and `.pq-disclosure-body` for
+optional modal sections. The shared directive supplies `.pq-disclosure`; styles provide a
+bordered surface, consistent padding, readable title and far-right chevron. The whole summary
+is the native clickable/focusable control, with Enter/Space and native expanded semantics.
+Keep controls mounted inside the details; do not use conditional rendering to hide its body.
+Collapsing must preserve draft values, selected references and validation. Invalid events
+open affected sections before native form validation focuses the field. An attempted invalid
+section retains a visible “Check fields” marker until corrected. Server conflicts and unresolved
+identity/promotion messages stay outside collapsible content as well as near their controls.
+Counts belong in the summary when useful, such as contributing goals or selected activities.
+
+`<pq-switch label="Optional task" [checked]="value" [disabled]="busy" (changed)="updateDraft($event)" />`
+is the shared binary control. It uses a native `type="button"` with `role="switch"`, a stable
+accessible label, `aria-checked`, visible keyboard focus, Space/Enter activation, disabled
+behavior, a neutral inactive track, violet active track and sliding thumb. It supports both
+themes, reduced motion and forced colors. Its boolean output changes draft state only;
+existing validation and explicit review/save/confirmation still apply. Native fieldset
+disabling continues to work. The separate approved sun/moon theme switch retains its design.
+
+| Use                                                                                     | Control                  |
+| --------------------------------------------------------------------------------------- | ------------------------ |
+| Independent binary option/settings, such as Optional task or applying imported metadata | `pq-switch`              |
+| Selecting several contributing goals or linked activities                               | Native checkboxes        |
+| Explicit destructive acknowledgement/consent, such as confirming deletion               | Required native checkbox |
+
+Apply this distinction in subsequent reviews. Do not convert multi-selection or required
+acknowledgements into switches. Current reviewed forms use Switch for Optional task and
+“Also apply the imported title and notes”; toggling either does not save automatically.
+
+Task date/duration inputs share the compact control height. Compact duration controls retain
+accessible Hours/Minutes labels without adding a second visible label row. Date helper text
+stays directly below and is associated with its input. Other duration-control consumers keep
+their default layout. Control heights grow with enlarged text rather than clipping it at the
+nominal pixel height. The import drop area restores the dashed upload surface using a single
+native file input across the entire area; review labels distinguish the first review from
+subsequent attempts without changing the three-stage workflow.
+
+The centralized toast host uses top-right popovers outside dialogs. Inside an active modal,
+the same host moves into reserved document flow between its header and body. The bounded,
+scrollable notification area consumes body space, never covers the X or fixed footer, and
+keeps dismissal controls usable inside the modal's focus scope. Closing the modal returns
+notifications to the normal top-right host. Queuing, expiry/pause, live announcements and
+error dismissal rules stay centralized in `ToastService`; features must not create local hosts.

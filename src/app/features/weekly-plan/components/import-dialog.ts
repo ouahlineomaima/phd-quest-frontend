@@ -14,11 +14,13 @@ import { PlanTask } from './plan-task';
 import { PlanningApi } from '../services/planning-api';
 import type { PlanningCommand, PlanningPreview, WorkloadDraft } from '../models/planning.models';
 import { WorkloadEditor } from './workload-editor';
+import { Disclosure } from '../../../shared/components/disclosure';
+import { Switch } from '../../../shared/components/switch';
 
 @Component({
   selector: 'pq-import-dialog',
   standalone: true,
-  imports: [Notification, Badge, Loading, Icon, PlanTask, WorkloadEditor],
+  imports: [Notification, Badge, Loading, Icon, PlanTask, WorkloadEditor, Disclosure, Switch],
   templateUrl: './import-dialog.html',
   styleUrl: './import-dialog.scss',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -48,6 +50,7 @@ export class ImportDialog implements AfterViewInit {
   }
   readonly scopeLabel = goalTypeLabel;
   readonly step = signal<1 | 2 | 3>(1);
+  readonly reviewed = signal(false);
   reviewImport() {
     if (this.stage() === 'preview' && this.preview()?.canImport && this.merge()?.canConfirm)
       this.step.set(3);
@@ -102,6 +105,7 @@ export class ImportDialog implements AfterViewInit {
     )
       return;
     this.requestId = crypto.randomUUID();
+    this.reviewed.set(false);
     this.step.set(1);
     this.merge.set(null);
     this.lastMerge.set(null);
@@ -142,6 +146,7 @@ export class ImportDialog implements AfterViewInit {
     this.preview.set(null);
     this.error.set(null);
     this.stage.set('validating');
+    this.reviewed.set(true);
     this.step.set(2);
     this.api
       .preview(this.source)

@@ -16,9 +16,9 @@
       remains manual.
     </p>
   </div>
-  <details class="selection-review">
+  <details pqDisclosure class="selection-review">
     <summary>Review selected activities ({{ selected().length }})</summary>
-    <div class="selected-tasks">
+    <div class="selected-tasks pq-disclosure-body">
       @for (task of picked(); track task.sourceId) {
         <div class="picked-task">
           <span

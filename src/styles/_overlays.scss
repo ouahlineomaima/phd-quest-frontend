@@ -65,6 +65,69 @@
   background: var(--border);
 }
 /* Opt-in modal frame: header/footer stay visible; only the body scrolls. */
+.pq-disclosure {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  min-width: 0;
+  padding: 0;
+}
+.pq-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  list-style: none;
+  padding: var(--space-12);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pq-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.pq-disclosure > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin-left: auto;
+  margin-right: 3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--motion-fast);
+}
+.pq-disclosure[open] > summary::after {
+  transform: rotate(45deg);
+}
+.pq-disclosure > summary:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+  border-radius: var(--radius-8);
+}
+.pq-disclosure-body {
+  padding: 0 var(--space-12) var(--space-12);
+}
+.pq-disclosure.has-error {
+  border-color: var(--error);
+}
+.pq-disclosure.has-error > summary::before {
+  content: 'Check fields';
+  order: 1;
+  font-size: var(--text-caption);
+  color: var(--error);
+}
+.pq-disclosure.has-error > summary::after {
+  order: 2;
+}
+.pq-disclosure > summary .disclosure-count {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
 .pq-modal {
   width: min(var(--modal-width, 850px), calc(100vw - 24px));
   max-height: calc(100dvh - 24px);

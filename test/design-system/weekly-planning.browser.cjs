@@ -7,7 +7,10 @@ const backend = path.resolve(__dirname, '../../../phd-quest-backend');
 const { configuration } = require(path.join(backend, 'scripts/ux-demo/config.cjs'));
 const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'));
 const origin = 'http://localhost:4200';
-const output = path.resolve('.artifacts/feature-3.13/review-03');
+const output = path.resolve(
+  '.artifacts/feature-3.13/review-03',
+  process.env.PHDQ_REVIEW_CASE?.toLowerCase().includes('refinement') ? 'refinements' : '.',
+);
 const digest = (data) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 async function main() {
   const cfg = configuration();
@@ -97,10 +100,16 @@ async function main() {
         if (url.origin !== origin) return route.abort('blockedbyclient');
         if (url.pathname === '/api/weekly-plans/planning/confirm') {
           confirmations.push(request.postDataJSON());
-          return mode === 'stale'
+          return mode === 'stale' || mode === 'toast-stress'
             ? route.fulfill({
                 status: 409,
-                json: { code: 'STALE_PREVIEW', message: 'Synthetic stale preview; review again.' },
+                json: {
+                  code: 'STALE_PREVIEW',
+                  message:
+                    mode === 'toast-stress'
+                      ? 'Synthetic review failure. '.repeat(30)
+                      : 'Synthetic stale preview; review again.',
+                },
               })
             : route.fulfill({
                 status: 201,
@@ -163,6 +172,148 @@ async function main() {
       await page.locator('.day-navigation button').first().waitFor({ state: 'visible' });
     };
     await weekly();
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 600],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const dark of [true, false])
+        await check(
+          `Refinement task ${width} ${dark ? 'dark' : 'light'}: alignment, disclosures and switches`,
+          async () => {
+            await theme(dark);
+            await page.getByRole('button', { name: 'New task', exact: true }).click();
+            await modal
+              .getByLabel('Task title', { exact: true })
+              .fill('Synthetic refinement draft');
+            await modal.locator('.period strong').waitFor();
+            const date = await modal.getByLabel('Scheduled date', { exact: true }).boundingBox();
+            const hours = await modal.getByLabel('Hours', { exact: true }).boundingBox();
+            if (width > 600)
+              assert.ok(
+                Math.abs(date.y - hours.y) < 2,
+                `Date and duration inputs align (${date.y} / ${hours.y})`,
+              );
+            const helper = await modal.locator('.date-help').boundingBox();
+            assert.ok(
+              helper.y >= date.y + date.height && helper.y - date.y - date.height < 10,
+              'Date help stays directly below its field',
+            );
+            const goalsSummary = modal.locator('summary').filter({ hasText: 'Contributing goals' });
+            assert.ok((await goalsSummary.innerText()).includes('0 selected'));
+            await goalsSummary.focus();
+            await page.keyboard.press('Enter');
+            const choice = modal.locator('.goal-option input:not(:disabled)').first();
+            await choice.waitFor();
+            await choice.check();
+            await goalsSummary.focus();
+            await page.keyboard.press('Space');
+            assert.equal(await choice.isVisible(), false);
+            await page.waitForFunction(() =>
+              globalThis.document
+                .querySelector('pq-task-fields summary')
+                .textContent.includes('1 selected'),
+            );
+            await goalsSummary.click();
+            assert.equal(await choice.isChecked(), true);
+            await goalsSummary.click();
+            const additional = modal
+              .locator('summary')
+              .filter({ hasText: 'Additional task details' });
+            await additional.click();
+            const toggle = modal.getByRole('switch', { name: 'Optional task', exact: true });
+            await toggle.waitFor();
+            assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+            const idle = await toggle
+              .locator('.switch-track')
+              .evaluate((el) => globalThis.getComputedStyle(el).backgroundColor);
+            const previewCount = previewCommands.length;
+            await toggle.focus();
+            await page.keyboard.press('Space');
+            await page.waitForFunction(
+              () =>
+                globalThis.document
+                  .querySelector('pq-switch button')
+                  .getAttribute('aria-checked') === 'true',
+            );
+            await page.waitForTimeout(180);
+            assert.notEqual(
+              await toggle
+                .locator('.switch-track')
+                .evaluate((el) => globalThis.getComputedStyle(el).backgroundColor),
+              idle,
+            );
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(
+              () =>
+                globalThis.document
+                  .querySelector('pq-switch button')
+                  .getAttribute('aria-checked') === 'false',
+            );
+            await toggle.click();
+            await modal.getByLabel('Expected deliverable', { exact: true }).fill('Retained output');
+            await additional.click();
+            await additional.click();
+            assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+            assert.equal(
+              await modal.getByLabel('Expected deliverable', { exact: true }).inputValue(),
+              'Retained output',
+            );
+            assert.equal(
+              previewCommands.length,
+              previewCount,
+              'Switches do not review or save automatically',
+            );
+            if (width === 1280 && dark) {
+              const deliverable = modal.getByLabel('Expected deliverable', { exact: true });
+              await deliverable.evaluate((el) => (el.required = true));
+              await deliverable.fill('');
+              await additional.click();
+              await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+              assert.equal(await additional.locator('..').getAttribute('open'), '');
+              assert.equal(
+                await additional.locator('..').evaluate((el) => el.classList.contains('has-error')),
+                true,
+              );
+              assert.equal(
+                previewCommands.length,
+                previewCount,
+                'Hidden invalid controls block preview',
+              );
+              await deliverable.fill('Corrected output');
+              await deliverable.evaluate((el) => (el.required = false));
+              assert.equal(
+                await additional.locator('..').evaluate((el) => el.classList.contains('has-error')),
+                false,
+              );
+              await page.evaluate(
+                () => (globalThis.document.documentElement.style.fontSize = '200%'),
+              );
+              const scaled = await modal.getByLabel('Hours', { exact: true }).evaluate((el) => {
+                const style = globalThis.getComputedStyle(el);
+                return {
+                  height: el.getBoundingClientRect().height,
+                  needed: parseFloat(style.fontSize) * 1.6 + 18,
+                };
+              });
+              assert.ok(scaled.height >= scaled.needed - 1, 'Compact inputs grow for 200% text');
+              await frame();
+              await page.evaluate(() =>
+                globalThis.document.documentElement.style.removeProperty('font-size'),
+              );
+            }
+            await frame();
+            await modal
+              .locator('.pq-modal-body')
+              .evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+            await page.screenshot({
+              path: path.join(output, `task-${width}-${dark ? 'dark' : 'light'}.png`),
+            });
+            await close();
+          },
+        );
+    }
     await check(
       'Authoritative summary, daily completion and production sidebar typography',
       async () => {
@@ -477,6 +628,183 @@ async function main() {
       },
     );
     await weekly();
+    for (const [width, height] of [
+      [1280, 600],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const dark of [true, false])
+        await check(
+          `Refinement import ${width} ${dark ? 'dark' : 'light'}: file area, chevrons and switch review gating`,
+          async () => {
+            await theme(dark);
+            await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
+            await modal.locator('input[type=file]').waitFor();
+            assert.equal(
+              await modal.getByRole('button', { name: 'Review file', exact: true }).count(),
+              1,
+            );
+            assert.equal(await modal.locator('input[type=file]').count(), 1);
+            await page.screenshot({
+              path: path.join(output, `file-${width}-${dark ? 'dark' : 'light'}.png`),
+            });
+            const imported = {
+              schemaVersion: 1,
+              weekId: plan.weekId,
+              startDate: plan.startDate,
+              endDate: plan.endDate,
+              title: plan.title,
+              objectives: plan.objectives.length ? plan.objectives : ['Synthetic review outcome'],
+              tasks: plan.tasks.map((t) =>
+                Object.fromEntries(
+                  [
+                    'id',
+                    'date',
+                    'title',
+                    'description',
+                    'estimatedMinutes',
+                    'xpReward',
+                    'priority',
+                    'isOptional',
+                    'deliverable',
+                  ]
+                    .filter((k) => t[k] !== undefined)
+                    .map((k) => [k, t[k]]),
+                ),
+              ),
+            };
+            mode = 'import-valid';
+            const chooser = page.waitForEvent('filechooser');
+            await modal.locator('.file-choice').click();
+            await (
+              await chooser
+            ).setFiles({
+              name: 'synthetic-refinement.json',
+              mimeType: 'application/json',
+              buffer: Buffer.from(JSON.stringify(imported)),
+            });
+            await modal.getByRole('button', { name: 'Review file again', exact: true }).waitFor();
+            await page.waitForFunction(
+              () =>
+                !globalThis.document.querySelector('dialog:modal .pq-modal-footer .primary')
+                  .disabled,
+            );
+            const summary = modal
+              .locator('summary')
+              .filter({ hasText: 'Merge settings & proposed changes' });
+            await summary.click();
+            assert.equal(
+              await summary.evaluate((el) => globalThis.getComputedStyle(el).listStyleType),
+              'none',
+            );
+            assert.equal(
+              await summary.evaluate((el) => globalThis.getComputedStyle(el).display),
+              'flex',
+            );
+            const arrowMargin = await summary.evaluate(
+              (el) => globalThis.getComputedStyle(el, '::after').marginLeft,
+            );
+            assert.ok(
+              arrowMargin === 'auto' || Number.parseFloat(arrowMargin) >= 0,
+              'Trailing chevron uses available header space',
+            );
+            const toggle = modal.getByRole('switch', {
+              name: 'Also apply the imported title and notes',
+              exact: true,
+            });
+            const previews = previewCommands.length;
+            await toggle.focus();
+            await page.keyboard.press('Space');
+            await page.waitForFunction(
+              () =>
+                globalThis.document.querySelector('dialog:modal .pq-modal-footer .primary')
+                  .disabled,
+            );
+            assert.equal(previewCommands.length, previews);
+            assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+            await summary.click();
+            await summary.click();
+            assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+            await frame();
+            await close();
+            mode = 'normal';
+          },
+        );
+    }
+    for (const [width, height] of [
+      [1280, 600],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const dark of [true, false])
+        await check(
+          `Refinement notifications ${width} ${dark ? 'dark' : 'light'}: unobstructed modal actions`,
+          async () => {
+            await theme(dark);
+            await openGoal('Edit goal');
+            await modal
+              .getByLabel('Goal title', { exact: true })
+              .fill(target.title + ' notification draft');
+            await modal.getByRole('button', { name: 'Review changes', exact: true }).click();
+            await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
+            mode = 'toast-stress';
+            await modal
+              .getByRole('button', { name: 'Confirm planning changes', exact: true })
+              .click();
+            await modal.locator('.toast-stack.in-modal.has-items').waitFor();
+            const geometry = await modal.evaluate((el) => {
+              const header = el.querySelector('.pq-modal-header').getBoundingClientRect(),
+                toast = el.querySelector('.toast-stack').getBoundingClientRect(),
+                body = el.querySelector('.pq-modal-body').getBoundingClientRect(),
+                footer = el.querySelector('.pq-modal-footer').getBoundingClientRect();
+              const hit = (selector) => {
+                const node = el.querySelector(selector),
+                  box = node.getBoundingClientRect();
+                return node.contains(
+                  globalThis.document.elementFromPoint(
+                    box.x + box.width / 2,
+                    box.y + box.height / 2,
+                  ),
+                );
+              };
+              return {
+                separate:
+                  toast.top >= header.bottom - 1 &&
+                  toast.bottom <= body.top + 1 &&
+                  footer.top >= body.bottom - 1,
+                close: hit('.pq-modal-header .icon-button'),
+                cancel: hit('.pq-modal-footer button'),
+              };
+            });
+            assert.deepEqual(geometry, { separate: true, close: true, cancel: true });
+            await frame();
+            await page.screenshot({
+              path: path.join(output, `notifications-${width}-${dark ? 'dark' : 'light'}.png`),
+            });
+            await close();
+            await page.locator('.toast-stack:popover-open').waitFor();
+            assert.equal(
+              await page.locator('.toast-stack').evaluate((el) => el.closest('dialog') === null),
+              true,
+            );
+            while (
+              await page.getByRole('button', { name: 'Dismiss notification', exact: true }).count()
+            ) {
+              const count = await page.locator('.toast').count();
+              await page
+                .getByRole('button', { name: 'Dismiss notification', exact: true })
+                .first()
+                .click();
+              await page.waitForFunction(
+                (previous) => globalThis.document.querySelectorAll('.toast').length < previous,
+                count,
+              );
+            }
+            mode = 'normal';
+            await weekly();
+          },
+        );
+    }
     await check(
       'Import stages, prominent conflicts, review invalidation and fixed footer',
       async () => {

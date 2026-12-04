@@ -24,12 +24,43 @@ dialog {
   font-weight: 600;
 }
 .file-choice {
-  padding: var(--space-16);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-24);
+  min-height: 110px;
   border: 1px dashed var(--primary);
-  border-radius: var(--radius-8);
+  border-radius: var(--radius-12);
   background: var(--primary-soft);
+  color: var(--primary-text);
+  cursor: pointer;
+}
+.file-choice > pq-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.file-choice strong {
+  font-size: var(--text-body);
+}
+.file-choice small {
+  display: block;
+  font-size: var(--text-caption);
+  color: var(--muted);
+  margin-top: var(--space-8);
+  line-height: 1.5;
+}
+.file-choice:focus-within {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 3px;
 }
 input[type='file'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
   width: 100%;
   max-width: 100%;
   color: var(--muted);
@@ -100,17 +131,6 @@ ul {
 }
 .preview-totals strong {
   color: var(--text);
-}
-.review-section {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-8);
-  min-width: 0;
-}
-.review-section > summary {
-  cursor: pointer;
-  padding: var(--space-12);
-  font-size: var(--text-caption);
-  color: var(--primary-text);
 }
 .review-section > summary span {
   color: var(--muted);

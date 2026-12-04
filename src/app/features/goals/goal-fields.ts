@@ -4,10 +4,11 @@ import type { LinkedTask } from '../../core/services/research-api';
 import type { GoalDraft } from './goal.models';
 import { canonicalWeek, weekLabel } from './goal.models';
 import { TaskLinksPicker } from './task-links-picker';
+import { Disclosure } from '../../shared/components/disclosure';
 @Component({
   selector: 'pq-goal-fields',
   standalone: true,
-  imports: [TaskLinksPicker],
+  imports: [TaskLinksPicker, Disclosure],
   template: `<div class="stack compact-form">
     <div class="form-grid">
       @if (!lockedWeek()) {
@@ -69,9 +70,9 @@ import { TaskLinksPicker } from './task-links-picker';
         [value]="draft().deliverable || ''"
         (input)="patch({ deliverable: value($event) })"
     /></label>
-    <details>
+    <details pqDisclosure>
       <summary>Deadline and research context (optional)</summary>
-      <div class="form-grid">
+      <div class="form-grid pq-disclosure-body">
         <label
           >Due date (optional)<input
             type="date"
@@ -118,12 +119,6 @@ import { TaskLinksPicker } from './task-links-picker';
       :host {
         display: block;
         min-width: 0;
-      }
-      summary {
-        font-size: 12px;
-        cursor: pointer;
-        color: var(--primary-text);
-        margin-bottom: 12px;
       }
       .period {
         padding: 8px;

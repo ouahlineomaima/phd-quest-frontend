@@ -46,6 +46,24 @@ const { suggestedXp, objectiveCommand, rebaseTaskDraft } = load(
 const { TaskFields } = load('app/features/weekly-plan/components/task-fields.ts');
 const { PlanningEditor } = load('app/features/weekly-plan/components/planning-editor.ts');
 const { goalDraft, goalFitsDate } = load('app/features/goals/goal.models.ts');
+const { Switch } = load('app/shared/components/switch.ts');
+test('shared switch emits explicit boolean changes and respects disabled state', () => {
+  const control = Object.create(Switch.prototype),
+    values = [];
+  Object.assign(control, {
+    checked: () => false,
+    disabled: () => false,
+    changed: { emit: (value) => values.push(value) },
+  });
+  control.toggle();
+  assert.deepEqual(values, [true]);
+  control.checked = () => true;
+  control.toggle();
+  assert.deepEqual(values, [true, false]);
+  control.disabled = () => true;
+  control.toggle();
+  assert.deepEqual(values, [true, false]);
+});
 
 test('goal previews preserve the chosen period when the shell calendar has not loaded', () => {
   const editor = Object.create(PlanningEditor.prototype);
