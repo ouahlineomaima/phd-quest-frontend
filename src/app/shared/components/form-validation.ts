@@ -69,11 +69,6 @@ export class FormValidation {
     for (const field of this.fields()) {
       if (!field.id) field.id = `pq-field-${++nextFieldId}`;
       const label = field.labels?.[0];
-      if (label)
-        label.classList.toggle(
-          'pq-required-label',
-          field.required && field.type !== 'checkbox' && !label.querySelector('.sr-only'),
-        );
       if (!this.labels.has(field))
         this.labels.set(
           field,
@@ -88,6 +83,32 @@ export class FormValidation {
                 label?.textContent?.trim() ||
                 'This field',
         );
+      if (label && field.type !== 'checkbox') {
+        let caption = label.querySelector<HTMLElement>(':scope > .pq-field-label');
+        if (!caption && field.required) {
+          const text = Array.from(label.childNodes).filter(
+            (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          );
+          caption = label.querySelector<HTMLElement>(':scope > span:not(.pq-field-error)');
+          if (!caption && text.length) {
+            caption = document.createElement('span');
+            label.insertBefore(caption, text[0]);
+            for (const node of text) caption.appendChild(node);
+          }
+          caption?.classList.add('pq-field-label');
+        }
+        let marker = caption?.querySelector<HTMLElement>('.pq-required-marker');
+        if (caption && field.required && !marker) {
+          marker = document.createElement('span');
+          marker.className = 'pq-required-marker';
+          marker.setAttribute('aria-hidden', 'true');
+          marker.textContent = '*';
+          caption.appendChild(marker);
+          if (!field.hasAttribute('aria-label'))
+            field.setAttribute('aria-label', this.labels.get(field) ?? 'This field');
+        }
+        if (marker) marker.hidden = !field.required;
+      }
     }
   }
   private render(field: Field) {

@@ -279,25 +279,30 @@
             </p>
           }
           @if (linksOnly() && sourceGoal(); as context) {
-            <section class="period" aria-label="Goal context">
-              <h3>{{ context.title }}</h3>
-              <p>
-                {{ period(context) }} ·
-                {{ context.completedAt ? 'Validated' : 'Not yet validated' }}
-              </p>
-            </section>
-            <pq-task-links-picker
-              [active]="true"
-              [disabled]="busy()"
-              [period]="goal()"
-              [selected]="goal().linkedTaskIds || []"
-              [existing]="context.linkedTasks || []"
-              (changed)="linksChanged($event)"
-            />
-            <p class="muted small">
-              Only activity links change. Goal metadata and manual validation are preserved. Review
-              before saving.
-            </p>
+            <pq-goal-details
+              [goal]="context"
+              [editingActivities]="true"
+              [timezone]="calendarTimezone()"
+              [levels]="references.roadmap.data()"
+              [relationshipsReady]="references.roadmap.ready()"
+              [tab]="goalTab()"
+              (tabChanged)="chooseGoalTab($event)"
+            >
+              <div goalActivitiesEditor class="stack">
+                <pq-task-links-picker
+                  [active]="true"
+                  [disabled]="busy()"
+                  [period]="goal()"
+                  [selected]="goal().linkedTaskIds || []"
+                  [existing]="context.linkedTasks || []"
+                  (changed)="linksChanged($event)"
+                />
+                <p class="muted small">
+                  Only activity links change. Goal metadata and manual validation are preserved.
+                  Saving opens a preview; confirmation is required.
+                </p>
+              </div>
+            </pq-goal-details>
           }
           @if (taskLinksOnly()) {
             <section class="period" aria-label="Task context">
@@ -477,21 +482,26 @@
         <button type="button" class="button" [disabled]="busy()" (click)="cancelEditor()">
           Cancel
         </button>
-        <button
-          type="submit"
-          class="button"
-          [class.destructive]="request.goalAction === 'archive'"
-          [class.primary]="!preview()"
-          [disabled]="
-            busy() ||
-            loading() ||
-            (taskLinksOnly() && (!references.goals.ready() || task().goalIds === undefined)) ||
-            (request.kind === 'create-plan' && !!context()?.plan)
-          "
-        >
-          {{ busy() ? 'Working...' : reviewLabel() }}
-        </button>
+        @if (!preview()) {
+          <button
+            type="submit"
+            class="button"
+            [class.destructive]="request.goalAction === 'archive'"
+            [class.primary]="!preview()"
+            [disabled]="
+              busy() ||
+              loading() ||
+              (taskLinksOnly() && (!references.goals.ready() || task().goalIds === undefined)) ||
+              (request.kind === 'create-plan' && !!context()?.plan)
+            "
+          >
+            {{ busy() ? 'Working...' : intentLabel() }}
+          </button>
+        }
         @if (preview(); as preview) {
+          <button type="button" class="button" [disabled]="busy()" (click)="this.preview.set(null)">
+            Back to editing
+          </button>
           <button
             type="button"
             class="button primary"

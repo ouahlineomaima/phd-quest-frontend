@@ -65,15 +65,13 @@
   background: var(--border);
 }
 /* Opt-in modal frame: header/footer stay visible; only the body scrolls. */
-.pq-required-label {
-  position: relative;
-}
-.pq-required-label::after {
-  content: '*';
-  position: absolute;
-  right: 0;
-  top: 0;
+.pq-required-marker {
+  display: inline;
+  margin-left: 0.25em;
   color: var(--error);
+}
+.pq-required-marker[hidden] {
+  display: none;
 }
 .pq-field-error {
   display: block;

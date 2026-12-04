@@ -164,6 +164,9 @@ import { suggestedXp } from '../models/planning.models';
         font-weight: 400;
         line-height: 1.5;
       }
+      .scheduled-field {
+        padding-top: calc(var(--text-caption) * 1.6 + 6px);
+      }
       .scheduled-field input {
         height: max(var(--control-md), calc(1.6em + 18px));
       }

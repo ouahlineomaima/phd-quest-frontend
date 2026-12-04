@@ -146,34 +146,50 @@ export interface EditorRequest {
 }
 export function planningLabels(
   request: Pick<EditorRequest, 'kind' | 'linksOnly' | 'taskLinksOnly' | 'goalAction'>,
-): { review: string; confirm: string } {
-  if (request.linksOnly || request.taskLinksOnly)
-    return { review: 'Review links', confirm: 'Save links' };
-  if (request.kind === 'goal-action')
-    return request.goalAction === 'archive'
-      ? { review: 'Review archive', confirm: 'Archive goal' }
-      : request.goalAction === 'reopen'
-        ? { review: 'Review reopening', confirm: 'Reopen goal' }
-        : { review: 'Review validation', confirm: 'Validate goal' };
-  const labels: Partial<Record<EditorRequest['kind'], [string, string]>> = {
-    'create-goal': ['Review new goal', 'Create goal'],
-    'edit-goal': ['Review goal changes', 'Save changes'],
-    'create-task': ['Review new task', 'Create task'],
-    'edit-task': ['Review task changes', 'Save changes'],
-    'duplicate-task': ['Review duplicate task', 'Duplicate task'],
-    'move-task': ['Review reschedule', 'Reschedule task'],
-    'create-plan': ['Review new plan', 'Create plan'],
-    'edit-plan': ['Review plan changes', 'Save changes'],
-    workload: ['Review workload', 'Save workload'],
-    'delete-task': ['Review deletion', 'Delete task'],
-    'delete-plan': ['Review deletion', 'Delete plan'],
+): { intent: string; confirm: string } {
+  let intent: string;
+  if (request.linksOnly || request.taskLinksOnly) intent = 'Save links';
+  else if (request.kind === 'goal-action')
+    intent =
+      request.goalAction === 'archive'
+        ? 'Archive goal'
+        : request.goalAction === 'reopen'
+          ? 'Reopen goal'
+          : 'Validate goal';
+  else {
+    const labels: Partial<Record<EditorRequest['kind'], string>> = {
+      'create-goal': 'Create goal',
+      'edit-goal': 'Save changes',
+      'create-task': 'Create task',
+      'edit-task': 'Save changes',
+      'duplicate-task': 'Duplicate task',
+      'move-task': 'Reschedule task',
+      'create-plan': 'Create plan',
+      'edit-plan': 'Save changes',
+      workload: 'Save workload',
+      'delete-task': 'Delete task',
+      'delete-plan': 'Delete plan',
+      'upsert-objective': 'Save objective',
+      'delete-objective': 'Delete objective',
+      'validate-objective': 'Validate objective',
+      'reopen-objective': 'Reopen objective',
+    };
+    intent = labels[request.kind] ?? 'Save changes';
+  }
+  const confirmations: Record<string, string> = {
+    'Create goal': 'Confirm goal creation',
+    'Create task': 'Confirm task creation',
+    'Create plan': 'Confirm plan creation',
+    'Save changes': 'Confirm changes',
+    'Save links': 'Confirm links',
+    'Validate goal': 'Confirm validation',
+    'Archive goal': 'Confirm archive',
+    'Reopen goal': 'Confirm reopening',
+    'Reschedule task': 'Confirm reschedule',
   };
-  const [review, confirm] = labels[request.kind] ?? [
-    'Review planning changes',
-    'Confirm planning changes',
-  ];
-  return { review, confirm };
+  return { intent, confirm: confirmations[intent] ?? 'Confirm ' + intent.toLowerCase() };
 }
+
 export function rebaseTaskDraft(
   original: SavedTask,
   latest: SavedTask,

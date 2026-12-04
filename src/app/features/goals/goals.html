@@ -20,9 +20,16 @@
   }
 </div>
 <div class="filters">
-  <label
-    >Search goals<input type="search" [value]="search()" (input)="search.set(value($event))"
-  /></label>
+  <label class="goal-search">
+    <pq-icon name="search" />
+    <input
+      type="search"
+      aria-label="Search goals"
+      placeholder="Search goals..."
+      [value]="search()"
+      (input)="search.set(value($event))"
+    />
+  </label>
   <div class="filter-chips" role="group" aria-label="Goal status filters">
     @for (option of statuses; track option.value) {
       <button

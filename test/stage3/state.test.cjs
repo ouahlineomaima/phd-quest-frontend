@@ -48,18 +48,21 @@ const { PlanningEditor } = load('app/features/weekly-plan/components/planning-ed
 const { goalDraft, goalFitsDate } = load('app/features/goals/goal.models.ts');
 const { Switch } = load('app/shared/components/switch.ts');
 const { fieldMessage } = load('app/shared/components/form-validation.ts');
-test('review action labels distinguish goal, linking, validation and archive commands', () => {
-  for (const [request, review, confirm] of [
-    [{ kind: 'create-goal' }, 'Review new goal', 'Create goal'],
-    [{ kind: 'edit-goal' }, 'Review goal changes', 'Save changes'],
-    [{ kind: 'edit-goal', linksOnly: true }, 'Review links', 'Save links'],
-    [{ kind: 'edit-task', taskLinksOnly: true }, 'Review links', 'Save links'],
-    [{ kind: 'goal-action', goalAction: 'complete' }, 'Review validation', 'Validate goal'],
-    [{ kind: 'goal-action', goalAction: 'archive' }, 'Review archive', 'Archive goal'],
-    [{ kind: 'edit-task' }, 'Review task changes', 'Save changes'],
+test('intent action labels retain explicit subsequent confirmation for every planning command', () => {
+  for (const [request, intent, confirm] of [
+    [{ kind: 'create-goal' }, 'Create goal', 'Confirm goal creation'],
+    [{ kind: 'create-task' }, 'Create task', 'Confirm task creation'],
+    [{ kind: 'edit-goal' }, 'Save changes', 'Confirm changes'],
+    [{ kind: 'edit-goal', linksOnly: true }, 'Save links', 'Confirm links'],
+    [{ kind: 'edit-task', taskLinksOnly: true }, 'Save links', 'Confirm links'],
+    [{ kind: 'goal-action', goalAction: 'complete' }, 'Validate goal', 'Confirm validation'],
+    [{ kind: 'goal-action', goalAction: 'archive' }, 'Archive goal', 'Confirm archive'],
+    [{ kind: 'edit-task' }, 'Save changes', 'Confirm changes'],
+    [{ kind: 'move-task' }, 'Reschedule task', 'Confirm reschedule'],
   ])
-    assert.deepEqual(planningLabels(request), { review, confirm });
+    assert.deepEqual(planningLabels(request), { intent, confirm });
 });
+
 test('field validation uses English messages for required, range and acknowledgement failures', () => {
   assert.equal(fieldMessage({ valueMissing: true }, 'Goal title'), 'Goal title is required.');
   assert.equal(

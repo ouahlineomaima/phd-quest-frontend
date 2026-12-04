@@ -6,7 +6,7 @@ const backend = path.resolve(__dirname, '../../../phd-quest-backend');
 const { configuration } = require(path.join(backend, 'scripts/ux-demo/config.cjs'));
 const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'));
 const origin = 'http://localhost:4200',
-  output = path.resolve('.artifacts/feature-3.13/review-04');
+  output = path.resolve('.artifacts/feature-3.13/review-04/refinements/regressions');
 const digest = (data) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 async function main() {
   const cfg = configuration();
@@ -161,7 +161,11 @@ async function main() {
       weeks = await get('weekly-plans'),
       levels = await get('roadmap');
     const target = goals.find(
-      (goal) => goal.scope === 'research' && goal.status !== 'archived' && goal.linkedTasks?.length,
+      (goal) =>
+        goal.scope === 'research' &&
+        goal.status !== 'archived' &&
+        goal.linkedTasks?.length &&
+        !goal.title.startsWith('UX Review 04 persistence'),
     );
     assert.ok(target, 'Synthetic linked Research Goal exists');
     const goalPage = async () => {
@@ -327,7 +331,7 @@ async function main() {
         await frame.getByLabel('Goal title', { exact: true }).waitFor();
         assert.equal(await frame.locator('form').getAttribute('novalidate'), '');
         const count = previews.length;
-        await frame.getByRole('button', { name: 'Review new goal', exact: true }).click();
+        await frame.getByRole('button', { name: 'Create goal', exact: true }).click();
         await frame.getByText('Goal title is required.', { exact: true }).waitFor();
         assert.equal(previews.length, count);
         assert.equal(
@@ -343,13 +347,15 @@ async function main() {
         assert.equal(await roadmap.evaluate((el) => el.tagName), 'SELECT');
         assert.ok((await roadmap.locator('option').count()) >= levels.length + 1);
         await roadmap.selectOption(String(levels[0].levelNumber));
-        await review('Review new goal');
+        await review('Create goal');
         assert.equal(previews.at(-1).goal.relatedRoadmapLevel, levels[0].levelNumber);
         assert.equal(
-          await frame.getByRole('button', { name: 'Create goal', exact: true }).isEnabled(),
+          await frame
+            .getByRole('button', { name: 'Confirm goal creation', exact: true })
+            .isEnabled(),
           true,
         );
-        await frame.getByRole('button', { name: 'Create goal', exact: true }).click();
+        await frame.getByRole('button', { name: 'Confirm goal creation', exact: true }).click();
         await frame.waitFor({ state: 'hidden' });
       },
     );
@@ -361,21 +367,21 @@ async function main() {
         const title = frame.getByLabel('Goal title', { exact: true });
         await title.fill('Rejected synthetic title');
         mode = 'field-error';
-        await frame.getByRole('button', { name: 'Review goal changes', exact: true }).click();
+        await frame.getByRole('button', { name: 'Save changes', exact: true }).click();
         await frame.getByText('Choose a different goal title.', { exact: true }).waitFor();
         assert.equal(await title.inputValue(), 'Rejected synthetic title');
         assert.equal(await title.getAttribute('aria-invalid'), 'true');
         assert.equal(await title.evaluate((el) => el === globalThis.document.activeElement), true);
         await title.fill('Corrected synthetic title');
         mode = 'normal';
-        await review('Review goal changes');
+        await review('Save changes');
         assert.deepEqual(previews.at(-1).goal.linkedTaskIds, target.linkedTaskIds);
         assert.equal(previews.at(-1).goalVersion, target.editVersion);
         assert.equal(
-          await frame.getByRole('button', { name: 'Save changes', exact: true }).isEnabled(),
+          await frame.getByRole('button', { name: 'Confirm changes', exact: true }).isEnabled(),
           true,
         );
-        await frame.getByRole('button', { name: 'Save changes', exact: true }).click();
+        await frame.getByRole('button', { name: 'Confirm changes', exact: true }).click();
         await frame.getByRole('heading', { name: target.title, exact: true }).waitFor();
         await close();
       },
@@ -403,12 +409,18 @@ async function main() {
       await close();
     });
     await check(
-      'Dedicated activity linker: compact status filters and cross-week selection persistence',
+      'Inline activity editing: compact filters and cross-week selection persistence',
       async () => {
         await view();
         await frame.getByRole('button', { name: 'Link activities', exact: true }).click();
-        await frame.getByRole('heading', { name: 'Link activities', exact: true }).waitFor();
-        assert.equal(await frame.evaluate((el) => el.matches(':modal')), true);
+        await frame.getByRole('tab', { name: 'Activities', exact: true }).waitFor();
+        assert.equal(await frame.evaluate((el) => el.matches(':modal')), false);
+        assert.equal(
+          await frame
+            .getByRole('tab', { name: 'Activities', exact: true })
+            .evaluate((el) => el === globalThis.document.activeElement),
+          true,
+        );
         assert.equal(await frame.locator('pq-goal-fields').count(), 0);
         const expected = new Set(target.linkedTaskIds);
         for (const week of weeks.slice(0, 2)) {
@@ -442,21 +454,14 @@ async function main() {
         );
         await frame.getByLabel('Search tasks in selected week', { exact: true }).fill('');
         await frame.getByLabel('Show activities', { exact: true }).selectOption('all');
-        await review('Review links');
+        await review('Save links');
         const command = previews.at(-1);
         assert.deepEqual([...command.goal.linkedTaskIds].sort(), [...expected].sort());
         assert.deepEqual(Object.keys(command.goal).sort(), ['linkedTaskIds', 'title']);
         await geometry();
-        while (
-          await page.getByRole('button', { name: 'Dismiss notification', exact: true }).count()
-        )
-          await page
-            .getByRole('button', { name: 'Dismiss notification', exact: true })
-            .first()
-            .click();
         await page.screenshot({ path: path.join(output, 'link-activities.png') });
-        await frame.getByRole('button', { name: 'Save links', exact: true }).click();
-        await frame.getByRole('heading', { name: target.title, exact: true }).waitFor();
+        await frame.getByRole('button', { name: 'Confirm links', exact: true }).click();
+        await frame.getByRole('button', { name: 'Link activities', exact: true }).waitFor();
         await close();
       },
     );
@@ -468,19 +473,19 @@ async function main() {
         await frame
           .getByLabel('Choose a date in the goal week', { exact: true })
           .fill('2070-01-05');
-        await review('Review goal changes');
+        await review('Save changes');
         assert.equal(
-          await frame.getByRole('button', { name: 'Save changes', exact: true }).isDisabled(),
+          await frame.getByRole('button', { name: 'Confirm changes', exact: true }).isDisabled(),
           true,
         );
         const resolution = frame.getByLabel('Resolution for this goal', { exact: true });
         await resolution.waitFor();
         await resolution.selectOption('research');
         assert.equal(
-          await frame.getByRole('button', { name: 'Save changes', exact: true }).count(),
+          await frame.getByRole('button', { name: 'Confirm changes', exact: true }).count(),
           0,
         );
-        await review('Review goal changes');
+        await review('Save changes');
         assert.ok(
           previews
             .at(-1)
@@ -503,11 +508,11 @@ async function main() {
             exact: true,
           })
           .click();
-        await review(target.completedAt ? 'Review reopening' : 'Review validation');
+        await review(target.completedAt ? 'Reopen goal' : 'Validate goal');
         assert.equal(
           await frame
             .getByRole('button', {
-              name: target.completedAt ? 'Reopen goal' : 'Validate goal',
+              name: target.completedAt ? 'Confirm reopening' : 'Confirm validation',
               exact: true,
             })
             .isEnabled(),
@@ -519,14 +524,14 @@ async function main() {
         await page.getByRole('menuitem', { name: 'Archive goal', exact: true }).click();
         assert.equal(
           await frame
-            .getByRole('button', { name: 'Review archive', exact: true })
+            .getByRole('button', { name: 'Archive goal', exact: true })
             .evaluate((el) => el.classList.contains('destructive')),
           true,
         );
-        await review('Review archive');
+        await review('Archive goal');
         assert.equal(
           await frame
-            .getByRole('button', { name: 'Archive goal', exact: true })
+            .getByRole('button', { name: 'Confirm archive', exact: true })
             .evaluate((el) => el.classList.contains('destructive')),
           true,
         );
@@ -584,14 +589,14 @@ async function main() {
         .getByRole('button', { name: 'Research', exact: true })
         .click();
       assert.equal(await frame.locator('input[data-goal-id="' + extra.id + '"]').isChecked(), true);
-      await review('Review links');
+      await review('Save links');
       const command = previews.at(-1);
       assert.deepEqual(Object.keys(command.task), ['goalIds']);
       assert.deepEqual([...command.task.goalIds].sort(), [...existing, extra.id].sort());
       assert.equal(command.taskId, task.id);
       assert.equal(command.editVersion, plan.editVersion);
       await page.screenshot({ path: path.join(output, 'link-goals.png') });
-      await frame.getByRole('button', { name: 'Save links', exact: true }).click();
+      await frame.getByRole('button', { name: 'Confirm links', exact: true }).click();
       await frame.waitFor({ state: 'hidden' });
     });
     await weekly();

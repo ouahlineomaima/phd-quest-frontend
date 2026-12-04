@@ -17,6 +17,7 @@ export type GoalTab = 'overview' | 'activities' | 'relationships';
 })
 export class GoalDetails {
   readonly goal = input.required<Goal>();
+  readonly editingActivities = input(false);
   readonly levels = input<ResearchLevel[]>([]);
   readonly relationshipsReady = input(false);
   readonly timezone = input('UTC');

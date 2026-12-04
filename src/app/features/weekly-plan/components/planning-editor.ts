@@ -92,7 +92,7 @@ export class PlanningEditor {
   readonly request = this.api.request;
   private readonly validation = viewChild(FormValidation);
   readonly viewGoal = computed(() => (!this.request() ? this.api.details() : null));
-  readonly drawer = computed(() => !!this.viewGoal() || (this.isGoal() && !this.linksOnly()));
+  readonly drawer = computed(() => !!this.viewGoal() || this.isGoal());
   readonly expanded = signal(false);
   readonly goalTab = signal<GoalTab>('overview');
   readonly activityStatus = signal('');
@@ -153,8 +153,8 @@ export class PlanningEditor {
   readonly taskLinksOnly = computed(
     () => this.request()?.kind === 'edit-task' && !!this.request()?.taskLinksOnly,
   );
-  readonly reviewLabel = computed(
-    () => planningLabels(this.request() ?? { kind: 'create-task' }).review,
+  readonly intentLabel = computed(
+    () => planningLabels(this.request() ?? { kind: 'create-task' }).intent,
   );
   readonly confirmLabel = computed(
     () => planningLabels(this.request() ?? { kind: 'create-task' }).confirm,
@@ -165,7 +165,7 @@ export class PlanningEditor {
     () =>
       ({
         'create-goal': 'New goal',
-        'edit-goal': this.linksOnly() ? 'Link activities' : 'Edit goal',
+        'edit-goal': this.linksOnly() ? this.sourceGoal()?.title || 'Goal activities' : 'Edit goal',
         'goal-action':
           this.request()?.goalAction === 'complete'
             ? 'Validate goal'
@@ -372,7 +372,7 @@ export class PlanningEditor {
           },
     );
     this.sourceGoal.set(request.goal ?? null);
-    if (this.isGoal() && !this.linksOnly() && request.goal) {
+    if (this.isGoal() && request.goal) {
       if (!this.drawerOpener) this.drawerOpener = this.opener;
       if (this.viewedGoalId !== request.goal.id) {
         this.viewedGoalId = request.goal.id;
@@ -380,6 +380,7 @@ export class PlanningEditor {
         this.goalTab.set('overview');
       }
       this.api.details.set(request.goal);
+      if (this.linksOnly()) this.goalTab.set('activities');
     }
     this.latestGoal.set(null);
     this.goalResolutions.set([]);
@@ -405,6 +406,10 @@ export class PlanningEditor {
       if (!this.accountAlive()) return;
       this.present();
       const dialog = this.dialog().nativeElement;
+      if (this.linksOnly())
+        dialog
+          .querySelector<HTMLButtonElement>('#goal-tab-activities')
+          ?.focus({ preventScroll: true });
       if (this.isGoal() && !this.linksOnly())
         dialog
           .querySelector<HTMLInputElement>('[name="goal.title"]')
@@ -851,6 +856,7 @@ export class PlanningEditor {
     else this.close();
   }
   private returnToView() {
+    if (this.linksOnly()) this.goalTab.set('activities');
     this.contextRequest?.unsubscribe();
     this.validation()?.reset();
     this.api.request.set(null);
@@ -858,7 +864,12 @@ export class PlanningEditor {
     this.preview.set(null);
     this.lastProjection.set(null);
     queueMicrotask(() => {
-      if (this.accountAlive()) this.present();
+      if (this.accountAlive()) {
+        this.present();
+        this.dialog()
+          .nativeElement.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
+          ?.focus({ preventScroll: true });
+      }
     });
   }
   private close(restore = true) {

@@ -7,6 +7,7 @@ import { Icon } from '../../shared/components/icon/icon';
 import { Progress } from '../../shared/components/ui';
 import { PlanningApi } from '../weekly-plan/services/planning-api';
 import { scopeOf, goalPeriod, goalTypeLabel } from './goal.models';
+import { researchDate } from '../../shared/formatting/research-format';
 @Component({
   selector: 'pq-goal-card',
   standalone: true,
@@ -22,11 +23,13 @@ import { scopeOf, goalPeriod, goalTypeLabel } from './goal.models';
         [name]="compact() ? 'target' : scope() === types.Research ? 'graduation' : 'calendar'"
       />
       <div>
-        <span class="scope-label">{{ scopeLabel(scope()) }}</span>
         <h3>{{ goal().title }}</h3>
-        @if (!compact()) {
-          <p>{{ period(goal()) }}</p>
-        }
+        <div class="goal-context">
+          <span class="scope-label">{{ scopeLabel(scope()) }}</span>
+          @if (contextLabel()) {
+            <span>{{ contextLabel() }}</span>
+          }
+        </div>
       </div>
       <pq-action-menu label="Goal actions" [actions]="actions()" (chosen)="action($event)" />
     </header>
@@ -79,19 +82,23 @@ import { scopeOf, goalPeriod, goalTypeLabel } from './goal.models';
         color: var(--primary-text);
         width: 19px;
         height: 19px;
-        margin-top: 1px;
+        margin-top: 2px;
       }
       .goal-card header > div {
         flex: 1;
         min-width: 0;
       }
       .goal-card h3 {
-        font-size: 13px;
+        font-size: var(--text-body);
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
-      .goal-card header p {
-        font-size: 10px;
+      .goal-context {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-8);
+        font-size: var(--text-caption);
         color: var(--muted);
         margin-top: 4px;
         overflow-wrap: anywhere;
@@ -121,7 +128,6 @@ import { scopeOf, goalPeriod, goalTypeLabel } from './goal.models';
         background: var(--primary-soft);
         border-radius: var(--radius-6);
         padding: 0 var(--space-8);
-        margin-bottom: var(--space-4);
       }
       .monthly .scope-label {
         color: var(--accent);
@@ -188,6 +194,13 @@ export class GoalCard {
   readonly period = goalPeriod;
   readonly scopeLabel = goalTypeLabel;
   readonly scope = computed(() => scopeOf(this.goal()));
+  readonly contextLabel = computed(() =>
+    this.scope() === GoalType.Research
+      ? this.goal().targetDate
+        ? 'Due ' + researchDate(this.goal().targetDate!)
+        : ''
+      : goalPeriod(this.goal()),
+  );
   readonly actions = computed<MenuAction[]>(() => [
     { id: 'details', label: 'View details', icon: 'info' },
     ...(this.goal().status === GoalStatus.Archived

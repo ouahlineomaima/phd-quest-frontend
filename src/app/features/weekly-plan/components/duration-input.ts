@@ -7,7 +7,7 @@ import { durationText } from '../models/planning.models';
     <legend>{{ label() }}</legend>
     <div class="duration-fields">
       <label
-        ><span [class.sr-only]="compact()">Hours</span
+        ><span>Hours</span
         ><input
           type="number"
           [attr.name]="fieldName() ? fieldName() + '.hours' : null"
@@ -19,7 +19,7 @@ import { durationText } from '../models/planning.models';
           (input)="hoursChanged($event)"
       /></label>
       <label
-        ><span [class.sr-only]="compact()">Minutes</span
+        ><span>Minutes</span
         ><input
           type="number"
           [attr.name]="fieldName() ? fieldName() + '.minutes' : null"
@@ -69,7 +69,7 @@ import { durationText } from '../models/planning.models';
       }
       .duration-fields {
         display: flex;
-        align-items: center;
+        align-items: end;
         gap: 10px;
         flex-wrap: wrap;
       }

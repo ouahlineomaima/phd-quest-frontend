@@ -188,7 +188,7 @@ their approved screen reviews. No UI library, dependency or architectural replac
   workload and daily previews. Conflicts remain visible outside disclosures. Any adjustment
   invalidates confirmation until backend review succeeds again. Confirmation remains explicit.
 - Edit goal retains all metadata and task management. Link activities is a separate focused
-  interface with read-only goal context and Cancel/Review/Save links. Both use
+  interface with read-only goal context (now inline in the Activities tab; see Review 04). Both use
   `TaskLinksPicker`: eligible weeks, date groups, search, status/duration, total selected count,
   All/Selected filtering and optional review/removal of selections across weeks. Filtering
   never clears links. Existing out-of-period links stay preserved and removable; new selections
@@ -234,7 +234,7 @@ acknowledgements into switches. Current reviewed forms use Switch for Optional t
 “Also apply the imported title and notes”; toggling either does not save automatically.
 
 Task date/duration inputs share the compact control height. Compact duration controls retain
-accessible Hours/Minutes labels without adding a second visible label row. Date helper text
+visible Hours/Minutes labels immediately above their inputs. Date helper text
 stays directly below and is associated with its input. Other duration-control consumers keep
 their default layout. Control heights grow with enlarged text rather than clipping it at the
 nominal pixel height. The import drop area restores the dashed upload surface using a single
@@ -266,17 +266,22 @@ error dismissal rules stay centralized in `ToastService`; features must not crea
   All/Completed/Pending chips. Relationships show only existing plan/level metadata and current
   roadmap checkpoint links. Unavailable references stay explicit and do not clear associations.
 - Use single-selection `aria-pressed` chips for status filters; retain existing goal type tabs
-  and search. Scope labels are Weekly/violet, Monthly/cyan and Research/gold. Task completion
+  and accessible icon/placeholder search. Center chips with the search control and wrap at small
+  widths. Card titles lead beside the goal icon; the type badge and period/deadline form a
+  secondary row below. Scope labels are Weekly/violet, Monthly/cyan and Research/gold. Task completion
   bars are green. Manual validation has a separate label and action, including at 100% progress.
   Do not derive validation from task completion or invent progress for manual goals.
 - Goal forms retain metadata and linked activities. Use bordered disclosures for optional
   context and Linked tasks with a selected count. Roadmap context uses existing level options;
   preserve an unavailable current reference rather than replacing it. Display calendar dates
   through the existing formatter; date inputs retain browser date-entry controls.
-- Focused Link activities and Link to goals remain separate modal forms. Reuse `TaskLinksPicker`
+- Every goal-side Link activities action opens inline editing in the drawer's Activities tab;
+  this replaces the earlier separate modal. Cancel and successful confirmation return to
+  read-only Activities. Retain selections across tabs, width changes, filters and weeks.
+  The task-side Link to goals remains a separate modal. Reuse `TaskLinksPicker`
   and `GoalPicker`, including scope eligibility, composite task identity, multi-selection
   checkboxes, search, status/type filters and selections across filters/weeks. Put the task list
-  before the optional selected-activities review. No editable metadata belongs in these forms.
+  before the optional selected-activities review. No editable metadata belongs in either focused mode.
   Task linking sends only `task.goalIds` plus the existing plan/task identity and version. Goal
   linking sends saved title and task references plus goal identity/version; unrelated metadata
   is omitted. Keep backend preview, promotion resolution, stale checks and explicit confirmation.
@@ -291,7 +296,9 @@ Reviewed planning forms opt into `form[pqFormValidation]` (`FormValidation`). It
 validation. Unreviewed forms retain their existing validation behavior.
 
 - Keep a visible label and existing helper associations. Required fields get a shared visual
-  asterisk; native `required` exposes the semantic requirement. Do not mark multi-selection
+  asterisk immediately after its label text, inside a shared caption span. The marker is
+  `aria-hidden`; native `required` exposes the semantic requirement and the accessible name
+  stays unchanged. Do not mark multi-selection
   checkboxes as required unless the domain requires acknowledgement.
 - Validate on blur and after attempted submission; input/change clears stale server messages
   and rechecks touched fields. Render English inline errors with invalid borders, `aria-invalid`
@@ -304,14 +311,22 @@ validation. Unreviewed forms retain their existing validation behavior.
 - Successful client validation still requires the existing backend preview. Changes invalidate
   that preview, and failed/stale confirmations retain drafts and require review again.
 
-| Context     | Review action       | Confirmation  |
-| ----------- | ------------------- | ------------- |
-| Create goal | Review new goal     | Create goal   |
-| Edit goal   | Review goal changes | Save changes  |
-| Linking     | Review links        | Save links    |
-| Validation  | Review validation   | Validate goal |
-| Archive     | Review archive      | Archive goal  |
-| Edit task   | Review task changes | Save changes  |
+Use intent labels for the first action even though it only validates and requests a preview.
+Show explicit confirmation wording in the next step, plus Back to editing. Do not expose
+implementation terminology such as "Review changes" as the primary action. Preview changes,
+promotion/conflict resolution, version/digest checks and explicit confirmation remain mandatory;
+this convention never means a direct save. File-review controls in the separate three-stage
+import workflow keep their existing descriptive wording.
+
+| Context        | Intent action (opens preview) | Confirmation          |
+| -------------- | ----------------------------- | --------------------- |
+| Create goal    | Create goal                   | Confirm goal creation |
+| Create task    | Create task                   | Confirm task creation |
+| Edit goal/task | Save changes                  | Confirm changes       |
+| Linking        | Save links                    | Confirm links         |
+| Validation     | Validate goal                 | Confirm validation    |
+| Archive        | Archive goal                  | Confirm archive       |
+| Rescheduling   | Reschedule task               | Confirm reschedule    |
 
 Archive actions use destructive styling. These labels describe the existing two-step workflow;
 they never trigger automatic saves or change manual validation semantics.

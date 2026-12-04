@@ -488,7 +488,7 @@ async function main() {
         const card = page.locator('pq-weekly-goals pq-goal-card').first();
         await card.getByRole('button', { name: 'Goal actions', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Link activities', exact: true }).click();
-        await modal.getByRole('heading', { name: 'Link activities', exact: true }).waitFor();
+        await modal.getByRole('tab', { name: 'Activities', exact: true }).waitFor();
         await modal.locator('.task-option').first().waitFor();
         assert.equal(await modal.locator('pq-goal-fields').count(), 0);
         assert.equal(
@@ -594,7 +594,7 @@ async function main() {
         assert.equal(command.goalVersion, target.editVersion);
         assert.equal(command.goalAction, undefined);
         assert.equal(
-          await modal.getByRole('button', { name: 'Save links', exact: true }).isEnabled(),
+          await modal.getByRole('button', { name: 'Confirm links', exact: true }).isEnabled(),
           true,
         );
         await frame();
@@ -619,7 +619,7 @@ async function main() {
         await modal.locator('.pq-modal-footer button[type=submit]').click();
         await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
         mode = 'stale';
-        await modal.getByRole('button', { name: 'Save changes', exact: true }).click();
+        await modal.getByRole('button', { name: 'Confirm changes', exact: true }).click();
         await modal
           .locator('.pq-modal-body > p.warning')
           .filter({ hasText: 'Synthetic stale preview' })
