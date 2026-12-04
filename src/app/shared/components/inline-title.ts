@@ -163,6 +163,7 @@ export class InlineTitle {
   readonly draft = signal('');
   readonly error = signal('');
   private readonly validation = viewChild(FormValidation);
+  private readonly tooltip = viewChild(Tooltip);
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroy = inject(DestroyRef);
@@ -173,6 +174,7 @@ export class InlineTitle {
   start(event?: Event) {
     event?.preventDefault();
     if (this.disabled() || this.busy() || this.editing()) return;
+    this.tooltip()?.hide();
     this.original = this.value();
     this.draft.set(this.original);
     this.error.set('');

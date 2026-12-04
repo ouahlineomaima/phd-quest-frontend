@@ -66,3 +66,32 @@ and a full assistive-technology audit remain unexecuted.
 
 Review 05B remains deferred: configurable years/levels, level creation/deletion, checkpoint CRUD,
 future-level linking and reordering. The unchanged local runtime serves localhost:4200/3000.
+
+## Final refinements
+
+- The tooltip's focus flag previously kept it open after pointer leave, while focused scrolling
+  repositioned it. Shared dismissal now clears interaction ownership/timers, responds to blur and
+  double-click, and dismisses on outside scrolling. Inline-title editing explicitly hides its
+  shared tooltip before replacing the trigger. Hoverable tooltip content, single ownership,
+  Escape, accessible descriptions and keyboard focus remain supported.
+- CSS Grid's default stretching distributed the full-height drawer's spare space into its
+  introduction and collapsed checkpoint cards. Shared stacked modal bodies/tab panels now pack
+  content at the start with natural card heights. Header/footer sizing and native scrolling stay
+  unchanged; no card-height limits or overflow concealment are introduced.
+
+Focused evidence is ignored under `.artifacts/feature-3.13/review-05a/refinements/`.
+`roadmap.browser.cjs` checks text-to-card gaps and collapsed-card/summary heights in both themes
+at 1440×900, 1280×600 and 390×844, plus the year tooltip lifecycle. The existing dashboard/sidebar
+tooltip regression script covers rapid day handoff, hoverable content, keyboard/Escape,
+description preservation, scrolling, viewport bounds and destruction. All research writes are
+intercepted/blocked, and before/after persisted research exports must match.
+
+Chapter/checkpoint functionality, creation/editing/deletion boundaries and future-level goal
+linking remain unchanged. No Review 05B controls or placeholders are added.
+
+Final refinement verification passed: 8 roadmap layout/year-tooltip browser cases and 15 shared
+tooltip regressions, with a maximum of one visible tooltip, no browser errors, no research writes
+and unchanged persisted research exports. Targeted ESLint, formatting and the production build
+passed (319.92 kB initial bundle, within existing budgets). Both local services return HTTP 200.
+Screenshots include `refinements/collapsed-1440-dark.png` and `collapsed-390-light.png`.
+These are Chrome checks; no broad suites or provider tests were repeated.

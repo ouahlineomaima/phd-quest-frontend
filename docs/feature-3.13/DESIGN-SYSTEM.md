@@ -71,10 +71,19 @@ Never place interactive controls or essential instructions inside a tooltip.
 Tooltips share one pending/visible owner application-wide. Initial pointer entry waits 300ms;
 focus and handoff from another visible tooltip are immediate. Leaving cancels pending opens;
 a 120ms bridge permits entering tooltip content. Independent open/close timers and owner
-checks prevent delayed callbacks from reopening stale tooltips. Escape, click, window blur,
-resize and destruction dismiss them without stealing focus. Pointer tooltips dismiss on
-scroll; a focused tooltip repositions while its anchor remains visible and dismisses when
-the anchor is clipped. Scrolling within tooltip content preserves it.
+checks prevent delayed callbacks from reopening stale tooltips. Escape, click, double-click,
+focus leaving the trigger, window blur, resize and destruction dismiss them without stealing
+focus. Pointer leave relinquishes focus ownership too: a mouse-focused button must not pin
+its hover tooltip. The 120ms bridge still permits hovering tooltip content. Dismissal clears
+all interaction ownership, cancels both timers and removes listeners, so stale focus flags
+cannot reopen it. Keyboard focus still opens a tooltip, and its accessible control name is
+independent of that tooltip.
+
+Any outside/ancestor scrolling dismisses visible and pending tooltips, including focused ones;
+keyboard focus stays on its control. Scrolling within tooltip content itself preserves it.
+Inline editors explicitly call the shared tooltip's `hide()` before replacing their trigger
+with an input; directive destruction also removes its panel and ownership. Do not rely only
+on DOM replacement or leave a feature-specific tooltip outside this shared lifecycle.
 
 Compact controls retain side placement where space allows. Tall targets prefer above/below
 placement to keep adjacent hover targets clear. Placement and tooltip dimensions respect an
@@ -379,3 +388,13 @@ server field errors. `started`/`ended` let the parent allow only one heading edi
 
 Review 05A does not introduce configurable years/levels, chapter or checkpoint CRUD, reordering
 or future-level goal management. Those remain Review 05B work.
+
+### Drawer content flow — Review 05A refinements
+
+The shared `.pq-modal-body` retains its flexible viewport height and owns scrolling. When it
+or a contained tab panel uses `.stack` (CSS Grid), use `align-content: start` and
+`align-items: start`. Content-sized rows flow from the introduction through disclosures at
+their token-defined gap; unused height remains below the content. Do not distribute spare
+drawer height into paragraphs or stretch collapsed cards. A closed disclosure should occupy
+only its summary and borders. Keep headers, tabs and footers outside that scroll region.
+Do not fix card heights, clip overflow or conceal scrollbars to achieve compact spacing.

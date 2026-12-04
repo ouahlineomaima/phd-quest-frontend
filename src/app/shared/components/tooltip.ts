@@ -8,6 +8,7 @@ let nextTooltipId = 0;
     '(focusin)': 'focusIn()',
     '(focusout)': 'focusOut($event)',
     '(click)': 'hide()',
+    '(dblclick)': 'hide()',
   },
 })
 export class Tooltip {
@@ -29,8 +30,7 @@ export class Tooltip {
   };
   private readonly scroll = (event: Event) => {
     if (event.target instanceof Node && this.panel?.contains(event.target)) return;
-    if (this.focused && this.panel?.matches(':popover-open')) this.position();
-    else this.hide();
+    this.hide();
   };
   constructor() {
     effect(() => {
@@ -53,6 +53,9 @@ export class Tooltip {
   }
   leave() {
     this.hostHovered = false;
+    // Pointer interaction relinquishes focus ownership too; a mouse-focused control
+    // must not pin a tooltip after its pointer leaves. The hover bridge stays available.
+    this.focused = false;
     this.deferHide();
   }
   focusIn() {
@@ -61,7 +64,7 @@ export class Tooltip {
   }
   focusOut(event: FocusEvent) {
     this.focused = event.relatedTarget instanceof Node && this.host.contains(event.relatedTarget);
-    if (!this.focused && !this.hostHovered && !this.panelHovered) this.hide();
+    if (!this.focused) this.hide();
   }
   show(immediate: boolean) {
     this.clearTimers();
@@ -129,6 +132,8 @@ export class Tooltip {
     ++this.generation;
     if (Tooltip.owner === this) Tooltip.owner = null;
     this.unlisten();
+    this.hostHovered = false;
+    this.focused = false;
     this.panelHovered = false;
     if (!this.panel) return;
     if (this.panel.matches(':popover-open')) this.panel.hidePopover();

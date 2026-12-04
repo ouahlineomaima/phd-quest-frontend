@@ -6,7 +6,7 @@ const backend = path.resolve(__dirname, '../../../phd-quest-backend');
 const { configuration } = require(path.join(backend, 'scripts/ux-demo/config.cjs'));
 const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'));
 const origin = 'http://localhost:4200';
-const output = path.resolve('.artifacts/feature-3.13/review-02/tooltip-fix');
+const output = path.resolve('.artifacts/feature-3.13/review-05a/refinements/shared-tooltip');
 const digest = (data) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 
 async function main() {
@@ -192,8 +192,8 @@ async function main() {
         await page.waitForTimeout(160);
         assert.equal(
           await tips.count(),
-          1,
-          'Focused navigation tooltip survives unrelated scrolling',
+          0,
+          'Scrolling dismisses focused tooltips without moving keyboard focus',
         );
         await control.focus();
         await page.keyboard.press('Enter');

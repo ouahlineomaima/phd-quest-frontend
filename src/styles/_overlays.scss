@@ -257,6 +257,11 @@
   overscroll-behavior: contain;
   padding: var(--space-16);
 }
+.pq-modal-body.stack,
+.pq-modal-body [role='tabpanel'].stack {
+  align-content: start;
+  align-items: start;
+}
 .pq-modal-footer {
   justify-content: flex-end;
   flex-wrap: wrap;

@@ -7,7 +7,7 @@ const backend = path.resolve(__dirname, '../../../phd-quest-backend');
 const { configuration } = require(path.join(backend, 'scripts/ux-demo/config.cjs'));
 const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'));
 const origin = 'http://localhost:4200';
-const output = path.resolve('.artifacts/feature-3.13/review-05a');
+const output = path.resolve('.artifacts/feature-3.13/review-05a/refinements');
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 async function main() {
   const cfg = configuration();
@@ -245,6 +245,32 @@ async function main() {
               path: path.join(output, `overview-${width}-${dark ? 'dark' : 'light'}.png`),
             });
             await drawer.getByRole('tab', { name: 'Checkpoints', exact: true }).click();
+            const layout = await drawer.locator('#chapter-panel-checkpoints').evaluate((panel) => {
+              const intro = panel.querySelector(':scope > p'),
+                range = globalThis.document.createRange();
+              range.selectNodeContents(intro);
+              const textBottom = range.getBoundingClientRect().bottom;
+              const cards = [...panel.querySelectorAll(':scope > details')];
+              const gap = parseFloat(globalThis.getComputedStyle(panel).rowGap);
+              const line = parseFloat(globalThis.getComputedStyle(intro).lineHeight);
+              return {
+                textGap: cards[0].getBoundingClientRect().top - textBottom,
+                allowedGap: gap + line,
+                collapsed: cards.every(
+                  (card) =>
+                    card.getBoundingClientRect().height <=
+                    card.querySelector(':scope > summary').getBoundingClientRect().height + 3,
+                ),
+              };
+            });
+            assert.ok(
+              layout.textGap <= layout.allowedGap,
+              'Checkpoint cards follow introductory text without stretched grid rows',
+            );
+            assert.equal(layout.collapsed, true, 'Collapsed disclosures fit their summary content');
+            await page.screenshot({
+              path: path.join(output, `collapsed-${width}-${dark ? 'dark' : 'light'}.png`),
+            });
             await checkpoint(current.checkpoints[0]).locator(':scope > summary').click();
             await geometry();
             await page.screenshot({
@@ -255,6 +281,84 @@ async function main() {
         );
       }
     await page.setViewportSize({ width: 1440, height: 900 });
+    for (const dark of [true, false]) {
+      await check(
+        `Year tooltip lifecycle ${dark ? 'dark' : 'light'}: leave, blur, editing, scroll and destruction`,
+        async () => {
+          const theme = page.getByRole('switch', { name: 'Dark theme', exact: true });
+          if (((await theme.getAttribute('aria-checked')) === 'true') !== dark) await theme.click();
+          const editor = page.locator('.year-card').first().locator('pq-inline-title');
+          const title = editor.locator('.title-text'),
+            tip = page.locator('[role="tooltip"]:popover-open');
+          const reset = async () => {
+            await page.mouse.move(1, 1);
+            await page.evaluate(() => globalThis.document.activeElement?.blur());
+            await page.waitForTimeout(160);
+            await title.scrollIntoViewIfNeeded();
+          };
+          const show = async () => {
+            await reset();
+            await title.hover();
+            await tip.waitFor();
+          };
+          const hidden = async () => {
+            await tip.waitFor({ state: 'hidden' });
+            await page.waitForTimeout(350);
+            assert.equal(
+              await tip.count(),
+              0,
+              'Dismissed tooltip cannot reopen from stale ownership/timers',
+            );
+          };
+          await show();
+          await title.focus();
+          await page.mouse.move(1, 1);
+          await hidden();
+          await show();
+          await title.focus();
+          await title.evaluate((el) => el.blur());
+          await hidden();
+          await show();
+          await title.dblclick();
+          await editor.getByLabel('Year 1 title', { exact: true }).waitFor();
+          await hidden();
+          await editor.getByLabel('Year 1 title', { exact: true }).press('Escape');
+          await show();
+          await editor.getByRole('button', { name: 'Edit year 1 title', exact: true }).click();
+          await editor.getByLabel('Year 1 title', { exact: true }).waitFor();
+          await hidden();
+          await editor.getByLabel('Year 1 title', { exact: true }).press('Escape');
+          await reset();
+          await title.focus();
+          await tip.waitFor();
+          await title.press('Enter');
+          await editor.getByLabel('Year 1 title', { exact: true }).waitFor();
+          await hidden();
+          await editor.getByLabel('Year 1 title', { exact: true }).press('Escape');
+          await show();
+          await title.focus();
+          await page
+            .locator('main')
+            .evaluate((el) => el.scrollBy({ top: 30, behavior: 'instant' }));
+          await hidden();
+          await reset();
+          await title.hover();
+          await page.waitForTimeout(25);
+          await page
+            .locator('main')
+            .evaluate((el) => el.scrollBy({ top: 30, behavior: 'instant' }));
+          await hidden();
+          await show();
+          await title.focus();
+          await page.locator('.sidebar a[aria-label="Dashboard"]').click();
+          await page.waitForURL('**/app/dashboard');
+          await hidden();
+          await page.locator('.sidebar a[aria-label="Roadmap"]').click();
+          await page.waitForURL('**/app/roadmap');
+          await title.waitFor();
+        },
+      );
+    }
     await check(
       'Preparation, completed and locked chapters open directly with checkpoint restrictions',
       async () => {
