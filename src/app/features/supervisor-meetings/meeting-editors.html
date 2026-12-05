@@ -178,8 +178,8 @@
       <details>
         <summary>Roadmap checkpoints (optional)</summary>
         <pq-reference-status label="Roadmap" [status]="references.roadmap" />
-        @for (level of levels(); track level.levelNumber) {
-          <h3>Level {{ level.levelNumber }} / {{ level.title }}</h3>
+        @for (level of levels(); track level.id) {
+          <h3>Level {{ level.displayNumber }} / {{ level.title }}</h3>
           @for (checkpoint of level.checkpoints; track checkpoint.id) {
             <label class="check-option"
               ><input

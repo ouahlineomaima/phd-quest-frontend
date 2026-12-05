@@ -375,7 +375,7 @@ they never trigger automatic saves or change manual validation semantics.
 server field errors. `started`/`ended` let the parent allow only one heading edit at a time.
 
 - The displayed title stays a semantic heading with a native button. Pointer double-click starts
-  editing; the shared tooltip reads “Double-click to edit year title”. Enter/Space and assistive
+  editing; year titles intentionally have no tooltip. Enter/Space and assistive
   activation also start editing. A compact pencil action is keyboard accessible and visible on
   hover/focus and touch layouts; touch does not depend on double-tap.
 - Start with the current saved value, focus/select its input, and retain the same page context.
@@ -398,3 +398,11 @@ their token-defined gap; unused height remains below the content. Do not distrib
 drawer height into paragraphs or stretch collapsed cards. A closed disclosure should occupy
 only its summary and borders. Keep headers, tabs and footers outside that scroll region.
 Do not fix card heights, clip overflow or conceal scrollbars to achieve compact spacing.
+
+# Review 05B.2 — Roadmap management
+
+Normal roadmap mode prioritizes manual research progression. Manage roadmap reveals structural controls within the existing map and chapter drawer. Creation/editing uses the shared fixed modal header, independently scrolling body and right-aligned footer; boolean checkpoint requirements and explicit post-completion activation use Switch. Deletion opens a checked, signed preview listing blockers and requires explicit confirmation. Disabled history-protected definitions explain why they cannot change.
+
+Years, chapters, selections and mutation payloads use immutable identities. Displayed numbering is a projection, never a relationship key. Future checkpoint goal pickers use the same component and progress semantics as current checkpoints; only the current chapter exposes validation/completion. Empty years and setup chapters have useful explanatory states. Structural editors retain drafts on conflict and require explicit refresh and review before resubmission.
+
+Inline year editing has **no tooltip**. Double-click, keyboard Enter/Space and the touch-accessible edit control remain available, with validation, Escape restoration and unsaved-change protection. Stable year identity and captured workspace revision protect the edit. Drawer disclosures continue to size to their content, with no stretched collapsed cards.

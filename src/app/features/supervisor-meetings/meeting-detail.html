@@ -115,7 +115,12 @@
           track checkpoint.levelNumber + ':' + checkpoint.checkpointId
         ) {
           <li>
-            Level {{ checkpoint.levelNumber }} / {{ checkpoint.title }} /
+            {{
+              checkpoint.displayNumber === null || checkpoint.displayNumber === undefined
+                ? 'Historical chapter'
+                : 'Level ' + checkpoint.displayNumber
+            }}
+            / {{ checkpoint.title }} /
             {{
               checkpoint.resolution === 'unverified'
                 ? 'unverified (relink to

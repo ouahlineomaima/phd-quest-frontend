@@ -27,7 +27,8 @@ async function main() {
     writes = [],
     unexpected = [],
     errors = [];
-  let levels = [],
+  let structure = null,
+    levels = [],
     goals = [],
     headers = {},
     failYear = false;
@@ -100,15 +101,50 @@ async function main() {
       const request = route.request(),
         url = new URL(request.url());
       if (url.origin !== origin) return route.abort('blockedbyclient');
+      if (url.pathname === '/api/roadmap/structure' && request.method() === 'GET' && structure)
+        return route.fulfill({ json: { ...structure, levels }, headers });
       if (url.pathname === '/api/roadmap' && request.method() === 'GET' && levels.length)
         return route.fulfill({ json: levels, headers });
       if (
         url.pathname.startsWith('/api/roadmap/') &&
         !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
       ) {
-        const body = request.postDataJSON();
-        writes.push({ path: url.pathname, body });
-        const year = url.pathname.match(/^\/api\/roadmap\/years\/([1-3])$/);
+        let body = request.postDataJSON();
+        let routePath = url.pathname;
+        const stableRequest = !!body.command;
+        if (stableRequest) {
+          const c = body.command;
+          structure.revision++;
+          if (c.type === 'rename-year') {
+            const index = structure.years.findIndex((year) => year.id === c.yearId);
+            routePath = '/api/roadmap/years/' + (index + 1);
+            if (!failYear) structure.years[index].title = c.title;
+            body = { title: c.title };
+          } else {
+            const level = levels.find((level) => level.id === c.levelId);
+            assert.ok(level);
+            routePath = '/api/roadmap/' + level.levelNumber;
+            if (c.type === 'edit-level') body = { title: c.title, description: c.description };
+            else if (c.type === 'complete-level') {
+              routePath += '/complete';
+              body = { confirm: c.confirm };
+            } else {
+              const cp = level.checkpoints.find(
+                (cp) => cp.checkpointIdentity === c.checkpointIdentity,
+              );
+              assert.ok(cp);
+              routePath += '/checkpoints/' + cp.id;
+              if (c.type === 'link-goals') {
+                routePath += '/goals';
+                body = { goalIds: c.goalIds };
+              } else body = { completed: c.completed, evidence: c.evidence };
+            }
+          }
+        }
+        const reply = (value) =>
+          route.fulfill({ json: stableRequest ? { ...structure, levels } : value, headers });
+        writes.push({ path: routePath, body });
+        const year = routePath.match(/^\/api\/roadmap\/years\/([1-3])$/);
         if (year) {
           if (failYear) {
             failYear = false;
@@ -123,9 +159,9 @@ async function main() {
           }
           levels.find((level) => level.levelNumber === (Number(year[1]) - 1) * 4 + 1).yearTitle =
             body.title;
-          return route.fulfill({ json: levels, headers });
+          return reply(levels);
         }
-        const match = url.pathname.match(
+        const match = routePath.match(
           /^\/api\/roadmap\/(\d+)(?:\/checkpoints\/([^/]+)(\/goals)?|\/(complete))?$/,
         );
         assert.ok(match, 'Only approved existing roadmap endpoints');
@@ -184,7 +220,7 @@ async function main() {
           );
           if (next) next.status = 'current';
         } else Object.assign(level, body);
-        return route.fulfill({ json: level, headers });
+        return reply(level);
       }
       if (
         !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) &&
@@ -202,6 +238,7 @@ async function main() {
     await page.waitForURL('**/app/dashboard');
     const before = (await get('backup/export')).data;
     levels = structuredClone(await get('roadmap'));
+    structure = await get('roadmap/structure');
     goals = await get('goals');
     const current = levels.find((level) => level.status === 'current'),
       camp = levels.find((level) => level.levelNumber === 0),
@@ -223,7 +260,10 @@ async function main() {
             if (((await theme.getAttribute('aria-checked')) === 'true') !== dark)
               await theme.click();
             assert.equal(await page.locator('.legend span').count(), 3);
-            assert.equal(await page.locator('.chapter-node').count(), 12);
+            assert.equal(
+              await page.locator('.chapter-node').count(),
+              levels.filter((level) => level.levelNumber > 0).length,
+            );
             assert.ok(
               (await page.locator('.camp-chapter').boundingBox()).height < 200,
               'Preparation card stays compact',
@@ -281,84 +321,20 @@ async function main() {
         );
       }
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const dark of [true, false]) {
-      await check(
-        `Year tooltip lifecycle ${dark ? 'dark' : 'light'}: leave, blur, editing, scroll and destruction`,
-        async () => {
-          const theme = page.getByRole('switch', { name: 'Dark theme', exact: true });
-          if (((await theme.getAttribute('aria-checked')) === 'true') !== dark) await theme.click();
-          const editor = page.locator('.year-card').first().locator('pq-inline-title');
-          const title = editor.locator('.title-text'),
-            tip = page.locator('[role="tooltip"]:popover-open');
-          const reset = async () => {
-            await page.mouse.move(1, 1);
-            await page.evaluate(() => globalThis.document.activeElement?.blur());
-            await page.waitForTimeout(160);
-            await title.scrollIntoViewIfNeeded();
-          };
-          const show = async () => {
-            await reset();
-            await title.hover();
-            await tip.waitFor();
-          };
-          const hidden = async () => {
-            await tip.waitFor({ state: 'hidden' });
-            await page.waitForTimeout(350);
-            assert.equal(
-              await tip.count(),
-              0,
-              'Dismissed tooltip cannot reopen from stale ownership/timers',
-            );
-          };
-          await show();
-          await title.focus();
-          await page.mouse.move(1, 1);
-          await hidden();
-          await show();
-          await title.focus();
-          await title.evaluate((el) => el.blur());
-          await hidden();
-          await show();
-          await title.dblclick();
-          await editor.getByLabel('Year 1 title', { exact: true }).waitFor();
-          await hidden();
-          await editor.getByLabel('Year 1 title', { exact: true }).press('Escape');
-          await show();
-          await editor.getByRole('button', { name: 'Edit year 1 title', exact: true }).click();
-          await editor.getByLabel('Year 1 title', { exact: true }).waitFor();
-          await hidden();
-          await editor.getByLabel('Year 1 title', { exact: true }).press('Escape');
-          await reset();
-          await title.focus();
-          await tip.waitFor();
-          await title.press('Enter');
-          await editor.getByLabel('Year 1 title', { exact: true }).waitFor();
-          await hidden();
-          await editor.getByLabel('Year 1 title', { exact: true }).press('Escape');
-          await show();
-          await title.focus();
-          await page
-            .locator('main')
-            .evaluate((el) => el.scrollBy({ top: 30, behavior: 'instant' }));
-          await hidden();
-          await reset();
-          await title.hover();
-          await page.waitForTimeout(25);
-          await page
-            .locator('main')
-            .evaluate((el) => el.scrollBy({ top: 30, behavior: 'instant' }));
-          await hidden();
-          await show();
-          await title.focus();
-          await page.locator('.sidebar a[aria-label="Dashboard"]').click();
-          await page.waitForURL('**/app/dashboard');
-          await hidden();
-          await page.locator('.sidebar a[aria-label="Roadmap"]').click();
-          await page.waitForURL('**/app/roadmap');
-          await title.waitFor();
-        },
-      );
-    }
+    await check(
+      'Year titles expose no tooltip; keyboard editing and Escape remain available',
+      async () => {
+        const editor = page.locator('.year-card').first().locator('pq-inline-title'),
+          title = editor.locator('.title-text');
+        await title.hover();
+        await title.focus();
+        assert.equal(await page.getByRole('tooltip').count(), 0);
+        await title.press('Enter');
+        await editor.locator('input').waitFor();
+        await editor.locator('input').press('Escape');
+        assert.equal(await page.getByRole('tooltip').count(), 0);
+      },
+    );
     await check(
       'Preparation, completed and locked chapters open directly with checkpoint restrictions',
       async () => {
@@ -368,7 +344,7 @@ async function main() {
           await checkpoint(level.checkpoints[0]).locator(':scope > summary').click();
           assert.equal(
             await drawer.locator('pq-goal-picker').count(),
-            level.status === 'current' ? level.checkpoints.length : 0,
+            level.status !== 'completed' ? level.checkpoints.length : 0,
           );
           assert.equal(await button('Validate checkpoint').count(), 0);
           await close();
@@ -376,7 +352,7 @@ async function main() {
       },
     );
     await check(
-      'Year inline editing: double-click, tooltip, required errors, Enter save, Escape and server errors',
+      'Year inline editing: double-click, no tooltip, required errors, Enter save, Escape and server errors',
       async () => {
         const year = page.locator('.year-card').first(),
           editor = year.locator('pq-inline-title'),
@@ -387,10 +363,7 @@ async function main() {
           0,
         );
         await editor.locator('.title-text').hover();
-        await page
-          .getByRole('tooltip')
-          .filter({ hasText: 'Double-click to edit year title' })
-          .waitFor();
+        assert.equal(await page.getByRole('tooltip').count(), 0);
         await editor.locator('.title-text').dblclick();
         const input = editor.getByLabel('Year 1 title', { exact: true });
         assert.equal(await input.inputValue(), title);

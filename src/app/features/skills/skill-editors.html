@@ -343,8 +343,8 @@
             (change)="sourceId = $any($event.target).value"
           >
             <option value="">Choose checkpoint</option>
-            @for (level of levels(); track level.levelNumber) {
-              <optgroup [label]="'Level ' + level.levelNumber + ' / ' + level.title">
+            @for (level of levels(); track level.id) {
+              <optgroup [label]="'Level ' + level.displayNumber + ' / ' + level.title">
                 @for (checkpoint of level.checkpoints; track checkpoint.id) {
                   <option
                     [value]="level.levelNumber + ':' + checkpoint.id"

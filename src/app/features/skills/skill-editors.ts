@@ -280,25 +280,32 @@ export class SkillEditors {
                 l.checkpoints.map((c) => ({
                   sourceId: l.levelNumber + ':' + c.id,
                   checkpointIdentity: c.checkpointIdentity,
+                  levelId: l.id,
                 })),
               )
-              .find((c) => c.sourceId === sourceId)?.checkpointIdentity
+              .find((c) => c.sourceId === sourceId)
           : undefined;
       return {
         sourceType: this.sourceType,
         sourceId,
         targetLevel: this.targetLevel ? Number(this.targetLevel) : null,
-        ...(checkpointIdentity ? { checkpointIdentity } : {}),
+        ...(checkpointIdentity
+          ? {
+              checkpointIdentity: checkpointIdentity.checkpointIdentity,
+              levelId: checkpointIdentity.levelId,
+            }
+          : {}),
       };
     });
     this.saveAssociations([...skill.associations, ...additions], dialog, skill);
   }
   private cleanAssociations(rows: AssociationInput[]) {
-    return rows.map(({ sourceType, sourceId, targetLevel, checkpointIdentity }) => ({
+    return rows.map(({ sourceType, sourceId, targetLevel, checkpointIdentity, levelId }) => ({
       sourceType,
       sourceId,
       targetLevel: targetLevel ?? null,
       ...(checkpointIdentity ? { checkpointIdentity } : {}),
+      ...(levelId ? { levelId } : {}),
     }));
   }
   private saveAssociations(

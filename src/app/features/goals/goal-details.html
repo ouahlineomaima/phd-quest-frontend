@@ -198,7 +198,7 @@
         Roadmap references are loading or unavailable. Existing associations are preserved.
       </p>
     } @else {
-      @for (checkpoint of checkpointLinks(); track checkpoint.level + ':' + checkpoint.id) {
+      @for (checkpoint of checkpointLinks(); track checkpoint.key) {
         <p class="detail-card">Level {{ checkpoint.level }} · {{ checkpoint.title }}</p>
       } @empty {
         <p class="muted small">No current roadmap checkpoints reference this goal.</p>

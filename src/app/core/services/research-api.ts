@@ -48,9 +48,16 @@ export interface Checkpoint {
   mandatory: boolean;
   completed: boolean;
   validatedAt: string | null;
+  firstValidatedAt?: string | null;
   evidence: string;
 }
 export interface ResearchLevel {
+  id: string;
+  phase?: 'preparation' | 'research';
+  yearId?: string | null;
+  order?: number;
+  displayNumber?: number;
+  yearNumber?: number | null;
   yearTitle?: string;
   levelNumber: number;
   year: number | null;
@@ -91,6 +98,7 @@ export interface Goal {
   targetDate: string | null;
   relatedWeekId: string | null;
   relatedRoadmapLevel: number | null;
+  relatedRoadmapLevelId?: string | null;
   completedAt: string | null;
 }
 export interface Achievement {

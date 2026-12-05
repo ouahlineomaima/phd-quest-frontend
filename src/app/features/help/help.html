@@ -77,18 +77,19 @@
     </section>
     <section tabindex="-1" id="roadmap-guide" aria-labelledby="roadmap-guide-title">
       <pq-card
-        ><h2 id="roadmap-guide-title">Your three-year research roadmap</h2>
+        ><h2 id="roadmap-guide-title">Your flexible research roadmap</h2>
         <p>
-          The journey begins with an independent Level 0: Preparation Camp, followed by twelve
-          ordered research chapters (1-12): four per year. Level 0 has no academic year. It counts
-          as a journey chapter (13 chapters in total) and is current until explicitly completed. Its
-          default plan is November-December 2026: prepare Notion, Zotero and Google Drive,
-          understand research workflows, establish documentation habits, confirm your subject and
-          approve the working system. The planned preparation period runs through December 31, 2026.
-          Validate the readiness checkpoint and explicitly complete Preparation Camp to unlock the
-          next unfinished research chapter. Dates never automatically validate or complete a
-          chapter. Titles, descriptions, objectives and checkpoint definitions can be personalized
-          through a version-1 roadmap JSON file.
+          The journey begins with an independent Level 0: Preparation Camp, followed by configurable
+          research years and chapters. The default has twelve research chapters, four per year.
+          Level 0 has no academic year. It counts as a journey chapter (13 chapters in the default
+          template) and is current until explicitly completed. Its default plan is November-December
+          2026: prepare Notion, Zotero and Google Drive, understand research workflows, establish
+          documentation habits, confirm your subject and approve the working system. The planned
+          preparation period runs through December 31, 2026. Validate the readiness checkpoint and
+          explicitly complete Preparation Camp to unlock the next unfinished research chapter. Dates
+          never automatically validate or complete a chapter. Titles, descriptions, objectives and
+          checkpoint definitions can be personalized through Manage roadmap or a version-2 roadmap
+          JSON file.
         </p>
         <ol>
           <li>
@@ -101,12 +102,12 @@
           <li>
             Use
             <a class="text-link" href="/app/help#prompt-roadmap-json"
-              >Generate my three-year roadmap JSON</a
+              >Generate my research roadmap JSON</a
             >, then save the complete .json file.
           </li>
           <li>
             On Roadmap, choose <strong>Import roadmap</strong>. Select a file no larger than 500 KiB
-            and review Preparation Camp and all twelve research chapters, checkpoint totals and the
+            and review Preparation Camp and all research chapters, checkpoint totals and the
             existing progress that will be reset.
           </li>
           <li>
@@ -124,28 +125,29 @@
         </p>
         <p>
           Older version-1 roadmap files with levels 1-12 still work; import adds the default
-          Preparation Camp. New files may include all thirteen levels (0-12), with no year field in
-          JSON. The journey title and ID are currently preview-only metadata. Level titles,
-          descriptions, objectives and checkpoints are persisted and included in backups. Historical
-          achievements do not imply completion of the replacement roadmap.
+          Preparation Camp. Version-2 files define ordered years and preparation/research phases
+          using file-local year IDs. The journey title and ID are currently preview-only metadata.
+          Level titles, descriptions, objectives and checkpoints are persisted and included in
+          backups. Historical achievements do not imply completion of the replacement roadmap.
         </p>
         <h3>Advance through evidence, not XP</h3>
         <p>
           Open Preparation Camp or the current research chapter to review its checkpoints.
           Preparation Camp is the first chapter to complete; completing it unlocks the next
-          unfinished research chapter. The three research years then retain their ordered
-          progression. Validate each required checkpoint yourself when the academic evidence is
-          sufficient. Then explicitly confirm chapter completion to unlock the next chapter. Chapter
-          12 completes the map; it does not create another level.
+          unfinished research chapter. Research chapters then retain their ordered progression.
+          Validate each required checkpoint yourself when the academic evidence is sufficient. Then
+          explicitly confirm chapter completion to unlock the next chapter. Completing the final
+          chapter finishes the map. Appending another chapter requires explicit activation.
         </p>
         <p>
           A checkpoint reaching 100% linked progress is still unvalidated until you validate it.
           Corrections can undo validation within the current chapter. Completed chapters cannot have
-          checkpoints reversed, and future chapters remain locked. Open any chapter to edit its
-          title (up to 160 characters) and description, then choose Save title & description. Use
-          Edit year title beside Year 1, 2 or 3 to rename the year heading. Title edits preserve
-          checkpoint identities, goal links and progression. Custom year headings are included in
-          backups; importing a replacement roadmap resets them to defaults.
+          checkpoints reversed, and future chapters remain locked for validation. Future goal
+          linking remains available. Open any chapter to edit its title (up to 160 characters) and
+          description, then choose Save changes. Double-click a year title or use its accessible
+          edit control to rename it. Title edits preserve checkpoint identities, goal links and
+          progression. Custom year headings are included in backups; importing a replacement roadmap
+          resets them to defaults.
         </p></pq-card
       >
     </section>
@@ -402,9 +404,9 @@
         <p>
           <strong>Player level</strong> is calculated from total earned XP. The sidebar and Weekly
           Plan show total XP, progress toward the next player level and XP remaining.
-          <strong>Research level</strong> is your position in the twelve-chapter academic roadmap.
-          XP never unlocks research chapters. Goals, checkpoint validation, roadmap imports and
-          achievements grant no additional XP.
+          <strong>Research level</strong> is your position in the ordered academic roadmap. XP never
+          unlocks research chapters. Goals, checkpoint validation, roadmap imports and achievements
+          grant no additional XP.
         </p>
         <p>
           A calendar day qualifies for a streak when at least one task is completed on that actual
@@ -474,19 +476,19 @@
             runtime instructions in the repository documentation.
           </p>
           <p>
-            Use http://localhost:4300 by default. If you deliberately changed the port in runtime
-            settings, use that configured port.
+            Use http://localhost:4200 for local development. If you deliberately changed the port in
+            runtime settings, use that configured port.
           </p>
         </details>
         <details>
           <summary>Roadmap JSON is rejected</summary>
           <p>
-            Use version 1, three research years and thirteen ordered levels (0-12), or a legacy file
-            containing twelve ordered levels (1-12). Level 0 is independent of the research years.
-            Every level needs objectives and at least one required checkpoint. IDs must be lowercase
-            hyphenated slugs; no saved progress, XP, database IDs or relationships are allowed. Read
-            the preview's field errors and compare the downloadable example. Keep the file within
-            500 KiB.
+            Use version 2 with ordered years, separate Preparation Camp and research chapters.
+            Legacy version-1 files with twelve or thirteen chapters remain supported. Empty setup
+            chapters are allowed, but completion requires a required checkpoint. IDs must be
+            lowercase hyphenated slugs; no saved progress, XP, database IDs or relationships are
+            allowed. Read the preview's field errors and compare the downloadable example. Keep the
+            file within 500 KiB.
           </p>
         </details>
         <details>
@@ -666,14 +668,14 @@
           <div>
             <h3>Three-year roadmap</h3>
             <p class="muted small">
-              Complete version-1 example with independent Preparation Camp (level 0), twelve ordered
-              research chapters and required checkpoints. The initial academic guidance is
-              intentionally generic.
+              Version-2 example of the default three-year template, with independent Preparation
+              Camp (level 0), twelve ordered research chapters and required checkpoints. The initial
+              academic guidance is intentionally generic.
             </p>
             <a
               class="button"
-              href="/help/examples/roadmap.v1.example.json"
-              download="roadmap.v1.example.json"
+              href="/help/examples/roadmap.v2.example.json"
+              download="roadmap.v2.example.json"
               ><pq-icon name="download" />Download roadmap example</a
             >
           </div>

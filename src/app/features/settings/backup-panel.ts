@@ -67,6 +67,7 @@ export class BackupPanel {
     ['xpTransactions', 'XP transactions'],
     ['dailyActivity', 'Activity days'],
     ['roadmapLevels', 'Roadmap levels (including preparation)'],
+    ['roadmapState', 'Roadmap years and flexible structure'],
     ['goals', 'Goals'],
     ['achievements', 'Achievements'],
     ['focusSessions', 'Saved focus sessions'],

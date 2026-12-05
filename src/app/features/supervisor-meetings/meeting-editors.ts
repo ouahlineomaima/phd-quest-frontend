@@ -223,6 +223,7 @@ export class MeetingEditors {
         ?.checkpoints.find((c) => c.id === checkpointId)?.checkpointIdentity;
       this.meetingForm.checkpointRefs.push({
         levelNumber,
+        levelId: this.levels().find((level) => level.levelNumber === levelNumber)?.id,
         checkpointId,
         ...(checkpointIdentity ? { checkpointIdentity } : {}),
       });

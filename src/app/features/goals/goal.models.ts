@@ -12,6 +12,7 @@ export interface GoalDraft {
   targetDate?: string | null;
   relatedWeekId?: string | null;
   relatedRoadmapLevel?: number | null;
+  relatedRoadmapLevelId?: string | null;
   linkedTaskIds?: string[];
 }
 export type GoalChoice = Pick<Goal, 'id' | 'title'> & Partial<Goal>;
@@ -82,6 +83,7 @@ export function goalDraft(goal: Goal): GoalDraft {
     targetDate: goal.targetDate,
     relatedWeekId: goal.relatedWeekId,
     relatedRoadmapLevel: goal.relatedRoadmapLevel,
+    relatedRoadmapLevelId: goal.relatedRoadmapLevelId,
     linkedTaskIds: [...(goal.linkedTaskIds ?? [])],
   };
 }

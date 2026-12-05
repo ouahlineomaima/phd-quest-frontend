@@ -9,13 +9,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { Icon } from './icon/icon';
-import { Tooltip } from './tooltip';
 import { FormValidation } from './form-validation';
 
 @Component({
   selector: 'pq-inline-title',
   standalone: true,
-  imports: [Icon, Tooltip, FormValidation],
+  imports: [Icon, FormValidation],
   template: `
     @if (!editing()) {
       <div class="title-display">
@@ -25,7 +24,6 @@ import { FormValidation } from './form-validation';
             class="title-text"
             [disabled]="disabled() || busy()"
             [attr.aria-label]="label() + ': ' + value() + '. Press Enter to edit.'"
-            [pqTooltip]="hint()"
             (dblclick)="start()"
             (click)="$event.detail === 0 && start()"
             (keydown.enter)="start($event)"
@@ -153,7 +151,6 @@ import { FormValidation } from './form-validation';
 export class InlineTitle {
   readonly value = input.required<string>();
   readonly label = input('Year title');
-  readonly hint = input('Double-click to edit year title');
   readonly disabled = input(false);
   readonly busy = input(false);
   readonly saved = output<string>();
@@ -163,7 +160,6 @@ export class InlineTitle {
   readonly draft = signal('');
   readonly error = signal('');
   private readonly validation = viewChild(FormValidation);
-  private readonly tooltip = viewChild(Tooltip);
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroy = inject(DestroyRef);
@@ -174,7 +170,6 @@ export class InlineTitle {
   start(event?: Event) {
     event?.preventDefault();
     if (this.disabled() || this.busy() || this.editing()) return;
-    this.tooltip()?.hide();
     this.original = this.value();
     this.draft.set(this.original);
     this.error.set('');

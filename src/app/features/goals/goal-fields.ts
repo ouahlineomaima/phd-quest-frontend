@@ -111,9 +111,10 @@ import { Disclosure } from '../../shared/components/disclosure';
                 Current level {{ draft().relatedRoadmapLevel }} (unavailable)
               </option>
             }
-            @for (level of levels(); track level.levelNumber) {
+            @for (level of levels(); track level.id) {
               <option [value]="level.levelNumber">
-                {{ level.levelNumber === 0 ? 'Preparation Camp' : 'Level ' + level.levelNumber }} ·
+                {{ level.levelNumber === 0 ? 'Preparation Camp' : 'Level ' + level.displayNumber }}
+                ·
                 {{ level.title }}
               </option>
             }
@@ -208,6 +209,10 @@ export class GoalFields {
   }
   levelChanged(event: Event) {
     const value = this.value(event);
-    this.patch({ relatedRoadmapLevel: value === '' ? null : Number(value) });
+    const level = this.levels().find((level) => level.levelNumber === Number(value));
+    this.patch({
+      relatedRoadmapLevel: value === '' ? null : Number(value),
+      relatedRoadmapLevelId: value === '' ? null : level?.id,
+    });
   }
 }

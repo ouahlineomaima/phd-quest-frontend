@@ -22,6 +22,18 @@
   display: grid;
   gap: var(--space-16);
 }
+.management-banner {
+  padding: var(--space-12);
+  margin-bottom: var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  gap: var(--space-12);
+}
+.management-banner p {
+  flex: 1;
+  min-width: min(240px, 100%);
+}
 .map-overview {
   display: flex;
   align-items: center;
@@ -93,7 +105,7 @@
 }
 .level-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   position: relative;
   gap: var(--space-12);
   padding: var(--space-8) 0 var(--space-16);

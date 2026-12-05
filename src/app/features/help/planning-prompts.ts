@@ -1,3 +1,4 @@
+import { FLEXIBLE_ROADMAP_PROMPT } from './roadmap-prompt';
 export interface PlanningPrompt {
   id: string;
   title: string;
@@ -13,7 +14,7 @@ export const PLANNING_PROMPTS: readonly PlanningPrompt[] = [
     purpose: 'Turn your circumstances and research interests into an achievable proposal.',
     when: 'Use first, or when your research direction needs a thoughtful reset.',
     expected:
-      'A human-readable three-year proposal with twelve research chapters plus a separate Preparation Camp, ready for your review. No JSON yet.',
+      'A human-readable proposal with configurable research years and chapters plus a separate Preparation Camp, ready for your review. No JSON yet.',
     text: `Act as a structured PhD planning assistant. Help me design a realistic research journey for PhD Quest, a local planning application. Support my thinking; do not replace my supervisor, institutional requirements or academic judgment. Do not assume my topic or methodology has already been finalized.
 
 First use any relevant information I have already supplied. Ask only the missing questions needed to plan responsibly, in short batches rather than repeating a questionnaire. Establish:
@@ -28,49 +29,20 @@ First use any relevant information I have already supplied. Ask only the missing
 - Methodology preferences, uncertainties and relevant ethical or institutional approvals.
 Do not request personal details that are unnecessary for the plan. Distinguish confirmed information from assumptions and unresolved decisions.
 
-PhD Quest has an independent pre-PhD Preparation Camp at level 0, followed by a fixed three-year map with twelve ordered research levels (1-12): four chapters per year. Level 0 has no academic year. It is the current chapter until manually completed, which unlocks the next unfinished research chapter. The default preparation period is November-December 2026, through December 31; dates alone never auto-complete it. Its default November-December 2026 dates may be personalized when planning another journey. Research levels advance only when I explicitly validate academic checkpoints and confirm chapter completion. They are independent of XP-based player levels. If my actual degree duration differs, discuss a suitable three-year planning scope and its limitations rather than promising that the whole degree fits.
+PhD Quest has an independent pre-PhD Preparation Camp at level 0, followed by configurable research years and ordered research chapters. The default template has three years and twelve research chapters. Level 0 has no academic year. It is the current chapter until manually completed, which unlocks the next unfinished research chapter. The default preparation period is November-December 2026, through December 31; dates alone never auto-complete it. Its default November-December 2026 dates may be personalized when planning another journey. Research levels advance only when I explicitly validate academic checkpoints and confirm chapter completion. They are independent of XP-based player levels. Adapt research years and chapter counts to my actual degree duration.
 
-Propose a human-readable journey. Include a separate Preparation Camp with environment setup (Notion, Zotero and Google Drive or agreed alternatives), research workflow, documentation habits, subject confirmation, and roadmap/working-system approval. Use a measurable readiness checkpoint. For each of the twelve research chapters include a meaningful title, purpose, manageable objectives, measurable checkpoints, expected outputs and key dependencies. Adapt the sequence to my discipline; do not force a particular empirical method or assume results before the research is done. For an undecided topic, include direction-finding and feasibility decisions with clearly provisional later chapters. Account for institutional milestones and available workload. Do not invent references, data, completed research or approvals.
+Propose a human-readable journey. Include a separate Preparation Camp with environment setup (Notion, Zotero and Google Drive or agreed alternatives), research workflow, documentation habits, subject confirmation, and roadmap/working-system approval. Use a measurable readiness checkpoint. For each approved research chapter include a meaningful title, purpose, manageable objectives, measurable checkpoints, expected outputs and key dependencies. Adapt the sequence to my discipline; do not force a particular empirical method or assume results before the research is done. For an undecided topic, include direction-finding and feasibility decisions with clearly provisional later chapters. Account for institutional milestones and available workload. Do not invent references, data, completed research or approvals.
 
 Explain the largest feasibility risks, review points and choices that need my supervisor's input. Ask me to approve or revise the proposed journey. Do NOT generate JSON at this stage. Once I explicitly approve it, provide a concise approved summary that I can reuse with the roadmap-generation prompt.`,
   },
   {
     id: 'roadmap-json',
-    title: 'Generate my three-year roadmap JSON',
+    title: 'Generate my research roadmap JSON',
     purpose: 'Convert an approved research journey into a PhD Quest import file.',
     when: 'Use after approving a journey proposal. Supply that proposal in the conversation.',
     expected:
-      'One complete roadmap.v1 JSON file containing Preparation Camp plus all twelve research chapters, with no saved progress.',
-    text: `Convert my approved research journey into a personalized PhD Quest version-1 roadmap JSON file. If the approved journey is not available in this conversation, STOP and ask me to paste or attach it. Do not invent an approved plan. Resolve material gaps before generating the file. Retain agreed content and stable checkpoint identifiers where available.
-
-Use only this exact file contract, even if you cannot access a repository:
-Root object:
-- schemaVersion: the number 1.
-- roadmapId: a stable lowercase hyphen-separated slug, maximum 100 characters; pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$.
-- title: nonblank text, maximum 160 characters.
-- durationYears: the number 3.
-- levels: exactly thirteen objects, in order, numbered 0 through 12. Level 0 is an independent pre-PhD Preparation Camp with no academic year. Research chapters 1-4 represent year 1, 5-8 year 2, and 9-12 year 3; do not add a year field. Older twelve-level files (1-12) remain supported and receive the default Preparation Camp automatically, but generate the full 0-12 structure here.
-Each level contains ONLY:
-- levelNumber: an integer from 0 to 12 matching its zero-based array position.
-- title: nonblank text, maximum 160 characters.
-- description: nonblank text, maximum 3000 characters.
-- objectives: 1-20 nonblank strings, each at most 300 characters.
-- checkpoints: 1-100 checkpoint objects.
-Each checkpoint contains ONLY:
-- id: a stable lowercase hyphen-separated slug, maximum 100 characters, using the roadmapId pattern. IDs must be unique within their level; identity is level number plus checkpoint ID.
-- title: nonblank text, maximum 300 characters.
-- description: optional text, maximum 3000 characters; omit it if not needed, not null.
-- required: a JSON boolean, true or false. At least one checkpoint in every level must be required.
-
-Use the field required, not mandatory. The file describes planned academic content only. Never include progress, status, completed, completedAt, validatedAt, firstValidatedAt, evidence, database IDs, goalIds, linkedTaskIds, XP rewards or settings. Do not include an API wrapper named roadmap, or digest/revision/confirmation fields. There are no other allowed properties.
-
-For level 0, include preparation objectives and a required checkpoint that the research environment is ready and the research direction is confirmed. Its mission is preparation before level 1. Personalize dates and tools only from the approved proposal. Personalize objectives and measurable checkpoint outcomes from the approved proposal. Avoid generic repeated checkpoint text, fabricated results or guaranteed academic outcomes. Preserve unresolved scientific choices as clearly described decisions rather than pretending they are settled. The application's generic example is a format reference, not content to copy into a personalized plan.
-
-Check the complete output: version and duration, thirteen ordered level numbers (0-12), required fields and types, at least one objective/checkpoint/required checkpoint per level, unique valid slugs, text/array limits and no unknown fields. Keep the UTF-8 file at most 500 KiB. If code execution is available, validate the structure programmatically; otherwise review the checklist and do not claim the application has validated it.
-
-When downloadable files are supported, attach my-phd-roadmap.json containing the complete JSON. Otherwise provide one complete JSON code block with all thirteen levels, no comments, placeholders, ellipses or trailing commas, and tell me to save it as a .json file. Keep any explanation outside the JSON.
-
-Remind me that the app's preview is authoritative. Import replaces the current roadmap and resets its checkpoint and level progress plus checkpoint-to-goal links; weekly plans, XP, activity, goals and historical achievements remain. The journey title and ID are currently preview-only metadata; all thirteen levels' content is persisted; level 0 has no year and must be completed before advancing through the research chapters. I must review the preview and explicitly confirm REPLACE ROADMAP in the app.`,
+      'One complete roadmap.v2 JSON file with ordered years, Preparation Camp and flexible research chapters, without saved progress.',
+    text: FLEXIBLE_ROADMAP_PROMPT,
   },
   {
     id: 'weekly-json',

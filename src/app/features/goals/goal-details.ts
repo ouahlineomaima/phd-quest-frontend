@@ -65,14 +65,19 @@ export class GoalDetails {
       level.checkpoints
         .filter((checkpoint) => checkpoint.goalIds?.includes(this.goal().id))
         .map((checkpoint) => ({
-          level: level.levelNumber,
+          key: level.id + ':' + (checkpoint.checkpointIdentity ?? checkpoint.id),
+          level: level.displayNumber,
           title: checkpoint.title,
           id: checkpoint.id,
         })),
     ),
   );
   readonly relatedLevel = computed(() =>
-    this.levels().find((level) => level.levelNumber === this.goal().relatedRoadmapLevel),
+    this.levels().find((level) =>
+      this.goal().relatedRoadmapLevelId
+        ? level.id === this.goal().relatedRoadmapLevelId
+        : level.levelNumber === this.goal().relatedRoadmapLevel,
+    ),
   );
   chosen(action: string) {
     if (action === 'complete' || action === 'reopen' || action === 'archive')

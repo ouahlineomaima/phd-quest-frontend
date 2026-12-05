@@ -5,14 +5,69 @@
       Your path from Preparation Camp to a completed PhD. Advance through explicit validation.
     </p>
   </div>
-  <button
-    class="button small"
-    [disabled]="loading() || busy() || importOpen()"
-    (click)="openImport()"
-  >
-    <pq-icon name="upload" />Import roadmap
-  </button>
+  <div class="row wrap">
+    <button
+      type="button"
+      class="button small"
+      [class.primary]="managing()"
+      [disabled]="loading() || busy() || !!editor()"
+      (click)="toggleManagement()"
+    >
+      {{
+        managing()
+          ? 'Done managing'
+          : structure()?.modelVersion === 1
+            ? 'Upgrade roadmap'
+            : 'Manage roadmap'
+      }}
+    </button>
+    <button
+      class="button small"
+      [disabled]="loading() || busy() || importOpen()"
+      (click)="openImport()"
+    >
+      <pq-icon name="upload" />Import roadmap
+    </button>
+  </div>
 </header>
+@if (editor(); as edit) {
+  <pq-roadmap-editor
+    [command]="edit.command"
+    [revision]="edit.revision"
+    [context]="edit.context"
+    [activation]="edit.activation ?? false"
+    [upgrade]="edit.upgrade ?? false"
+    (saved)="editorSaved($event)"
+    (closed)="closeEditor()"
+  />
+}
+@if (managing()) {
+  <div class="management-banner row spread wrap">
+    <p class="muted small">
+      Manage structure. Completed chapters and historical checkpoints are protected. Deletions
+      require a checked preview.
+    </p>
+    <button
+      type="button"
+      class="button small"
+      [disabled]="
+        busy() ||
+        !!editor() ||
+        !levels().length ||
+        years().length >= (structure()?.limits?.years ?? 20)
+      "
+      (click)="openEditor({ type: 'add-year' }, 'Appended after existing years')"
+    >
+      Add year
+    </button>
+  </div>
+}
+@if (structure()?.migrationRequired) {
+  <p class="muted small">
+    This legacy roadmap is preserved. Upgrade explicitly before editing it with the flexible roadmap
+    tools.
+  </p>
+}
 @if (importOpen()) {
   <pq-roadmap-import-dialog (closed)="closeImport()" (imported)="onImported($event)" />
 }
@@ -25,16 +80,27 @@
 }
 @if (error() && selected() === null) {
   <p class="warning" role="alert">{{ error() }}</p>
-  <button class="button small" [disabled]="busy()" (click)="load()">Reload roadmap</button>
+  <button class="button small" [disabled]="busy()" (click)="refreshDraft()">
+    Refresh and review retained draft
+  </button>
 }
 @if (loading()) {
   <pq-loading label="Loading research roadmap" />
 }
 @if (!loading() && !levels().length && !error()) {
   <pq-empty-state
-    title="Roadmap unavailable"
-    message="Reload to retrieve your research chapters."
+    title="Your roadmap is ready to begin"
+    message="Set up a separate Preparation Camp, then add research years and chapters."
   />
+  @if (structure()?.modelVersion === 2) {
+    <button
+      type="button"
+      class="button primary"
+      (click)="openEditor({ type: 'setup' }, 'Empty workspace')"
+    >
+      Set up roadmap
+    </button>
+  }
 }
 @if (levels().length) {
   <div class="roadmap-map">
@@ -97,8 +163,8 @@
         /></span>
       </button>
     }
-    @for (year of years(); track year.number) {
-      <pq-card class="year-card" density="compact">
+    @for (year of years(); track year.id) {
+      <pq-card class="year-card" density="compact" [attr.data-year-id]="year.id">
         <div class="year-heading">
           <div class="year-title">
             <p class="eyebrow">Year {{ year.number }}</p>
@@ -108,23 +174,52 @@
               [label]="'Year ' + year.number + ' title'"
               [busy]="busy()"
               [disabled]="
+                structure()?.modelVersion !== 2 ||
                 loading() ||
                 selected() !== null ||
-                (editingYear() !== null && editingYear() !== year.number)
+                (editingYear() !== null && editingYear() !== year.id)
               "
-              (started)="editingYear.set(year.number)"
+              (started)="startYear(year.id)"
               (ended)="editingYear.set(null)"
-              (saved)="saveYear(year.number, $event, yearEditor)"
+              (saved)="saveYear(year.id, $event, yearEditor)"
             />
           </div>
           <span class="muted small">{{ year.levels.length }} chapters</span>
+          @if (managing()) {
+            <div class="row wrap">
+              <button
+                type="button"
+                class="button small"
+                [disabled]="busy() || !appendEligible(year)"
+                (click)="addLevel(year)"
+              >
+                Add chapter
+              </button>
+              @if (!year.levels.length) {
+                <button
+                  type="button"
+                  class="button small destructive"
+                  [disabled]="busy()"
+                  (click)="openEditor({ type: 'delete-year', yearId: year.id }, year.title)"
+                >
+                  Delete empty year
+                </button>
+              }
+            </div>
+            @if (!appendEligible(year)) {
+              <p class="muted small">
+                A later year contains current or completed research. Append there or later to
+                preserve progression order.
+              </p>
+            }
+          }
         </div>
         <div
           class="level-strip"
           role="list"
           [attr.aria-label]="'Year ' + year.number + ' chapters'"
         >
-          @for (level of year.levels; track level.levelNumber) {
+          @for (level of year.levels; track level.id) {
             <div
               role="listitem"
               class="level"
@@ -135,7 +230,7 @@
               <button
                 type="button"
                 class="chapter-node"
-                [attr.aria-label]="'Open chapter ' + level.levelNumber + ': ' + level.title"
+                [attr.aria-label]="'Open chapter ' + level.displayNumber + ': ' + level.title"
                 [attr.aria-current]="level.status === 'current' ? 'step' : null"
                 [disabled]="busy()"
                 (click)="open(level)"
@@ -151,7 +246,7 @@
                     "
                 /></span>
                 <span class="chapter-copy"
-                  ><span class="eyebrow">Level {{ level.levelNumber }}</span
+                  ><span class="eyebrow">Level {{ level.displayNumber }}</span
                   ><strong>{{ level.title }}</strong
                   ><span class="muted small"
                     >{{ validated(level) }} / {{ level.checkpoints.length }} checkpoints
@@ -165,15 +260,26 @@
                   }}</span></span
                 >
               </button>
+              @if (managing() && level.status === 'locked') {
+                <button
+                  type="button"
+                  class="button small destructive"
+                  [disabled]="busy()"
+                  (click)="openEditor({ type: 'delete-level', levelId: level.id }, level.title)"
+                >
+                  Delete chapter
+                </button>
+              }
             </div>
+          } @empty {
+            <p class="muted small">No chapters yet. Add a chapter in Manage roadmap.</p>
           }
         </div>
       </pq-card>
     }
     <p class="muted small map-note">
-      Preparation Camp is independent of the three research years. Task and goal progress informs
-      checkpoints; validation and chapter completion remain manual. Player XP does not advance this
-      map.
+      Preparation Camp is independent of research years. Task and goal progress informs checkpoints;
+      validation and chapter completion remain manual. Player XP does not advance this map.
     </p>
   </div>
 }
@@ -193,7 +299,7 @@
           {{
             level.levelNumber === 0
               ? 'Preparation Camp · Pre-PhD'
-              : 'Year ' + level.year + ' · Level ' + level.levelNumber
+              : 'Year ' + level.yearNumber + ' · Level ' + level.displayNumber
           }}
         </p>
         <h2 id="chapter-title" tabindex="-1">{{ level.title }}</h2>
@@ -235,8 +341,8 @@
     <div class="pq-modal-body stack compact-form">
       @if (error()) {
         <p class="warning" role="alert">{{ error() }}</p>
-        <button class="button small" [disabled]="busy()" (click)="load()">
-          Refresh saved roadmap
+        <button class="button small" [disabled]="busy()" (click)="refreshDraft()">
+          Refresh and review retained draft
         </button>
       }
       @if (busy()) {
@@ -267,7 +373,7 @@
                   : 'Locked chapter'
             }}</pq-badge
           >
-          @if (!editingOverview()) {
+          @if (!editingOverview() && structure()?.modelVersion === 2) {
             <button
               type="button"
               class="button small"
@@ -342,8 +448,8 @@
         </section>
         @if (level.status === 'locked') {
           <p class="muted small">
-            Complete the current chapter to unlock this one. Titles and descriptions may still be
-            edited.
+            Complete the current chapter to unlock validation here. You can plan future checkpoints
+            and link goals while this chapter is locked.
           </p>
         }
         @if (level.status === 'completed') {
@@ -364,7 +470,25 @@
         <p class="muted small">
           Derived goal progress, manual checkpoint validation and chapter completion are distinct.
         </p>
-        @for (checkpoint of level.checkpoints; track checkpoint.id) {
+        @if (managing() && level.status !== 'completed') {
+          <button
+            type="button"
+            class="button small"
+            [disabled]="busy() || level.checkpoints.length >= 100"
+            (click)="
+              openEditor(
+                { type: 'add-checkpoint', levelId: level.id, mandatory: true },
+                level.title
+              )
+            "
+          >
+            Add checkpoint
+          </button>
+        }
+        @for (
+          checkpoint of level.checkpoints;
+          track checkpoint.checkpointIdentity || checkpoint.id
+        ) {
           <details pqDisclosure class="checkpoint-card" [attr.data-checkpoint-id]="checkpoint.id">
             <summary>
               <span class="checkpoint-summary"
@@ -384,6 +508,39 @@
               >
             </summary>
             <div class="pq-disclosure-body stack">
+              @if (managing() && level.status !== 'completed') {
+                <div class="row wrap">
+                  <button
+                    type="button"
+                    class="button small"
+                    [disabled]="busy() || definitionProtected(checkpoint)"
+                    (click)="editCheckpoint(level, checkpoint)"
+                  >
+                    Edit checkpoint</button
+                  ><button
+                    type="button"
+                    class="button small destructive"
+                    [disabled]="busy()"
+                    (click)="
+                      openEditor(
+                        {
+                          type: 'delete-checkpoint',
+                          levelId: level.id,
+                          checkpointIdentity: checkpoint.checkpointIdentity,
+                        },
+                        checkpoint.title
+                      )
+                    "
+                  >
+                    Delete checkpoint
+                  </button>
+                </div>
+                @if (definitionProtected(checkpoint)) {
+                  <p class="muted small">
+                    Evidence or validation history protects this checkpoint definition.
+                  </p>
+                }
+              }
               @if (checkpoint.description) {
                 <p class="small">{{ checkpoint.description }}</p>
               }
@@ -425,7 +582,7 @@
                   <p class="muted small">No goals linked.</p>
                 }
               </section>
-              @if (level.status === 'current') {
+              @if (level.status !== 'completed' && structure()?.modelVersion === 2) {
                 <details pqDisclosure class="manage-goals">
                   <summary>
                     Manage goals
@@ -477,7 +634,7 @@
                   </div>
                 </details>
               }
-              @if (level.status === 'current') {
+              @if (level.status === 'current' && structure()?.modelVersion === 2) {
                 <label
                   >Evidence / reference note<textarea
                     [attr.aria-label]="'Evidence for ' + checkpoint.title"
@@ -502,7 +659,7 @@
                   <span class="muted"> · {{ timestamp(checkpoint.validatedAt, timezone()) }}</span>
                 }
               </p>
-              @if (level.status === 'current') {
+              @if (level.status === 'current' && structure()?.modelVersion === 2) {
                 <div class="actions checkpoint-actions">
                   @if (linksDirty(checkpoint) || evidenceDirty(checkpoint)) {
                     <button
@@ -537,6 +694,11 @@
               }
             </div>
           </details>
+        } @empty {
+          <p class="muted small">
+            No checkpoints yet. Use Manage roadmap to add outcomes. At least one required checkpoint
+            is needed before completing this chapter.
+          </p>
         }
       </section>
     </div>
@@ -552,7 +714,7 @@
         >
           Save changes
         </button>
-      } @else if (level.status === 'current') {
+      } @else if (level.status === 'current' && structure()?.modelVersion === 2) {
         <p class="muted small completion-hint">
           {{
             !ready(level)
@@ -578,13 +740,13 @@
           {{
             level.levelNumber === 0
               ? 'Complete Preparation Camp'
-              : 'Complete chapter ' + level.levelNumber
+              : 'Complete chapter ' + level.displayNumber
           }}
         </button>
       } @else {
         <span class="muted small">{{
           level.status === 'locked'
-            ? 'Locked · checkpoint actions unavailable'
+            ? 'Future chapter · planning available; validation locked'
             : 'Completed · checkpoint history preserved'
         }}</span>
       }

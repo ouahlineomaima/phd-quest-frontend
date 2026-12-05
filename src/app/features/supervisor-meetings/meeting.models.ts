@@ -20,6 +20,8 @@ export interface Supervisor {
   missing?: boolean;
 }
 export interface CheckpointRef {
+  displayNumber?: number | null;
+  levelId?: string;
   levelNumber: number;
   checkpointId: string;
   checkpointIdentity?: string;

@@ -12,18 +12,18 @@ Angular 22 standalone/signals frontend for an authenticated PhD research workspa
 
 ## Features and navigation
 
-| Route                                              | Purpose                                                                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `/dashboard`                                       | Current week, research and achievement summaries                                                           |
-| `/weekly-plan`                                     | Manual Sunday-start plans, objectives/tasks, workload budgets, safe JSON merge, completion and time        |
-| `/focus`                                           | Manual-control server timer, timestamp recovery, saved sessions, corrections and explicit time application |
-| `/supervisor-meetings`, `/supervisor-meetings/:id` | Profiles, meeting notes, actions, history and linked activity                                              |
-| `/skills`                                          | Categories, prerequisites, evidence, manual proficiency/history and readiness                              |
-| `/roadmap`                                         | Independent Level 0 Preparation Camp plus twelve chapters, imports, editable titles and manual validation  |
-| `/goals`                                           | Cross-week task links, derived progress, manual completion/reopening and archive                           |
-| `/achievements`                                    | Persisted awards and explicit eligibility reconciliation                                                   |
-| `/settings`                                        | Appearance and guarded backup export/preview/restore                                                       |
-| `/help`                                            | Onboarding, workflow guide, planning prompts and JSON examples                                             |
+| Route                                              | Purpose                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard`                                       | Current week, research and achievement summaries                                                                       |
+| `/weekly-plan`                                     | Manual Sunday-start plans, objectives/tasks, workload budgets, safe JSON merge, completion and time                    |
+| `/focus`                                           | Manual-control server timer, timestamp recovery, saved sessions, corrections and explicit time application             |
+| `/supervisor-meetings`, `/supervisor-meetings/:id` | Profiles, meeting notes, actions, history and linked activity                                                          |
+| `/skills`                                          | Categories, prerequisites, evidence, manual proficiency/history and readiness                                          |
+| `/roadmap`                                         | Separate Preparation Camp, configurable years/chapters, guarded management, future goal planning and manual validation |
+| `/goals`                                           | Cross-week task links, derived progress, manual completion/reopening and archive                                       |
+| `/achievements`                                    | Persisted awards and explicit eligibility reconciliation                                                               |
+| `/settings`                                        | Appearance and guarded backup export/preview/restore                                                                   |
+| `/help`                                            | Onboarding, workflow guide, planning prompts and JSON examples                                                         |
 
 The root redirects to Dashboard; unknown routes show a styled 404. Shell/pages are lazy-loaded. Task/goal/checkpoint progress does not automatically confirm goals, checkpoints, skill proficiency or meeting-action status, and Focus does not automatically complete tasks or award XP.
 
