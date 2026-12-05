@@ -262,7 +262,7 @@
               <p class="caption">Overall journey</p>
               <h3>
                 {{ number(d.research.completedLevels) }} of
-                {{ number(d.research.totalLevels) }} chapters complete
+                {{ number(d.research.totalLevels) }} levels complete
               </h3>
               @if (d.research.preparation && d.research.current?.levelNumber !== 0) {
                 <p class="caption">
@@ -278,12 +278,12 @@
                 {{
                   chapter.levelNumber === 0
                     ? 'Preparation Camp · Pre-PhD, independent of research years'
-                    : 'Current chapter ' + chapter.displayNumber
+                    : 'Current level ' + chapter.displayNumber
                 }}
               </p>
               <h3>{{ chapter.title }}</h3>
               <div class="progress-caption">
-                <span>Chapter checkpoints</span
+                <span>Level checkpoints</span
                 ><strong
                   >{{ number(d.research.checkpointCompleted) }}/{{
                     number(d.research.checkpointTotal)
@@ -293,7 +293,7 @@
               </div>
               <pq-progress
                 [value]="ratio(d.research.checkpointCompleted, d.research.checkpointTotal)"
-                label="Current chapter checkpoints validated"
+                label="Current level checkpoints validated"
               />
             </div>
           } @else {
@@ -301,7 +301,7 @@
               {{
                 d.research.completedLevels === d.research.totalLevels
                   ? 'Your research journey is complete.'
-                  : 'Open the roadmap to see your current chapter.'
+                  : 'Open the roadmap to see your current level.'
               }}
             </p>
           }
@@ -309,7 +309,7 @@
           <pq-empty-state
             density="compact"
             title="Your journey starts here"
-            message="Set up your research roadmap to track chapter progress."
+            message="Set up your research roadmap to track level progress."
             icon="roadmap"
           />
         }

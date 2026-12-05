@@ -14,7 +14,7 @@ export const PLANNING_PROMPTS: readonly PlanningPrompt[] = [
     purpose: 'Turn your circumstances and research interests into an achievable proposal.',
     when: 'Use first, or when your research direction needs a thoughtful reset.',
     expected:
-      'A human-readable proposal with configurable research years and chapters plus a separate Preparation Camp, ready for your review. No JSON yet.',
+      'A human-readable proposal with configurable research years and levels plus a separate Preparation Camp, ready for your review. No JSON yet.',
     text: `Act as a structured PhD planning assistant. Help me design a realistic research journey for PhD Quest, a local planning application. Support my thinking; do not replace my supervisor, institutional requirements or academic judgment. Do not assume my topic or methodology has already been finalized.
 
 First use any relevant information I have already supplied. Ask only the missing questions needed to plan responsibly, in short batches rather than repeating a questionnaire. Establish:
@@ -29,9 +29,9 @@ First use any relevant information I have already supplied. Ask only the missing
 - Methodology preferences, uncertainties and relevant ethical or institutional approvals.
 Do not request personal details that are unnecessary for the plan. Distinguish confirmed information from assumptions and unresolved decisions.
 
-PhD Quest has an independent pre-PhD Preparation Camp at level 0, followed by configurable research years and ordered research chapters. The default template has three years and twelve research chapters. Level 0 has no academic year. It is the current chapter until manually completed, which unlocks the next unfinished research chapter. The default preparation period is November-December 2026, through December 31; dates alone never auto-complete it. Its default November-December 2026 dates may be personalized when planning another journey. Research levels advance only when I explicitly validate academic checkpoints and confirm chapter completion. They are independent of XP-based player levels. Adapt research years and chapter counts to my actual degree duration.
+PhD Quest has an independent pre-PhD Preparation Camp at level 0, followed by configurable research years and ordered research levels. The default template has three years and twelve research levels. Level 0 has no academic year. It is the current level until manually completed, which unlocks the next unfinished research level. The default preparation period is November-December 2026, through December 31; dates alone never auto-complete it. Its default November-December 2026 dates may be personalized when planning another journey. Research levels advance only when I explicitly validate academic checkpoints and confirm level completion. They are independent of XP-based player levels. Adapt research years and level counts to my actual degree duration.
 
-Propose a human-readable journey. Include a separate Preparation Camp with environment setup (Notion, Zotero and Google Drive or agreed alternatives), research workflow, documentation habits, subject confirmation, and roadmap/working-system approval. Use a measurable readiness checkpoint. For each approved research chapter include a meaningful title, purpose, manageable objectives, measurable checkpoints, expected outputs and key dependencies. Adapt the sequence to my discipline; do not force a particular empirical method or assume results before the research is done. For an undecided topic, include direction-finding and feasibility decisions with clearly provisional later chapters. Account for institutional milestones and available workload. Do not invent references, data, completed research or approvals.
+Propose a human-readable journey. Include a separate Preparation Camp with environment setup (Notion, Zotero and Google Drive or agreed alternatives), research workflow, documentation habits, subject confirmation, and roadmap/working-system approval. Use a measurable readiness checkpoint. For each approved research level include a meaningful title, purpose, manageable objectives, measurable checkpoints, expected outputs and key dependencies. Adapt the sequence to my discipline; do not force a particular empirical method or assume results before the research is done. For an undecided topic, include direction-finding and feasibility decisions with clearly provisional later levels. Account for institutional milestones and available workload. Do not invent references, data, completed research or approvals.
 
 Explain the largest feasibility risks, review points and choices that need my supervisor's input. Ask me to approve or revise the proposed journey. Do NOT generate JSON at this stage. Once I explicitly approve it, provide a concise approved summary that I can reuse with the roadmap-generation prompt.`,
   },
@@ -41,7 +41,7 @@ Explain the largest feasibility risks, review points and choices that need my su
     purpose: 'Convert an approved research journey into a PhD Quest import file.',
     when: 'Use after approving a journey proposal. Supply that proposal in the conversation.',
     expected:
-      'One complete roadmap.v2 JSON file with ordered years, Preparation Camp and flexible research chapters, without saved progress.',
+      'One complete roadmap.v2 JSON file with ordered years, Preparation Camp and flexible research levels, without saved progress.',
     text: FLEXIBLE_ROADMAP_PROMPT,
   },
   {
@@ -51,7 +51,7 @@ Explain the largest feasibility risks, review points and choices that need my su
     when: 'Use before a new planning week, or to convert an already approved weekly plan.',
     expected:
       'One weekly-plan.v1 JSON file with scheduled tasks, estimates, deliverables and planned XP; no completion data.',
-    text: `Help me prepare a PhD Quest version-1 weekly plan. Use my approved research roadmap and current progress, but do not assume you can access my local application. Ask for any missing information: the intended Sunday start date, current chapter/checkpoints (or independent Preparation Camp at level 0), relevant goals, completed and unfinished work, available research hours and immovable commitments. Use information already provided instead of asking again. If an approved weekly plan already exists, preserve its tasks, dates, durations, IDs, priorities, deliverables and rewards when converting it; obtain approval before changing its content.
+    text: `Help me prepare a PhD Quest version-1 weekly plan. Use my approved research roadmap and current progress, but do not assume you can access my local application. Ask for any missing information: the intended Sunday start date, current level/checkpoints (or independent Preparation Camp at level 0), relevant goals, completed and unfinished work, available research hours and immovable commitments. Use information already provided instead of asking again. If an approved weekly plan already exists, preserve its tasks, dates, durations, IDs, priorities, deliverables and rewards when converting it; obtain approval before changing its content.
 
 Propose realistic tasks that support the current academic objectives and fit the approved weekly capacity. The application's default capacity is 360 estimated minutes; users can explicitly change a week's capacity in the app. When merging, account for existing retained tasks as well as incoming work. Do not add capacity or settings fields to the JSON contract. Include clear deliverables, reading/writing/review time and reasonable flexibility. Do not assume a discipline, finalized topic, data access or progress. Resolve missing inputs and obtain approval for a materially new plan before producing its JSON.
 
@@ -97,7 +97,7 @@ Use information already supplied and ask only for missing facts:
 - The reviewed Sunday-Saturday week and my realistically available hours.
 - Planned tasks, their actual current pending/completed states, estimates, recorded actual minutes and deliverables.
 - Relevant research goals, linked-task progress and any manually confirmed goal completions.
-- Current research chapter, checkpoint evidence and manual validation state.
+- Current research level, checkpoint evidence and manual validation state.
 - Blockers, unexpected work, changes in access/availability and next week's commitments.
 If earned XP or streak history matters, ask for the application's reported values. Never infer earned XP from a task list or invent completed work, awards, streaks, approvals or academic results. Missing actual-time records mean unknown, not proof that no time was spent.
 

@@ -10,7 +10,7 @@ const { configuration, ownedDatabase, URI } = require(
 const { MongoClient } = require(path.join(backend, 'node_modules/mongoose')).mongo;
 const { launchBrowser } = require(path.join(backend, 'test/safety/browser.cjs'));
 const origin = 'http://localhost:4200',
-  output = path.resolve('.artifacts/feature-3.13/review-05b');
+  output = path.resolve('.artifacts/feature-3.13/review-05b/refinements');
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 async function main() {
   const cfg = configuration(),
@@ -73,13 +73,13 @@ async function main() {
     await response.finished();
   };
   const closeDrawer = async () => {
-    await drawer.getByRole('button', { name: 'Close chapter drawer' }).click();
+    await drawer.getByRole('button', { name: 'Close level drawer' }).click();
     await drawer.waitFor({ state: 'hidden' });
   };
   const open = async (level) => {
     await page
       .getByRole('button', {
-        name: 'Open chapter ' + level.displayNumber + ': ' + level.title,
+        name: 'Open level ' + level.displayNumber + ': ' + level.title,
         exact: true,
       })
       .click();
@@ -124,8 +124,8 @@ async function main() {
     await page.reload();
     await page.getByRole('button', { name: 'Manage roadmap', exact: true }).click();
     const yearCard = page.locator('.year-card[data-year-id="' + year.id + '"]');
-    await yearCard.getByRole('button', { name: 'Add chapter', exact: true }).click();
-    await editor.getByRole('textbox').first().fill('Synthetic appended chapter');
+    await yearCard.getByRole('button', { name: 'Add level', exact: true }).click();
+    await editor.getByRole('textbox').first().fill('Synthetic appended level');
     state = await get('roadmap/structure');
     const csrf = await get('auth/csrf');
     const concurrent = await context.request.post(origin + '/api/roadmap/commands', {
@@ -136,15 +136,15 @@ async function main() {
       headers: { Origin: origin, 'X-PhDQ-Auth': '1', 'X-CSRF-Token': csrf.csrfToken },
     });
     assert.equal(concurrent.ok(), true);
-    await editor.getByRole('button', { name: 'Add chapter', exact: true }).click();
+    await editor.getByRole('button', { name: 'Add level', exact: true }).click();
     await editor.getByRole('button', { name: 'Refresh and review', exact: true }).waitFor();
     assert.equal(
       await editor.getByRole('textbox').first().inputValue(),
-      'Synthetic appended chapter',
+      'Synthetic appended level',
     );
     await editor.getByRole('button', { name: 'Refresh and review', exact: true }).click();
     checks.push('stale structural edits retain drafts and require explicit refresh/review');
-    await submit('Add chapter');
+    await submit('Add level');
     state = await get('roadmap/structure');
     let level = state.levels.find((level) => level.yearId === year.id);
     assert.ok(level && level.status === 'locked');
@@ -170,7 +170,7 @@ async function main() {
     await drawer.getByRole('tab', { name: 'Checkpoints', exact: true }).click();
     let card = drawer.locator('details.checkpoint-card').filter({ hasText: 'Synthetic outcome' });
     await card.locator('summary').first().click();
-    await card.getByRole('button', { name: 'Edit checkpoint', exact: true }).click();
+    await card.locator('..').getByRole('button', { name: 'Edit checkpoint', exact: true }).click();
     await editor.getByRole('textbox').first().fill('Synthetic outcome edited');
     await submit('Save changes');
     assert.equal(
@@ -178,12 +178,15 @@ async function main() {
         .title,
       'Synthetic outcome edited',
     );
-    checks.push('year/chapter creation and checkpoint create/edit persist after reload');
+    checks.push('year/level creation and checkpoint create/edit persist after reload');
     card = drawer
       .locator('details.checkpoint-card')
       .filter({ hasText: 'Synthetic outcome edited' });
     if ((await card.getAttribute('open')) === null) await card.locator('summary').first().click();
-    await card.getByRole('button', { name: 'Delete checkpoint', exact: true }).click();
+    await card
+      .locator('..')
+      .getByRole('button', { name: 'Delete checkpoint', exact: true })
+      .click();
     await editor
       .getByText('The last required checkpoint cannot be deleted.', { exact: true })
       .waitFor();
@@ -194,14 +197,55 @@ async function main() {
     await manage.locator('summary').click();
     const checkbox = manage.getByRole('checkbox').first();
     await checkbox.check();
+    const toolbar = manage.locator('.goal-link-toolbar');
+    assert.equal(await manage.getByRole('button', { name: 'Save links', exact: true }).count(), 1);
+    await toolbar.getByText('Unsaved changes', { exact: true }).waitFor();
+    page.removeAllListeners('dialog');
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await manage.locator('summary').click();
+    assert.notEqual(await manage.getAttribute('open'), null);
+    page.on('dialog', (dialog) => dialog.accept());
+    await toolbar.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await manage.getByRole('checkbox', { checked: false }).first().waitFor();
+    assert.equal(await checkbox.isChecked(), false);
+    await checkbox.check();
+    let failed = false;
+    const failure = async (route) => {
+      failed = true;
+      await route.fulfill({ status: 500, json: { message: 'Synthetic association save failure' } });
+    };
+    await context.route('**/api/roadmap/commands', failure);
+    const [failureResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) => response.url().endsWith('/api/roadmap/commands') && response.status() === 500,
+      ),
+      toolbar.getByRole('button', { name: 'Save links', exact: true }).click(),
+    ]);
+    await failureResponse.finished();
+    await context.unroute('**/api/roadmap/commands', failure);
+    assert.equal(failed, true);
+    await toolbar.getByText('Unsaved changes', { exact: true }).waitFor();
+    assert.equal(await checkbox.isChecked(), true);
+    checks.push(
+      'top save/cancel controls are unique, cancel restores selections, failures and dismissal retain drafts',
+    );
     await persist(manage.getByRole('button', { name: 'Save links', exact: true }));
     state = await get('roadmap/structure');
     cp = state.levels.find((row) => row.id === level.id).checkpoints[0];
     assert.equal(cp.goalIds.length, 1);
+    assert.notEqual(cp.progress.percentage, null);
+    await toolbar.locator('button:disabled').filter({ hasText: 'Save links' }).waitFor();
+    const reloaded = (await get('roadmap/structure')).levels.find((row) => row.id === level.id)
+      .checkpoints[0];
+    assert.deepEqual(reloaded.goalIds, cp.goalIds);
+    assert.equal(reloaded.progress.percentage, cp.progress.percentage);
+    assert.equal(await drawer.locator('pq-notification').count(), 0);
     assert.equal(cp.completed, false);
     assert.equal(state.levels.find((row) => row.id === level.id).status, 'locked');
     await checkbox.uncheck();
     await persist(manage.getByRole('button', { name: 'Save links', exact: true }));
+    while (await page.getByRole('button', { name: 'Dismiss notification', exact: true }).count())
+      await page.getByRole('button', { name: 'Dismiss notification', exact: true }).first().click();
     checks.push('future goal linking saves without validation or unlocking');
     await closeDrawer();
     for (const [width, height] of [
@@ -226,12 +270,42 @@ async function main() {
         await open(level);
         await drawer.getByRole('tab', { name: 'Checkpoints', exact: true }).click();
         await geometry(drawer);
+        const shell = drawer.locator('.checkpoint-shell').first();
+        const edit = shell.getByRole('button', { name: 'Edit checkpoint', exact: true });
+        const summary = shell.locator('.checkpoint-card > summary');
+        const editBox = await edit.boundingBox(),
+          summaryBox = await summary.boundingBox();
+        assert.ok(
+          editBox.x >= summaryBox.x &&
+            editBox.y >= summaryBox.y &&
+            editBox.y + editBox.height <= summaryBox.y + summaryBox.height,
+        );
+        assert.equal(await edit.innerText(), '');
         await page.screenshot({
           path: path.join(
             output,
             'checkpoints-' + width + '-' + (dark ? 'dark' : 'light') + '.png',
           ),
         });
+        await summary.click();
+        const links = shell.locator('details.manage-goals');
+        await links.locator('summary').click();
+        await links.getByRole('checkbox').first().check();
+        const actions = links.locator('.goal-link-toolbar');
+        await actions.getByText('Unsaved changes', { exact: true }).waitFor();
+        await links.getByRole('checkbox').last().scrollIntoViewIfNeeded();
+        const actionBox = await actions.boundingBox(),
+          bodyBox = await drawer.locator('.pq-modal-body').boundingBox();
+        assert.ok(
+          actionBox.y >= bodyBox.y - 1 &&
+            actionBox.y + actionBox.height <= bodyBox.y + bodyBox.height + 1,
+          'Contextual actions remain visible above a long goal list',
+        );
+        await page.screenshot({
+          path: path.join(output, 'goal-links-' + width + '-' + (dark ? 'dark' : 'light') + '.png'),
+        });
+        await actions.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await actions.locator('button:disabled').filter({ hasText: 'Save links' }).waitFor();
         await closeDrawer();
       }
     checks.push('desktop, small laptop and mobile drawers/layouts in both themes');
@@ -250,7 +324,7 @@ async function main() {
     await yearCard.locator('pq-inline-title input').waitFor({ state: 'hidden' });
     assert.equal(await page.getByRole('tooltip').count(), 0);
     checks.push('inline year edit saves without a tooltip');
-    await yearCard.getByRole('button', { name: 'Delete chapter', exact: true }).click();
+    await yearCard.getByRole('button', { name: /^Delete level \d+:/ }).click();
     await editor.getByRole('textbox').fill('DELETE');
     await submit('Confirm deletion');
     await yearCard.getByRole('button', { name: 'Delete empty year', exact: true }).click();
@@ -260,13 +334,13 @@ async function main() {
       (await get('roadmap/structure')).years.some((row) => row.id === year.id),
       false,
     );
-    checks.push('signed deletion of test-only future chapter and empty year');
+    checks.push('signed deletion of test-only future level and empty year');
     assert.deepEqual(await snapshot(), before);
     assert.deepEqual(errors, []);
     checks.push('all original synthetic research/history and rewards unchanged; no browser errors');
     fs.writeFileSync(
       path.join(output, 'verification.json'),
-      JSON.stringify({ checks, screenshots: 12 }, null, 2),
+      JSON.stringify({ checks, screenshots: 18 }, null, 2),
     );
     console.log(JSON.stringify({ pass: checks.length, checks, screenshots: output }));
   } catch (error) {

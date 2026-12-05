@@ -12,15 +12,14 @@ import type { ElementRef } from '@angular/core';
 import { RoadmapStatus } from '../../shared/models/domain.enums';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
-import { RouterLink } from '@angular/router';
 import { AuthSession } from '../../core/auth/auth-session';
 import { privateCallbackActive } from '../../core/auth/research-scope';
 import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
-import { Notification } from '../../shared/components/notification';
 import { RoadmapImportDialog } from './roadmap-import-dialog';
 import type { ImportedRoadmap } from './roadmap-import-dialog';
 import { Badge, Card, EmptyState, Loading, Progress } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
+import { Tooltip } from '../../shared/components/tooltip';
 import { Disclosure } from '../../shared/components/disclosure';
 import { FormValidation } from '../../shared/components/form-validation';
 import { InlineTitle } from '../../shared/components/inline-title';
@@ -53,8 +52,6 @@ export function chapterReady(level: ResearchLevel): boolean {
   selector: 'pq-roadmap',
   standalone: true,
   imports: [
-    Notification,
-    RouterLink,
     RoadmapImportDialog,
     Badge,
     Card,
@@ -62,6 +59,7 @@ export function chapterReady(level: ResearchLevel): boolean {
     Loading,
     Progress,
     Icon,
+    Tooltip,
     Disclosure,
     FormValidation,
     InlineTitle,
@@ -94,7 +92,6 @@ export class Roadmap {
   readonly goalIds = signal<Record<string, string[]>>({});
   readonly evidence = signal<Record<string, string>>({});
   readonly importOpen = signal(false);
-  readonly notice = signal('');
   readonly levels = signal<ResearchLevel[]>([]);
   readonly selected = signal<string | null>(null);
   readonly structure = signal<RoadmapStructure | null>(null);
@@ -298,13 +295,13 @@ export class Roadmap {
       : 0;
   }
   onImported(result: ImportedRoadmap) {
-    this.load();
     this.selected.set(null);
     this.goalsLoaded.set(false);
-    this.notice.set(
+    this.toasts.show(
       'Imported ' +
         result.metadata.title +
-        '. Preparation Camp is current. Chapter advancement still requires explicit completion. Historical achievements are preserved.',
+        '. Preparation Camp is current. Level advancement still requires explicit completion. Historical achievements are preserved.',
+      'success',
     );
   }
   openImport() {
@@ -404,6 +401,20 @@ export class Roadmap {
   changeEvidence(id: string, value: string) {
     this.evidence.update((values) => ({ ...values, [id]: value }));
   }
+  cancelGoalLinks(checkpoint: Checkpoint) {
+    if (this.busy()) return;
+    this.changeLinks(checkpoint.id, [...(checkpoint.goalIds ?? [])]);
+  }
+  guardDisclosure(event: Event, checkpoint: Checkpoint, linksOnly = false) {
+    const details = (event.currentTarget as HTMLElement).closest('details');
+    const dirty = this.linksDirty(checkpoint) || (!linksOnly && this.evidenceDirty(checkpoint));
+    if (
+      details?.open &&
+      (this.busy() ||
+        (dirty && !window.confirm('Hide unsaved checkpoint changes? Your draft will be retained.')))
+    )
+      event.preventDefault();
+  }
   linksDirty(checkpoint: Checkpoint) {
     return !sameGoalIds(this.goalIds()[checkpoint.id] ?? checkpoint.goalIds, checkpoint.goalIds);
   }
@@ -473,10 +484,7 @@ export class Roadmap {
     });
   }
   cancelOverview() {
-    if (
-      this.busy() ||
-      (this.overviewDirty() && !window.confirm('Discard unsaved chapter details?'))
-    )
+    if (this.busy() || (this.overviewDirty() && !window.confirm('Discard unsaved level details?')))
       return;
     this.editingOverview.set(false);
   }
@@ -492,7 +500,7 @@ export class Roadmap {
     const level = this.detail();
     if (!level || !this.validation()?.validate()) return;
     const details = [
-      !this.levelTitle().trim() ? { field: 'title', message: 'Chapter title is required.' } : null,
+      !this.levelTitle().trim() ? { field: 'title', message: 'Level title is required.' } : null,
       !this.description().trim()
         ? { field: 'description', message: 'Description is required.' }
         : null,

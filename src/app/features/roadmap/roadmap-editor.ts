@@ -62,8 +62,8 @@ interface Preview {
       }
       @if (upgrade()) {
         <p>
-          Upgrade this workspace to flexible years and chapters. Existing record identities,
-          evidence and history are preserved. Unverified historical links remain unverified.
+          Upgrade this workspace to flexible years and levels. Existing record identities, evidence
+          and history are preserved. Unverified historical links remain unverified.
         </p>
         <p class="muted small">
           Keep a verified recovery backup before upgrading a research workspace. Only this workspace
@@ -71,7 +71,7 @@ interface Preview {
         </p>
         @if (preview()?.inventory; as inventory) {
           <p class="small">
-            {{ inventory['levels'] }} chapters · {{ inventory['checkpoints'] }} checkpoints ·
+            {{ inventory['levels'] }} levels · {{ inventory['checkpoints'] }} checkpoints ·
             {{ inventory['goals'] }} goals · {{ inventory['skills'] }} skills ·
             {{ inventory['meetings'] }} meetings
           </p>
@@ -90,7 +90,7 @@ interface Preview {
             command().type === 'delete-year'
               ? 'empty year'
               : command().type === 'delete-level'
-                ? 'future chapter'
+                ? 'future level'
                 : 'checkpoint'
           }}. Relationships and history are checked again when confirming.
         </p>
@@ -114,7 +114,7 @@ interface Preview {
                 ? 'Checkpoint title'
                 : command().type === 'add-year'
                   ? 'Year title'
-                  : 'Chapter title'
+                  : 'Level title'
             }}<input
               name="title"
               required
@@ -143,24 +143,24 @@ interface Preview {
               (changed)="mandatory.set($event)"
             />
             <p class="muted small">
-              A chapter needs at least one required checkpoint to complete. Its last required
+              A level needs at least one required checkpoint to complete. Its last required
               checkpoint is protected.
             </p>
           }
           @if (activation()) {
             <pq-switch
-              label="Activate this chapter as the next research step"
+              label="Activate this level as the next research step"
               [checked]="activate()"
               [disabled]="busy()"
               (changed)="activate.set($event)"
             />
             <p class="muted small">
-              Your journey is complete. Explicitly confirm activating the first new chapter.
+              Your journey is complete. Explicitly confirm activating the first new level.
             </p>
           }
         } @else {
           <p>
-            Create Preparation Camp as a separate pre-PhD phase. Add research years and chapters in
+            Create Preparation Camp as a separate pre-PhD phase. Add research years and levels in
             Manage roadmap.
           </p>
         }
@@ -241,11 +241,11 @@ export class RoadmapEditor implements AfterViewInit {
           {
             setup: 'Set up your roadmap',
             'add-year': 'Add research year',
-            'add-level': 'Add chapter',
+            'add-level': 'Add level',
             'add-checkpoint': 'Add checkpoint',
             'edit-checkpoint': 'Edit checkpoint',
             'delete-year': 'Delete empty year',
-            'delete-level': 'Delete future chapter',
+            'delete-level': 'Delete future level',
             'delete-checkpoint': 'Delete checkpoint',
           } as Partial<Record<RoadmapCommand['type'], string>>
         )[this.command().type] ?? 'Edit roadmap'),

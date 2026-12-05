@@ -159,7 +159,7 @@ their approved screen reviews. No UI library, dependency or architectural replac
   navigation and global XP/streak/player-level presentation.
 - Use existing semantic scope colors: weekly primary/violet, monthly accent/cyan, research
   gold. Task progress and manual validation stay separately labeled. Manual goals have no
-  invented percentages. Journey progress and current-chapter checkpoint progress have
+  invented percentages. Journey progress and current-level checkpoint progress have
   distinct labels and accessible progress indicators.
 - Use `shared/formatting/research-format.ts` for explicit English (`en-GB`) number, calendar-date
   and timestamp presentation. Calendar dates are formatted as supplied using UTC only to
@@ -342,30 +342,31 @@ they never trigger automatic saves or change manual validation semantics.
 
 ## Roadmap and inline headings — Review 05A
 
-- Keep the journey path, state-colored nodes and a text/color legend. Make each entire chapter
+- Keep the journey path, state-colored nodes and a text/color legend. Make each entire level
   a single native button, including Preparation Camp. Titles and states must remain readable;
-  locked chapters can be inspected. Use a compact Preparation summary on the map and show its
-  full description/outcomes in the drawer. Do not add a selected-chapter section below the map.
+  locked levels can be inspected. Use a compact Preparation summary on the map and show its
+  full description/outcomes in the drawer. Do not add a selected-level section below the map.
 - Reuse `.pq-modal.pq-drawer`, measured shell offsets, expandable desktop width and modal mobile
   behavior. Keep header, two-tab navigation and footer outside the independently scrolling body.
   Overview contains information, outcomes, manual checkpoint progress and an inline metadata form.
   Checkpoints use `details[pqDisclosure]` with full-width headers and right-aligned chevrons.
-  Mounted controls retain drafts through tab/disclosure/width changes. Close, chapter switching,
+  Mounted controls retain drafts through tab/disclosure/width changes. Close, level switching,
   import and route departure protect unsaved edits; busy saves cannot be abandoned.
 - A checkpoint shows Required/Optional, Validated/Not validated, **derived goal progress** and
-  linked goal metadata separately. Derived 100% never validates a checkpoint, completes a chapter
-  or unlocks another level. The chapter summary measures manually validated checkpoints. Chapter
+  linked goal metadata separately. Derived 100% never validates a checkpoint, completes a level
+  or unlocks another level. The level summary measures manually validated checkpoints. Level
   completion still requires all required checkpoints plus explicit user confirmation.
 - Keep goal management inside its checkpoint. Reuse `GoalPicker` with `context="checkpoint"`,
   search, type filters, selected count and checkboxes; avoid another scrolling pane. This context
   preserves the existing roadmap policy allowing archived goals, whose contribution/history stays
   visible. Default task context retains its existing archived-goal restrictions. Unavailable goal
-  references disable saving rather than clearing links. Only the current chapter exposes link,
-  evidence and validation mutations. Completed and locked checkpoint history remains readable.
-- Roadmap saves use the existing validated PATCH/complete endpoints, which have no planning
-  preview endpoint. Intent labels describe those existing saves; do not invent a backend preview
-  or skip an existing safeguard. Save evidence sends the unchanged validation flag to the same
-  checkpoint endpoint. Saving links must not clear evidence drafts or unrelated checkpoint edits.
+  references disable saving rather than clearing links. Current and future levels support goal
+  association editing; evidence and validation mutations remain restricted to the current level.
+  Completed checkpoint history remains readable and protected.
+- Roadmap saves use the revision-checked stable-identity commands introduced in Review 05B;
+  destructive commands retain their signed preview and explicit confirmation. Intent labels
+  describe the existing saves without skipping safeguards. Save evidence preserves the validation
+  flag. Saving links must not clear evidence drafts or unrelated checkpoint edits.
 
 ### Reusable inline-title editing
 
@@ -386,7 +387,7 @@ server field errors. `started`/`ended` let the parent allow only one heading edi
   Saving disables editing/cancellation until the response. Return keyboard focus to the heading
   after saving or cancellation. Do not use a modal for a simple heading rename.
 
-Review 05A does not introduce configurable years/levels, chapter or checkpoint CRUD, reordering
+Review 05A does not introduce configurable years/levels, level or checkpoint CRUD, reordering
 or future-level goal management. Those remain Review 05B work.
 
 ### Drawer content flow — Review 05A refinements
@@ -401,8 +402,17 @@ Do not fix card heights, clip overflow or conceal scrollbars to achieve compact 
 
 # Review 05B.2 — Roadmap management
 
-Normal roadmap mode prioritizes manual research progression. Manage roadmap reveals structural controls within the existing map and chapter drawer. Creation/editing uses the shared fixed modal header, independently scrolling body and right-aligned footer; boolean checkpoint requirements and explicit post-completion activation use Switch. Deletion opens a checked, signed preview listing blockers and requires explicit confirmation. Disabled history-protected definitions explain why they cannot change.
+Normal roadmap mode prioritizes manual research progression. Manage roadmap reveals structural controls within the existing map and level drawer. Creation/editing uses the shared fixed modal header, independently scrolling body and right-aligned footer; boolean checkpoint requirements and explicit post-completion activation use Switch. Deletion opens a checked, signed preview listing blockers and requires explicit confirmation. Disabled history-protected definitions explain why they cannot change.
 
-Years, chapters, selections and mutation payloads use immutable identities. Displayed numbering is a projection, never a relationship key. Future checkpoint goal pickers use the same component and progress semantics as current checkpoints; only the current chapter exposes validation/completion. Empty years and setup chapters have useful explanatory states. Structural editors retain drafts on conflict and require explicit refresh and review before resubmission.
+Years, levels, selections and mutation payloads use immutable identities. Displayed numbering is a projection, never a relationship key. Future checkpoint goal pickers use the same component and progress semantics as current checkpoints; only the current level exposes validation/completion. Empty years and setup levels have useful explanatory states. Structural editors retain drafts on conflict and require explicit refresh and review before resubmission.
 
 Inline year editing has **no tooltip**. Double-click, keyboard Enter/Space and the touch-accessible edit control remain available, with validation, Escape restoration and unsaved-change protection. Stable year identity and captured workspace revision protect the edit. Drawer disclosures continue to size to their content, with no stretched collapsed cards.
+
+## Review 05B final refinements — contextual actions and feedback
+
+- Use **Level** in application copy, accessible names, validation messages and Help & Guide. Keep stored research content, stable identifiers, model names and API contracts intact.
+- Secondary record actions use `icon-button compact`: 32px desktop controls with visible focus and 44px touch targets. Use a meaningful accessible name and the shared tooltip. Destructive icons use the destructive foreground and a subtle hover surface; reserve filled destructive buttons for explicit confirmations.
+- Center a level's management action below its node without moving its progression connector. Checkpoint header actions sit outside the native disclosure toggle, remain visible while collapsed and do not toggle the disclosure when activated.
+- Show successful mutations through the single global toast host. Avoid local success banners and duplicate feedback. Retain contextual validation, conflict and recovery guidance next to the affected editor.
+- Put a contextual Save action and Cancel beside the relevant **Unsaved changes** indicator, before lengthy selection lists. Keep exactly one Save action per editing scope; use a sticky section toolbar when the surrounding drawer scrolls.
+- Save keeps the draft dirty and controls busy until the server confirms success, then refreshes authoritative associations/progress. Failure retains the draft. Cancel restores persisted selections for that editing scope without clearing other drafts. Closing or hiding dirty content requires an explicit decision; native disclosure bodies retain drafts rather than destroying controls.

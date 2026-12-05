@@ -80,14 +80,14 @@
         ><h2 id="roadmap-guide-title">Your flexible research roadmap</h2>
         <p>
           The journey begins with an independent Level 0: Preparation Camp, followed by configurable
-          research years and chapters. The default has twelve research chapters, four per year.
-          Level 0 has no academic year. It counts as a journey chapter (13 chapters in the default
-          template) and is current until explicitly completed. Its default plan is November-December
-          2026: prepare Notion, Zotero and Google Drive, understand research workflows, establish
-          documentation habits, confirm your subject and approve the working system. The planned
-          preparation period runs through December 31, 2026. Validate the readiness checkpoint and
-          explicitly complete Preparation Camp to unlock the next unfinished research chapter. Dates
-          never automatically validate or complete a chapter. Titles, descriptions, objectives and
+          research years and levels. The default has twelve research levels, four per year. Level 0
+          has no academic year. It counts as a journey level (13 levels in the default template) and
+          is current until explicitly completed. Its default plan is November-December 2026: prepare
+          Notion, Zotero and Google Drive, understand research workflows, establish documentation
+          habits, confirm your subject and approve the working system. The planned preparation
+          period runs through December 31, 2026. Validate the readiness checkpoint and explicitly
+          complete Preparation Camp to unlock the next unfinished research level. Dates never
+          automatically validate or complete a level. Titles, descriptions, objectives and
           checkpoint definitions can be personalized through Manage roadmap or a version-2 roadmap
           JSON file.
         </p>
@@ -107,8 +107,8 @@
           </li>
           <li>
             On Roadmap, choose <strong>Import roadmap</strong>. Select a file no larger than 500 KiB
-            and review Preparation Camp and all research chapters, checkpoint totals and the
-            existing progress that will be reset.
+            and review Preparation Camp and all research levels, checkpoint totals and the existing
+            progress that will be reset.
           </li>
           <li>
             Type <code>REPLACE ROADMAP</code> exactly and confirm when you intend to replace the
@@ -132,18 +132,18 @@
         </p>
         <h3>Advance through evidence, not XP</h3>
         <p>
-          Open Preparation Camp or the current research chapter to review its checkpoints.
-          Preparation Camp is the first chapter to complete; completing it unlocks the next
-          unfinished research chapter. Research chapters then retain their ordered progression.
-          Validate each required checkpoint yourself when the academic evidence is sufficient. Then
-          explicitly confirm chapter completion to unlock the next chapter. Completing the final
-          chapter finishes the map. Appending another chapter requires explicit activation.
+          Open Preparation Camp or the current research level to review its checkpoints. Preparation
+          Camp is the first level to complete; completing it unlocks the next unfinished research
+          level. Research levels then retain their ordered progression. Validate each required
+          checkpoint yourself when the academic evidence is sufficient. Then explicitly confirm
+          level completion to unlock the next level. Completing the final level finishes the map.
+          Appending another level requires explicit activation.
         </p>
         <p>
           A checkpoint reaching 100% linked progress is still unvalidated until you validate it.
-          Corrections can undo validation within the current chapter. Completed chapters cannot have
-          checkpoints reversed, and future chapters remain locked for validation. Future goal
-          linking remains available. Open any chapter to edit its title (up to 160 characters) and
+          Corrections can undo validation within the current level. Completed levels cannot have
+          checkpoints reversed, and future levels remain locked for validation. Future goal linking
+          remains available. Open any level to edit its title (up to 160 characters) and
           description, then choose Save changes. Double-click a year title or use its accessible
           edit control to rename it. Title edits preserve checkpoint identities, goal links and
           progression. Custom year headings are included in backups; importing a replacement roadmap
@@ -261,14 +261,14 @@
             Remove links when needed, then save.
           </li>
           <li>
-            Open a checkpoint in the current research chapter. Expand
+            Open a checkpoint in the current research level. Expand
             <strong>Link goals (optional)</strong>, choose existing goals and select
             <strong>Save goal links</strong>. Link editing is available in Preparation Camp while it
-            is in preparation, and in the current research chapter.
+            is in preparation, and in the current research level.
           </li>
           <li>
             Read derived progress separately from the goal's completion status and checkpoint's
-            validation state. Goal chapter references alone are not checkpoint links.
+            validation state. Goal level references alone are not checkpoint links.
           </li>
         </ol>
         <h3>Weekly, Monthly and Research Goals</h3>
@@ -405,7 +405,7 @@
           <strong>Player level</strong> is calculated from total earned XP. The sidebar and Weekly
           Plan show total XP, progress toward the next player level and XP remaining.
           <strong>Research level</strong> is your position in the ordered academic roadmap. XP never
-          unlocks research chapters. Goals, checkpoint validation, roadmap imports and achievements
+          unlocks research levels. Goals, checkpoint validation, roadmap imports and achievements
           grant no additional XP.
         </p>
         <p>
@@ -451,7 +451,7 @@
         </ol>
         <p>
           Version-1 backups without Level 0 still restore: a new, uncompleted Preparation Camp is
-          added. Saved research work is preserved, and later chapter progression pauses until camp
+          added. Saved research work is preserved, and later level progression pauses until camp
           completion. New backups preserve camp progress and links. Version-1 backups are limited to
           20 MiB. The destination application's calendar timezone must match the backup. Configure
           the matching timezone on a fresh installation before recovery; the app has no timezone
@@ -483,12 +483,12 @@
         <details>
           <summary>Roadmap JSON is rejected</summary>
           <p>
-            Use version 2 with ordered years, separate Preparation Camp and research chapters.
-            Legacy version-1 files with twelve or thirteen chapters remain supported. Empty setup
-            chapters are allowed, but completion requires a required checkpoint. IDs must be
-            lowercase hyphenated slugs; no saved progress, XP, database IDs or relationships are
-            allowed. Read the preview's field errors and compare the downloadable example. Keep the
-            file within 500 KiB.
+            Use version 2 with ordered years, separate Preparation Camp and research levels. Legacy
+            version-1 files with twelve or thirteen levels remain supported. Empty setup levels are
+            allowed, but completion requires a required checkpoint. IDs must be lowercase hyphenated
+            slugs; no saved progress, XP, database IDs or relationships are allowed. Read the
+            preview's field errors and compare the downloadable example. Keep the file within 500
+            KiB.
           </p>
         </details>
         <details>
@@ -503,7 +503,7 @@
         <details>
           <summary>The roadmap replacement warning appears</summary>
           <p>
-            This is expected: roadmap import replaces all chapters and resets academic roadmap
+            This is expected: roadmap import replaces all levels and resets academic roadmap
             progress and checkpoint-to-goal links. Keep a backup if you may need the old state.
             Cancel if that is not your intention; preview alone makes no changes.
           </p>
@@ -530,7 +530,7 @@
           <p>
             Save the weekly plan before selecting its tasks in a goal. Choose the correct week and
             search for the task. Save goal links separately inside Preparation Camp's checkpoint or
-            the current research chapter's checkpoint; a chapter reference alone is not a checkpoint
+            the current research level's checkpoint; a level reference alone is not a checkpoint
             link. Roadmap replacement clears checkpoint links but preserves goals and their task
             links. Archived goals cannot be edited or reopened; create a new goal if work resumes.
           </p>
@@ -586,7 +586,7 @@
           Confirmed proficiency is a self-assessment: Level 0 Not started, 1 Beginner, 2 Developing,
           3 Proficient, 4 Advanced. Confirm an increase, decrease or skipped level explicitly, with
           an optional justification. Every actual change is retained in proficiency history; no XP
-          is awarded. These competency levels are independent of Research Roadmap chapters.
+          is awarded. These competency levels are independent of Research Roadmap levels.
         </p>
         <p>
           Prerequisite connections recommend foundations. A prerequisite at Level 2 or above is
@@ -669,7 +669,7 @@
             <h3>Three-year roadmap</h3>
             <p class="muted small">
               Version-2 example of the default three-year template, with independent Preparation
-              Camp (level 0), twelve ordered research chapters and required checkpoints. The initial
+              Camp (level 0), twelve ordered research levels and required checkpoints. The initial
               academic guidance is intentionally generic.
             </p>
             <a

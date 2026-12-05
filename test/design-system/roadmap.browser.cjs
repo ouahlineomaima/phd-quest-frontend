@@ -59,14 +59,14 @@ async function main() {
   const open = async (level) => {
     await page
       .getByRole('button', {
-        name: 'Open chapter ' + level.levelNumber + ': ' + level.title,
+        name: 'Open level ' + (level.displayNumber ?? level.levelNumber) + ': ' + level.title,
         exact: true,
       })
       .click();
     await drawer.getByRole('heading', { name: level.title, exact: true }).waitFor();
   };
   const close = async () => {
-    await button('Close chapter drawer').click();
+    await button('Close level drawer').click();
     await drawer.waitFor({ state: 'hidden' });
   };
   const checkpoint = (cp) =>
@@ -290,7 +290,7 @@ async function main() {
                 range = globalThis.document.createRange();
               range.selectNodeContents(intro);
               const textBottom = range.getBoundingClientRect().bottom;
-              const cards = [...panel.querySelectorAll(':scope > details')];
+              const cards = [...panel.querySelectorAll('.checkpoint-card')];
               const gap = parseFloat(globalThis.getComputedStyle(panel).rowGap);
               const line = parseFloat(globalThis.getComputedStyle(intro).lineHeight);
               return {
@@ -336,7 +336,7 @@ async function main() {
       },
     );
     await check(
-      'Preparation, completed and locked chapters open directly with checkpoint restrictions',
+      'Preparation, completed and locked levels open directly with checkpoint restrictions',
       async () => {
         for (const level of [camp, locked]) {
           await open(level);
@@ -422,34 +422,34 @@ async function main() {
       },
     );
     await check(
-      'Chapter inline editing: field errors, hidden-tab focus, expansion and dirty-close protection',
+      'Level inline editing: field errors, hidden-tab focus, expansion and dirty-close protection',
       async () => {
         await open(current);
-        await button('Edit chapter').click();
-        await drawer.getByLabel('Chapter title', { exact: true }).fill('');
+        await button('Edit level').click();
+        await drawer.getByLabel('Level title', { exact: true }).fill('');
         await drawer.getByRole('tab', { name: 'Checkpoints', exact: true }).click();
         await button('Save changes').click();
-        await drawer.getByText('Chapter title is required.', { exact: true }).waitFor();
+        await drawer.getByText('Level title is required.', { exact: true }).waitFor();
         assert.equal(
           await drawer
             .getByRole('tab', { name: 'Overview', exact: true })
             .getAttribute('aria-selected'),
           'true',
         );
-        await drawer.getByLabel('Chapter title', { exact: true }).fill('Synthetic chapter title');
+        await drawer.getByLabel('Level title', { exact: true }).fill('Synthetic level title');
         await button('Expand details').click();
         await button('Collapse details').click();
         page.removeAllListeners('dialog');
         page.once('dialog', (dialog) => dialog.dismiss());
-        await button('Close chapter drawer').click();
+        await button('Close level drawer').click();
         assert.equal(
-          await drawer.getByLabel('Chapter title', { exact: true }).inputValue(),
-          'Synthetic chapter title',
+          await drawer.getByLabel('Level title', { exact: true }).inputValue(),
+          'Synthetic level title',
         );
         page.on('dialog', (dialog) => dialog.accept());
         await button('Save changes').click();
-        await button('Edit chapter').waitFor();
-        assert.equal(writes.at(-1).body.title, 'Synthetic chapter title');
+        await button('Edit level').waitFor();
+        assert.equal(writes.at(-1).body.title, 'Synthetic level title');
         await close();
       },
     );
@@ -486,13 +486,16 @@ async function main() {
           exact: true,
         });
         await evidence.fill('Unsaved evidence retained while saving links');
+        await card.getByRole('button', { name: 'Cancel', exact: true }).click();
+        assert.equal(await evidence.inputValue(), 'Unsaved evidence retained while saving links');
+        await picker.locator('input[data-goal-id="' + goal.id + '"]').check();
         const previous = cp.completed;
         await card.getByRole('button', { name: 'Save links', exact: true }).click();
         await card.getByRole('button', { name: 'Save links', exact: true }).waitFor();
         await page.waitForFunction(
           () =>
             !globalThis.document.querySelector(
-              'dialog.chapter-drawer [aria-label="Close chapter drawer"]',
+              'dialog.chapter-drawer [aria-label="Close level drawer"]',
             ).disabled,
         );
         assert.equal(await evidence.inputValue(), 'Unsaved evidence retained while saving links');
@@ -501,7 +504,7 @@ async function main() {
         await page.waitForFunction(
           () =>
             !globalThis.document.querySelector(
-              'dialog.chapter-drawer [aria-label="Close chapter drawer"]',
+              'dialog.chapter-drawer [aria-label="Close level drawer"]',
             ).disabled,
         );
         assert.equal(writes.at(-1).body.completed, previous);
@@ -515,7 +518,7 @@ async function main() {
         await page.waitForFunction(
           () =>
             !globalThis.document.querySelector(
-              'dialog.chapter-drawer [aria-label="Close chapter drawer"]',
+              'dialog.chapter-drawer [aria-label="Close level drawer"]',
             ).disabled,
         );
         assert.equal(writes.at(-1).body.completed, !previous);
@@ -523,7 +526,7 @@ async function main() {
       },
     );
     await check(
-      'Chapter completion requires manual required checkpoints and explicit confirmation',
+      'Level completion requires manual required checkpoints and explicit confirmation',
       async () => {
         await open(current);
         await drawer.getByRole('tab', { name: 'Checkpoints', exact: true }).click();
@@ -534,18 +537,18 @@ async function main() {
           await page.waitForFunction(
             () =>
               !globalThis.document.querySelector(
-                'dialog.chapter-drawer [aria-label="Close chapter drawer"]',
+                'dialog.chapter-drawer [aria-label="Close level drawer"]',
               ).disabled,
           );
         }
         const complete = button(
           current.levelNumber === 0
             ? 'Complete Preparation Camp'
-            : 'Complete chapter ' + current.levelNumber,
+            : 'Complete level ' + current.levelNumber,
         );
         assert.equal(await complete.isDisabled(), true);
         await drawer
-          .getByRole('checkbox', { name: 'I confirm this chapter is complete.', exact: true })
+          .getByRole('checkbox', { name: 'I confirm this level is complete.', exact: true })
           .check();
         assert.equal(current.status, 'current');
         await complete.click();

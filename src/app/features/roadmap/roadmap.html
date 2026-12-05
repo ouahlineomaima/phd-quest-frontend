@@ -44,8 +44,8 @@
 @if (managing()) {
   <div class="management-banner row spread wrap">
     <p class="muted small">
-      Manage structure. Completed chapters and historical checkpoints are protected. Deletions
-      require a checked preview.
+      Manage structure. Completed levels and historical checkpoints are protected. Deletions require
+      a checked preview.
     </p>
     <button
       type="button"
@@ -71,13 +71,6 @@
 @if (importOpen()) {
   <pq-roadmap-import-dialog (closed)="closeImport()" (imported)="onImported($event)" />
 }
-@if (notice()) {
-  <pq-notification [message]="notice()" tone="success" /><a
-    class="text-link"
-    routerLink="/app/dashboard"
-    >View updated dashboard</a
-  >
-}
 @if (error() && selected() === null) {
   <p class="warning" role="alert">{{ error() }}</p>
   <button class="button small" [disabled]="busy()" (click)="refreshDraft()">
@@ -90,7 +83,7 @@
 @if (!loading() && !levels().length && !error()) {
   <pq-empty-state
     title="Your roadmap is ready to begin"
-    message="Set up a separate Preparation Camp, then add research years and chapters."
+    message="Set up a separate Preparation Camp, then add research years and levels."
   />
   @if (structure()?.modelVersion === 2) {
     <button
@@ -111,21 +104,21 @@
           <div>
             <h2>Your doctoral adventure</h2>
             <p class="muted small">
-              {{ current() ? 'Current: ' + current()!.title : 'All chapters completed' }}
+              {{ current() ? 'Current: ' + current()!.title : 'All levels completed' }}
             </p>
           </div>
         </div>
         <div class="map-progress">
           <div class="row spread small">
-            <span class="muted">Completed chapters</span
+            <span class="muted">Completed levels</span
             ><strong>{{ completed() }} / {{ levels().length }}</strong>
           </div>
           <pq-progress
             [value]="(completed() / levels().length) * 100"
-            label="Completed journey chapters including Preparation Camp"
+            label="Completed journey levels including Preparation Camp"
           />
         </div>
-        <div class="legend" aria-label="Chapter color legend">
+        <div class="legend" aria-label="Level color legend">
           <span><i class="complete"></i>Completed</span><span><i class="current"></i>Current</span
           ><span><i class="locked"></i>Locked</span>
         </div>
@@ -138,7 +131,7 @@
         [class.completed]="camp.status === 'completed'"
         [class.current]="camp.status === 'current'"
         [attr.aria-current]="camp.status === 'current' ? 'step' : null"
-        [attr.aria-label]="'Open chapter 0: ' + camp.title"
+        [attr.aria-label]="'Open level 0: ' + camp.title"
         [disabled]="busy()"
         (click)="open(camp)"
       >
@@ -157,7 +150,7 @@
             camp.status === 'completed'
               ? 'Completed'
               : camp.status === 'current'
-                ? 'Current chapter'
+                ? 'Current level'
                 : 'Locked'
           }}<pq-icon name="chevron-right"
         /></span>
@@ -184,7 +177,7 @@
               (saved)="saveYear(year.id, $event, yearEditor)"
             />
           </div>
-          <span class="muted small">{{ year.levels.length }} chapters</span>
+          <span class="muted small">{{ year.levels.length }} levels</span>
           @if (managing()) {
             <div class="row wrap">
               <button
@@ -193,7 +186,7 @@
                 [disabled]="busy() || !appendEligible(year)"
                 (click)="addLevel(year)"
               >
-                Add chapter
+                Add level
               </button>
               @if (!year.levels.length) {
                 <button
@@ -214,11 +207,7 @@
             }
           }
         </div>
-        <div
-          class="level-strip"
-          role="list"
-          [attr.aria-label]="'Year ' + year.number + ' chapters'"
-        >
+        <div class="level-strip" role="list" [attr.aria-label]="'Year ' + year.number + ' levels'">
           @for (level of year.levels; track level.id) {
             <div
               role="listitem"
@@ -230,7 +219,7 @@
               <button
                 type="button"
                 class="chapter-node"
-                [attr.aria-label]="'Open chapter ' + level.displayNumber + ': ' + level.title"
+                [attr.aria-label]="'Open level ' + level.displayNumber + ': ' + level.title"
                 [attr.aria-current]="level.status === 'current' ? 'step' : null"
                 [disabled]="busy()"
                 (click)="open(level)"
@@ -255,7 +244,7 @@
                     level.status === 'completed'
                       ? 'Completed'
                       : level.status === 'current'
-                        ? 'Current chapter'
+                        ? 'Current level'
                         : 'Locked'
                   }}</span></span
                 >
@@ -263,23 +252,25 @@
               @if (managing() && level.status === 'locked') {
                 <button
                   type="button"
-                  class="button small destructive"
+                  class="icon-button compact destructive level-delete"
+                  [attr.aria-label]="'Delete level ' + level.displayNumber + ': ' + level.title"
+                  [pqTooltip]="'Delete level ' + level.displayNumber"
                   [disabled]="busy()"
                   (click)="openEditor({ type: 'delete-level', levelId: level.id }, level.title)"
                 >
-                  Delete chapter
+                  <pq-icon name="trash" />
                 </button>
               }
             </div>
           } @empty {
-            <p class="muted small">No chapters yet. Add a chapter in Manage roadmap.</p>
+            <p class="muted small">No levels yet. Add a level in Manage roadmap.</p>
           }
         </div>
       </pq-card>
     }
     <p class="muted small map-note">
       Preparation Camp is independent of research years. Task and goal progress informs checkpoints;
-      validation and chapter completion remain manual. Player XP does not advance this map.
+      validation and level completion remain manual. Player XP does not advance this map.
     </p>
   </div>
 }
@@ -314,7 +305,7 @@
           {{ expanded() ? 'Collapse details' : 'Expand details' }}</button><button
           type="button"
           class="icon-button"
-          aria-label="Close chapter drawer"
+          aria-label="Close level drawer"
           [disabled]="busy()"
           (click)="closeChapter()"
         >
@@ -322,7 +313,7 @@
         </button>
       </div>
     </header>
-    <div class="chapter-tabs" role="tablist" aria-label="Chapter detail sections">
+    <div class="chapter-tabs" role="tablist" aria-label="Level detail sections">
       @for (section of ['overview', 'checkpoints']; track section) {
         <button
           type="button"
@@ -367,10 +358,10 @@
             "
             >{{
               level.status === 'completed'
-                ? 'Chapter completed'
+                ? 'Level completed'
                 : level.status === 'current'
-                  ? 'Current chapter'
-                  : 'Locked chapter'
+                  ? 'Current level'
+                  : 'Locked level'
             }}</pq-badge
           >
           @if (!editingOverview() && structure()?.modelVersion === 2) {
@@ -380,7 +371,7 @@
               [disabled]="busy() || loading()"
               (click)="editOverview()"
             >
-              <pq-icon name="edit" />Edit chapter
+              <pq-icon name="edit" />Edit level
             </button>
           }
         </div>
@@ -393,7 +384,7 @@
           >
             <fieldset class="stack" [disabled]="busy() || loading()">
               <label
-                >Chapter title<input
+                >Level title<input
                   name="title"
                   required
                   maxlength="160"
@@ -435,26 +426,26 @@
           <pq-progress
             tone="success"
             [value]="progress(level)"
-            label="Manually validated chapter checkpoints"
+            label="Manually validated level checkpoints"
           />
           <p class="muted small">
-            Linked goal percentages do not validate checkpoints or complete this chapter.
+            Linked goal percentages do not validate checkpoints or complete this level.
           </p>
           @if (level.completedAt) {
             <p class="muted small">
-              Chapter completed {{ timestamp(level.completedAt, timezone()) }}
+              Level completed {{ timestamp(level.completedAt, timezone()) }}
             </p>
           }
         </section>
         @if (level.status === 'locked') {
           <p class="muted small">
-            Complete the current chapter to unlock validation here. You can plan future checkpoints
-            and link goals while this chapter is locked.
+            Complete the current level to unlock validation here. You can plan future checkpoints
+            and link goals while this level is locked.
           </p>
         }
         @if (level.status === 'completed') {
           <p class="muted small">
-            Completed checkpoint validation is preserved. This chapter's checkpoints cannot be
+            Completed checkpoint validation is preserved. This level's checkpoints cannot be
             reversed.
           </p>
         }
@@ -468,7 +459,7 @@
         class="stack"
       >
         <p class="muted small">
-          Derived goal progress, manual checkpoint validation and chapter completion are distinct.
+          Derived goal progress, manual checkpoint validation and level completion are distinct.
         </p>
         @if (managing() && level.status !== 'completed') {
           <button
@@ -489,215 +480,262 @@
           checkpoint of level.checkpoints;
           track checkpoint.checkpointIdentity || checkpoint.id
         ) {
-          <details pqDisclosure class="checkpoint-card" [attr.data-checkpoint-id]="checkpoint.id">
-            <summary>
-              <span class="checkpoint-summary"
-                ><strong>{{ checkpoint.title }}</strong
-                ><span class="checkpoint-tags"
-                  ><span>{{ checkpoint.mandatory ? 'Required' : 'Optional' }}</span
-                  ><span [class.validated]="checkpoint.completed">{{
-                    checkpoint.completed ? 'Validated' : 'Not validated'
-                  }}</span>
-                  @if (checkpoint.progress?.mode === 'linked') {
-                    <span>Goal progress {{ checkpoint.progress!.percentage }}%</span>
-                  }
-                  @if (linksDirty(checkpoint) || evidenceDirty(checkpoint)) {
-                    <span class="unsaved">Unsaved changes</span>
-                  }
-                </span></span
+          <div
+            class="checkpoint-shell"
+            [class.has-management]="managing() && level.status !== 'completed'"
+          >
+            @if (managing() && level.status !== 'completed') {
+              <div
+                class="checkpoint-header-actions"
+                role="group"
+                [attr.aria-label]="'Actions for ' + checkpoint.title"
               >
-            </summary>
-            <div class="pq-disclosure-body stack">
-              @if (managing() && level.status !== 'completed') {
-                <div class="row wrap">
-                  <button
-                    type="button"
-                    class="button small"
-                    [disabled]="busy() || definitionProtected(checkpoint)"
-                    (click)="editCheckpoint(level, checkpoint)"
-                  >
-                    Edit checkpoint</button
-                  ><button
-                    type="button"
-                    class="button small destructive"
-                    [disabled]="busy()"
-                    (click)="
-                      openEditor(
-                        {
-                          type: 'delete-checkpoint',
-                          levelId: level.id,
-                          checkpointIdentity: checkpoint.checkpointIdentity,
-                        },
-                        checkpoint.title
-                      )
-                    "
-                  >
-                    Delete checkpoint
-                  </button>
-                </div>
-                @if (definitionProtected(checkpoint)) {
-                  <p class="muted small">
-                    Evidence or validation history protects this checkpoint definition.
-                  </p>
-                }
-              }
-              @if (checkpoint.description) {
-                <p class="small">{{ checkpoint.description }}</p>
-              }
-              @if (checkpoint.progress?.mode === 'linked') {
-                <div class="stack checkpoint-progress">
-                  <div class="row spread wrap">
-                    <strong>Derived goal progress</strong
-                    ><strong>{{ checkpoint.progress!.percentage }}%</strong>
-                  </div>
-                  <pq-progress
-                    tone="success"
-                    [value]="checkpoint.progress!.percentage ?? 0"
-                    label="Derived linked goal progress"
-                  />
-                  <p class="muted small">
-                    Equal contribution from {{ checkpoint.progress!.total }} linked goals. Reaching
-                    100% does not validate this checkpoint.
-                  </p>
-                </div>
-              } @else {
-                <p class="muted small">Manual checkpoint · no linked goal percentage</p>
-              }
-              <section class="stack">
-                <h3>Linked goals</h3>
-                @for (goal of checkpoint.linkedGoals || []; track goal.id) {
-                  <div class="linked-goal">
-                    <strong>{{ goal.title }}</strong><span class="muted small"
-                      >{{ goal.contributionPercent }}% contribution ·
-                      {{
-                        goal.status === 'completed'
-                          ? 'Manually validated'
-                          : goal.status === 'archived'
-                            ? 'Archived'
-                            : 'Not manually validated'
-                      }}</span
-                    >
-                  </div>
-                } @empty {
-                  <p class="muted small">No goals linked.</p>
-                }
-              </section>
-              @if (level.status !== 'completed' && structure()?.modelVersion === 2) {
-                <details pqDisclosure class="manage-goals">
-                  <summary>
-                    Manage goals
-                    <span class="disclosure-count"
-                      >{{ goalIds()[checkpoint.id]?.length || 0 }} selected</span
-                    >
-                  </summary>
-                  <div class="pq-disclosure-body stack">
-                    @if (goalLoading()) {
-                      <pq-loading label="Loading goals" />
+                <button
+                  type="button"
+                  class="icon-button compact"
+                  aria-label="Edit checkpoint"
+                  [pqTooltip]="
+                    definitionProtected(checkpoint)
+                      ? 'Evidence or validation history protects this definition'
+                      : 'Edit checkpoint'
+                  "
+                  [disabled]="busy() || definitionProtected(checkpoint)"
+                  (click)="editCheckpoint(level, checkpoint)"
+                >
+                  <pq-icon name="edit" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-button compact destructive"
+                  aria-label="Delete checkpoint"
+                  pqTooltip="Delete checkpoint"
+                  [disabled]="busy()"
+                  (click)="
+                    openEditor(
+                      {
+                        type: 'delete-checkpoint',
+                        levelId: level.id,
+                        checkpointIdentity: checkpoint.checkpointIdentity,
+                      },
+                      checkpoint.title
+                    )
+                  "
+                >
+                  <pq-icon name="trash" />
+                </button>
+              </div>
+            }
+            <details pqDisclosure class="checkpoint-card" [attr.data-checkpoint-id]="checkpoint.id">
+              <summary (click)="guardDisclosure($event, checkpoint)">
+                <span class="checkpoint-summary"
+                  ><strong>{{ checkpoint.title }}</strong
+                  ><span class="checkpoint-tags"
+                    ><span>{{ checkpoint.mandatory ? 'Required' : 'Optional' }}</span
+                    ><span [class.validated]="checkpoint.completed">{{
+                      checkpoint.completed ? 'Validated' : 'Not validated'
+                    }}</span>
+                    @if (checkpoint.progress?.mode === 'linked') {
+                      <span>Goal progress {{ checkpoint.progress!.percentage }}%</span>
                     }
-                    @if (goalError()) {
-                      <p class="warning" role="alert">{{ goalError() }}</p>
+                    @if (linksDirty(checkpoint) || evidenceDirty(checkpoint)) {
+                      <span class="unsaved">Unsaved changes</span>
+                    }
+                  </span></span
+                >
+              </summary>
+              <div class="pq-disclosure-body stack">
+                @if (managing() && level.status !== 'completed') {
+                  @if (definitionProtected(checkpoint)) {
+                    <p class="muted small">
+                      Evidence or validation history protects this checkpoint definition.
+                    </p>
+                  }
+                }
+                @if (checkpoint.description) {
+                  <p class="small">{{ checkpoint.description }}</p>
+                }
+                @if (checkpoint.progress?.mode === 'linked') {
+                  <div class="stack checkpoint-progress">
+                    <div class="row spread wrap">
+                      <strong>Derived goal progress</strong
+                      ><strong>{{ checkpoint.progress!.percentage }}%</strong>
+                    </div>
+                    <pq-progress
+                      tone="success"
+                      [value]="checkpoint.progress!.percentage ?? 0"
+                      label="Derived linked goal progress"
+                    />
+                    <p class="muted small">
+                      Equal contribution from {{ checkpoint.progress!.total }} linked goals.
+                      Reaching 100% does not validate this checkpoint.
+                    </p>
+                  </div>
+                } @else {
+                  <p class="muted small">Manual checkpoint · no linked goal percentage</p>
+                }
+                <section class="stack">
+                  <h3>Linked goals</h3>
+                  @for (goal of checkpoint.linkedGoals || []; track goal.id) {
+                    <div class="linked-goal">
+                      <strong>{{ goal.title }}</strong><span class="muted small"
+                        >{{ goal.contributionPercent }}% contribution ·
+                        {{
+                          goal.status === 'completed'
+                            ? 'Manually validated'
+                            : goal.status === 'archived'
+                              ? 'Archived'
+                              : 'Not manually validated'
+                        }}</span
+                      >
+                    </div>
+                  } @empty {
+                    <p class="muted small">No goals linked.</p>
+                  }
+                </section>
+                @if (level.status !== 'completed' && structure()?.modelVersion === 2) {
+                  <details pqDisclosure class="manage-goals">
+                    <summary (click)="guardDisclosure($event, checkpoint, true)">
+                      Manage goals
+                      <span class="disclosure-count"
+                        >{{ goalIds()[checkpoint.id]?.length || 0 }} selected</span
+                      >
+                    </summary>
+                    <div class="pq-disclosure-body stack">
+                      <div
+                        class="goal-link-toolbar"
+                        role="group"
+                        aria-label="Goal link editing actions"
+                      >
+                        <span
+                          class="small"
+                          [class.unsaved]="linksDirty(checkpoint)"
+                          role="status"
+                          aria-live="polite"
+                          >{{
+                            linksDirty(checkpoint)
+                              ? 'Unsaved changes'
+                              : (goalIds()[checkpoint.id]?.length || 0) + ' selected'
+                          }}</span
+                        >
+                        <div class="actions checkpoint-actions">
+                          <button
+                            type="button"
+                            class="button small"
+                            [disabled]="busy() || !linksDirty(checkpoint)"
+                            (click)="cancelGoalLinks(checkpoint)"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            class="button small primary"
+                            [disabled]="
+                              busy() ||
+                              loading() ||
+                              goalLoading() ||
+                              !goalsLoaded() ||
+                              !!goalError() ||
+                              !linksDirty(checkpoint)
+                            "
+                            (click)="saveGoalLinks(level, checkpoint)"
+                          >
+                            Save links
+                          </button>
+                        </div>
+                      </div>
+                      @if (goalLoading()) {
+                        <pq-loading label="Loading goals" />
+                      }
+                      @if (goalError()) {
+                        <p class="warning" role="alert">{{ goalError() }}</p>
+                        <button
+                          type="button"
+                          class="button small"
+                          [disabled]="busy()"
+                          (click)="loadGoals()"
+                        >
+                          Retry goals
+                        </button>
+                      }
+                      <pq-goal-picker
+                        context="checkpoint"
+                        [embedded]="true"
+                        [scrollable]="false"
+                        [disabled]="busy() || goalLoading() || !goalsLoaded() || !!goalError()"
+                        [goals]="goalOptions()"
+                        [selected]="goalIds()[checkpoint.id] || []"
+                        (changed)="changeLinks(checkpoint.id, $event)"
+                      />
+                    </div>
+                  </details>
+                }
+                @if (level.status === 'current' && structure()?.modelVersion === 2) {
+                  <label
+                    >Evidence / reference note<textarea
+                      [attr.aria-label]="'Evidence for ' + checkpoint.title"
+                      [value]="evidence()[checkpoint.id] || ''"
+                      [disabled]="busy() || loading()"
+                      (input)="changeEvidence(checkpoint.id, $any($event.target).value)"
+                      maxlength="2000"
+                      rows="3"
+                    ></textarea>
+                  </label>
+                } @else {
+                  <div>
+                    <h3>Evidence / reference note</h3>
+                    <p class="evidence-note small">
+                      {{ checkpoint.evidence || 'No evidence added.' }}
+                    </p>
+                  </div>
+                }
+                <p class="small" [class.validated]="checkpoint.completed">
+                  {{ checkpoint.completed ? 'Checkpoint validated' : 'Awaiting manual validation' }}
+                  @if (checkpoint.validatedAt) {
+                    <span class="muted">
+                      · {{ timestamp(checkpoint.validatedAt, timezone()) }}</span
+                    >
+                  }
+                </p>
+                @if (level.status === 'current' && structure()?.modelVersion === 2) {
+                  <div class="actions checkpoint-actions">
+                    @if (linksDirty(checkpoint) || evidenceDirty(checkpoint)) {
                       <button
                         type="button"
                         class="button small"
                         [disabled]="busy()"
-                        (click)="loadGoals()"
+                        (click)="discardCheckpoint(checkpoint)"
                       >
-                        Retry goals
+                        Discard checkpoint changes
                       </button>
                     }
-                    <pq-goal-picker
-                      context="checkpoint"
-                      [embedded]="true"
-                      [scrollable]="false"
-                      [disabled]="busy() || goalLoading() || !goalsLoaded() || !!goalError()"
-                      [goals]="goalOptions()"
-                      [selected]="goalIds()[checkpoint.id] || []"
-                      (changed)="changeLinks(checkpoint.id, $event)"
-                    />
-                    <div class="actions checkpoint-actions">
+                    @if (evidenceDirty(checkpoint)) {
                       <button
                         type="button"
-                        class="button small primary"
-                        [disabled]="
-                          busy() ||
-                          loading() ||
-                          goalLoading() ||
-                          !goalsLoaded() ||
-                          !!goalError() ||
-                          !linksDirty(checkpoint)
-                        "
-                        (click)="saveGoalLinks(level, checkpoint)"
+                        class="button small"
+                        [disabled]="busy() || loading()"
+                        (click)="this.checkpoint(level, checkpoint, true)"
                       >
-                        Save links
+                        Save evidence
                       </button>
-                    </div>
-                  </div>
-                </details>
-              }
-              @if (level.status === 'current' && structure()?.modelVersion === 2) {
-                <label
-                  >Evidence / reference note<textarea
-                    [attr.aria-label]="'Evidence for ' + checkpoint.title"
-                    [value]="evidence()[checkpoint.id] || ''"
-                    [disabled]="busy() || loading()"
-                    (input)="changeEvidence(checkpoint.id, $any($event.target).value)"
-                    maxlength="2000"
-                    rows="3"
-                  ></textarea>
-                </label>
-              } @else {
-                <div>
-                  <h3>Evidence / reference note</h3>
-                  <p class="evidence-note small">
-                    {{ checkpoint.evidence || 'No evidence added.' }}
-                  </p>
-                </div>
-              }
-              <p class="small" [class.validated]="checkpoint.completed">
-                {{ checkpoint.completed ? 'Checkpoint validated' : 'Awaiting manual validation' }}
-                @if (checkpoint.validatedAt) {
-                  <span class="muted"> · {{ timestamp(checkpoint.validatedAt, timezone()) }}</span>
-                }
-              </p>
-              @if (level.status === 'current' && structure()?.modelVersion === 2) {
-                <div class="actions checkpoint-actions">
-                  @if (linksDirty(checkpoint) || evidenceDirty(checkpoint)) {
+                    }
                     <button
                       type="button"
                       class="button small"
-                      [disabled]="busy()"
-                      (click)="discardCheckpoint(checkpoint)"
-                    >
-                      Discard checkpoint changes
-                    </button>
-                  }
-                  @if (evidenceDirty(checkpoint)) {
-                    <button
-                      type="button"
-                      class="button small"
+                      [class.destructive]="checkpoint.completed"
                       [disabled]="busy() || loading()"
-                      (click)="this.checkpoint(level, checkpoint, true)"
+                      (click)="this.checkpoint(level, checkpoint)"
                     >
-                      Save evidence
+                      {{ checkpoint.completed ? 'Undo validation' : 'Validate checkpoint' }}
                     </button>
-                  }
-                  <button
-                    type="button"
-                    class="button small"
-                    [class.destructive]="checkpoint.completed"
-                    [disabled]="busy() || loading()"
-                    (click)="this.checkpoint(level, checkpoint)"
-                  >
-                    {{ checkpoint.completed ? 'Undo validation' : 'Validate checkpoint' }}
-                  </button>
-                </div>
-              }
-            </div>
-          </details>
+                  </div>
+                }
+              </div>
+            </details>
+          </div>
         } @empty {
           <p class="muted small">
             No checkpoints yet. Use Manage roadmap to add outcomes. At least one required checkpoint
-            is needed before completing this chapter.
+            is needed before completing this level.
           </p>
         }
       </section>
@@ -718,10 +756,10 @@
         <p class="muted small completion-hint">
           {{
             !ready(level)
-              ? 'Validate every required checkpoint to complete this chapter.'
+              ? 'Validate every required checkpoint to complete this level.'
               : draftDirty()
-                ? 'Save or discard pending edits before completing the chapter.'
-                : 'Required checkpoints validated. Confirm chapter completion explicitly.'
+                ? 'Save or discard pending edits before completing the level.'
+                : 'Required checkpoints validated. Confirm level completion explicitly.'
           }}
         </p>
         <label class="completion-consent"
@@ -730,7 +768,7 @@
             [disabled]="busy() || loading() || !ready(level) || draftDirty()"
             [checked]="confirm()"
             (change)="confirm.set($any($event.target).checked)"
-          />I confirm this chapter is complete.</label
+          />I confirm this level is complete.</label
         ><button
           type="button"
           class="button primary"
@@ -740,13 +778,13 @@
           {{
             level.levelNumber === 0
               ? 'Complete Preparation Camp'
-              : 'Complete chapter ' + level.displayNumber
+              : 'Complete level ' + level.displayNumber
           }}
         </button>
       } @else {
         <span class="muted small">{{
           level.status === 'locked'
-            ? 'Future chapter · planning available; validation locked'
+            ? 'Future level · planning available; validation locked'
             : 'Completed · checkpoint history preserved'
         }}</span>
       }
