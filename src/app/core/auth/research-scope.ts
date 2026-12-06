@@ -8,6 +8,7 @@ import { ResearchApi } from '../services/research-api';
 import { FocusApi } from '../services/focus-api';
 import { FocusTimer } from '../services/focus-timer.service';
 import { GamificationState } from '../services/gamification.service';
+import { AchievementsState } from '../services/achievements.service';
 import { HealthService } from '../services/health.service';
 import { ToastService } from '../services/toast.service';
 import { PlanningApi, PlanningEvents } from '../../features/weekly-plan/services/planning-api';
@@ -27,6 +28,7 @@ export class ResearchScope {
     return state.kind === 'authenticated' ? state.sessionId : null;
   })();
   readonly revision = signal(0);
+  readonly achievementsChanged = new Subject<boolean>();
   readonly disposed = new Subject<void>();
   private dead = false;
   private readonly proofs = new Map<string, number>();
@@ -38,6 +40,7 @@ export class ResearchScope {
     inject(DestroyRef).onDestroy(() => {
       this.dead = true;
       this.disposed.next();
+      this.achievementsChanged.complete();
       this.proofs.clear();
       changes.unsubscribe();
     });
@@ -96,8 +99,30 @@ export class ResearchScope {
               typeof event.body.digest === 'string'
             )
               this.proofs.set(event.body.digest, this.revision());
-            if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !preview)
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !preview) {
               this.auth.notifyResearchChange();
+              const path = request.url.split('?')[0];
+              const silent = [
+                '/api/backup/import',
+                '/api/research/initialization',
+                '/api/research/initialization/empty',
+                '/api/goals/migration/confirm',
+              ].includes(path);
+              if (
+                silent ||
+                /^\/api\/weekly-plans\/(?:planning\/confirm|import\/confirm|[^/]+\/tasks\/[^/]+\/(?:complete|reopen))$/.test(
+                  path,
+                ) ||
+                /^\/api\/goals\/[^/]+\/(?:complete|reopen|archive)$/.test(path) ||
+                /^\/api\/roadmap\/\d+\/(?:complete|checkpoints\/[^/]+)$/.test(path) ||
+                [
+                  '/api/roadmap/commands',
+                  '/api/roadmap/import/confirm',
+                  '/api/achievements/evaluate',
+                ].includes(path)
+              )
+                this.achievementsChanged.next(silent);
+            }
           }),
         );
     });
@@ -110,6 +135,7 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
   FocusApi,
   FocusTimer,
   GamificationState,
+  AchievementsState,
   HealthService,
   PlanningApi,
   PlanningEvents,
@@ -134,6 +160,9 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
           if (key === 'show')
             return (message: string, tone?: 'success' | 'error' | 'info' | 'warning') =>
               scope.active() ? target.show(message, tone) : null;
+          if (key === 'showAchievement')
+            return (...args: Parameters<ToastService['showAchievement']>) =>
+              scope.active() ? target.showAchievement(...args) : null;
           const value: unknown = Reflect.get(target, key);
           return typeof value === 'function'
             ? (value as (...args: unknown[]) => unknown).bind(target)

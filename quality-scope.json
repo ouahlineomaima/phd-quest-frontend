@@ -39,7 +39,9 @@
     "src/app/features/skills/skill-activities.ts",
     "src/app/features/skills/skills-summary.ts",
     "src/app/shared/components/{section-tabs,status-chips}.ts",
-    "src/app/features/supervisor-meetings/{action-card,meeting-connections}.ts"
+    "src/app/features/supervisor-meetings/{action-card,meeting-connections}.ts",
+    "src/app/features/achievements/*.ts",
+    "src/app/core/services/achievements.service.ts"
   ],
   "templates": [
     "src/app/features/dashboard/**/*.html",
@@ -57,7 +59,8 @@
     "src/app/features/goals/goals.html",
     "src/app/features/goals/goal-details.html",
     "src/app/features/goals/task-links-picker.html",
-    "src/app/features/settings/backup-panel.html"
+    "src/app/features/settings/backup-panel.html",
+    "src/app/features/achievements/*.html"
   ],
   "javascript": [
     "test/design-system/*.cjs",

@@ -12,15 +12,24 @@ import { Icon } from './icon/icon';
       @for (item of toasts.items(); track item.id) {
         <article
           class="toast"
+          [class.achievement-toast]="!!item.achievement"
           [attr.data-tone]="item.tone"
           (pointerenter)="toasts.pause(item.id, 'pointer')"
           (pointerleave)="toasts.resume(item.id, 'pointer')"
           (focusin)="toasts.pause(item.id, 'focus')"
           (focusout)="toasts.resume(item.id, 'focus')"
         >
-          <pq-icon [name]="item.tone === 'success' ? 'check' : 'info'" />
+          <pq-icon
+            [name]="item.achievement?.icon ?? (item.tone === 'success' ? 'check' : 'info')"
+          />
           <p [attr.role]="item.tone === 'error' ? 'alert' : 'status'" aria-atomic="true">
-            {{ item.message }}
+            @if (item.achievement; as achievement) {
+              <span class="achievement-label">Achievement unlocked</span>
+              <strong>{{ achievement.title }}</strong>
+              <span>{{ achievement.description }}</span>
+            } @else {
+              {{ item.message }}
+            }
           </p>
           <button
             type="button"

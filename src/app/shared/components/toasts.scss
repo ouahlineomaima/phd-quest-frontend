@@ -33,6 +33,22 @@
 .toast[data-tone='success'] {
   --toast-color: var(--success);
 }
+.toast.achievement-toast {
+  --toast-color: var(--xp-gold);
+  background: linear-gradient(110deg, var(--gold-soft), transparent 70%), var(--surface);
+}
+.achievement-toast p > span,
+.achievement-toast p > strong {
+  display: block;
+}
+.achievement-toast .achievement-label {
+  color: var(--xp-gold);
+  font-size: var(--text-caption);
+}
+.achievement-toast strong {
+  color: var(--text);
+  font-size: var(--text-body);
+}
 .toast[data-tone='error'],
 .toast[data-tone='warning'] {
   --toast-color: var(--warning);

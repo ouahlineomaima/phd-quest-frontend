@@ -15,6 +15,7 @@ import { GamificationHeader } from './gamification-header';
 import { PlanningEditor } from '../../features/weekly-plan/components/planning-editor';
 import { PlanningApi } from '../../features/weekly-plan/services/planning-api';
 import { GamificationState } from '../services/gamification.service';
+import { AchievementsState } from '../services/achievements.service';
 import { AuthSession } from '../auth/auth-session';
 import { ResearchScope, PRIVATE_RESEARCH_PROVIDERS } from '../auth/research-scope';
 import { AccountMenu } from '../../features/account/account-menu';
@@ -50,6 +51,7 @@ export class Shell {
   readonly auth = inject(AuthSession);
   readonly planning = inject(PlanningApi);
   readonly calendar = inject(GamificationState);
+  private readonly achievements = inject(AchievementsState);
   readonly quickOpen = signal(false);
   private readonly quick = viewChild<Popover>('quickMenu');
   readonly focus = inject(FocusTimer);
@@ -67,6 +69,9 @@ export class Shell {
   private readonly menu = viewChild<ElementRef<HTMLButtonElement>>('menu');
 
   constructor() {
+    this.scope.achievementsChanged
+      .pipe(takeUntilDestroyed())
+      .subscribe((silent) => this.achievements.changed(silent));
     const router = inject(Router);
     const title = inject(Title);
     const media = window.matchMedia('(max-width: 760px)');

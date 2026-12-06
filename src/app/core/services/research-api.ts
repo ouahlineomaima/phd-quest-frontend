@@ -108,6 +108,7 @@ export interface Achievement {
   icon: string;
   category: string;
   unlockedAt: string | null;
+  progress?: { current: number; target: number; unit: string; percentage: number } | null;
 }
 @Injectable({ providedIn: 'root' })
 export class ResearchApi {
