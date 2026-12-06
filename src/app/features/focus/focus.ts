@@ -34,6 +34,7 @@ import { TaskLinksPicker } from '../goals/task-links-picker';
 import { ToastService } from '../../core/services/toast.service';
 import { researchDuration, researchTimestamp } from '../../shared/formatting/research-format';
 import { AuthSession } from '../../core/auth/auth-session';
+import { Tooltip } from '../../shared/components/tooltip';
 @Component({
   selector: 'pq-focus',
   standalone: true,
@@ -49,6 +50,7 @@ import { AuthSession } from '../../core/auth/auth-session';
     Pagination,
     StatusChips,
     TimerDial,
+    Tooltip,
     Disclosure,
     FormValidation,
     DurationInput,
@@ -111,7 +113,12 @@ export class Focus {
       label: 'Discard timer',
       icon: 'trash',
       danger: true,
-      disabled: this.timer.busy(),
+      disabled:
+        this.timer.busy() || (this.timer.onBreak() && this.timer.snapshot()?.kind === 'focus'),
+      reason:
+        this.timer.onBreak() && this.timer.snapshot()?.kind === 'focus'
+          ? 'End the break before discarding Focus.'
+          : undefined,
     },
   ]);
   effectiveMinutes = '';
@@ -221,9 +228,9 @@ export class Focus {
     if (typeof value === 'number') this.minutes = value;
   }
   dialProgress() {
-    const active = this.timer.snapshot();
+    const active = this.timer.foreground();
     return active?.mode === FocusMode.Countdown
-      ? Math.min(100, Math.max(0, (this.timer.seconds() / active.targetSeconds!) * 100))
+      ? Math.min(100, Math.max(0, (this.timer.foregroundSeconds() / active.targetSeconds!) * 100))
       : null;
   }
   idleTime() {
@@ -242,7 +249,13 @@ export class Focus {
     void this.timer.start(this.mode, this.minutes, this.taskRef || null);
   }
   break(minutes: number) {
-    void this.timer.start('countdown', minutes, null, 'break');
+    void this.timer.startBreak(minutes);
+  }
+  suspendedRemaining() {
+    const row = this.timer.snapshot();
+    return row?.mode === FocusMode.Countdown
+      ? this.time(Math.max(0, row.targetSeconds! - this.timer.seconds())) + ' remaining'
+      : '';
   }
   next(page: number) {
     this.page = page;

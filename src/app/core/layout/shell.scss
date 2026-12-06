@@ -549,3 +549,8 @@ main {
     transition: none;
   }
 }
+
+.focus-mini.break-timer {
+  color: var(--accent);
+  background: var(--accent-soft);
+}

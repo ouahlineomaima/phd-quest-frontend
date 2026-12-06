@@ -58,8 +58,8 @@
   >
 }
 <div class="focus-layout">
-  <pq-card class="timer-card">
-    @if (timer.snapshot(); as active) {
+  <pq-card class="timer-card" [class.idle]="!timer.snapshot()">
+    @if (timer.foreground(); as active) {
       <div class="timer-heading">
         <div class="timer-label">
           <pq-badge [tone]="active.kind === 'break' ? 'accent' : 'primary'"
@@ -81,35 +81,68 @@
                 : 'Independent research')
         }}
       </h2>
+      <div class="actions timer-actions">
+        <button
+          type="button"
+          class="button primary icon-button timer-control"
+          [disabled]="timer.busy() || timer.state() === 'stopped'"
+          [attr.aria-label]="
+            (timer.state() === 'running' ? 'Pause ' : 'Resume ') +
+            (timer.onBreak() ? 'break' : 'Focus')
+          "
+          [pqTooltip]="
+            (timer.state() === 'running' ? 'Pause ' : 'Resume ') +
+            (timer.onBreak() ? 'break' : 'Focus')
+          "
+          (click)="timer.change(timer.state() === 'running' ? 'pause' : 'resume')"
+        >
+          <pq-icon [name]="timer.state() === 'running' ? 'pause' : 'play'" />
+        </button>
+        <button
+          type="button"
+          class="button icon-button timer-control"
+          [disabled]="timer.busy() || timer.state() === 'stopped'"
+          [attr.aria-label]="timer.onBreak() ? 'End break' : 'Stop Focus'"
+          [pqTooltip]="timer.onBreak() ? 'End break' : 'Stop Focus'"
+          (click)="timer.change('finish')"
+        >
+          <pq-icon name="stop" />
+        </button>
+      </div>
       <pq-timer-dial
         [value]="timer.display()"
         [label]="active.mode === 'countdown' ? 'Remaining time' : 'Elapsed time'"
         [progress]="dialProgress()"
+        [tone]="active.kind === 'break' ? 'break' : 'focus'"
       />
       @if (active.mode === 'countdown') {
         <p class="muted small">
-          {{ duration(timer.seconds(), true) }} elapsed ·
+          {{ duration(timer.foregroundSeconds(), true) }} elapsed ·
           {{ duration(active.targetSeconds!) }} target
         </p>
       }
-      <div class="actions timer-actions">
-        <button
-          class="button primary"
-          [disabled]="timer.busy()"
-          (click)="timer.change(timer.state() === 'running' ? 'pause' : 'resume')"
-        >
-          {{ timer.state() === 'running' ? 'Pause' : 'Resume' }}</button><button
-          class="button"
-          [disabled]="timer.busy()"
-          (click)="timer.change('finish')"
-        >
-          {{ active.kind === 'break' ? 'Stop break' : 'Stop' }}
-        </button>
-      </div>
+      @if (timer.onBreak() && timer.snapshot()?.kind === 'focus') {
+        <div class="suspended-focus" role="status">
+          <span>Focus paused</span
+          ><strong>{{
+            timer.snapshot()?.taskTitle ||
+              (timer.snapshot()?.taskRef ? 'Unavailable linked task' : 'Independent research')
+          }}</strong>
+          <p>
+            {{ duration(timer.seconds(), true) }} preserved{{
+              suspendedRemaining() ? ' · ' + suspendedRemaining() : ''
+            }}
+          </p>
+        </div>
+      }
       @if (active.recovered && active.state === 'paused') {
         <p class="muted small" role="status">Paused until you choose Resume.</p>
       }
-      @if (active.mode === 'countdown' && timer.seconds() >= active.targetSeconds!) {
+      @if (
+        active.kind !== 'break' &&
+        active.mode === 'countdown' &&
+        timer.seconds() >= active.targetSeconds!
+      ) {
         <p class="break-suggestion" role="status">
           Target reached. Time continues until you pause or stop.
         </p>
@@ -222,10 +255,42 @@
       </form>
     }
     <p class="recovery-note muted small">
-      Keeps running across pages, tabs and time away. Only you pause or stop it.
+      {{
+        timer.onBreak()
+          ? 'Ends at the target. Focus never resumes automatically.'
+          : 'Keeps running across pages, tabs and time away. Only you pause or stop it.'
+      }}
     </p>
   </pq-card>
   <div class="stack focus-side">
+    <pq-card class="break-card"
+      ><h2>A moment to reset</h2>
+      <p class="muted small">Breaks stay separate from Focus history and task time.</p>
+      <div class="break-controls">
+        <button class="button" [disabled]="!timer.canStartBreak()" (click)="break(5)">
+          <strong>Short break</strong><span>5 min</span></button
+        ><button class="button" [disabled]="!timer.canStartBreak()" (click)="break(15)">
+          <strong>Long break</strong><span>15 min</span>
+        </button>
+      </div>
+      @if (timer.snapshot()) {
+        <p class="muted small">
+          {{
+            timer.onBreak()
+              ? 'A break is in progress.'
+              : 'Starting a break pauses Focus. Resume Focus when you are ready.'
+          }}
+        </p>
+      } @else if (summary()?.completedCountdowns) {
+        <p class="muted small">
+          {{
+            summary()!.completedCountdowns % 4 === 0
+              ? 'Four-countdown milestone: consider a long break.'
+              : 'A short break can help you reset.'
+          }}
+        </p>
+      }
+    </pq-card>
     <pq-card class="stats-card"
       ><h2>Focus at a glance</h2>
       @if (summary(); as totals) {
@@ -255,36 +320,7 @@
         <p class="muted small">Measured totals appear when history is available.</p>
       }
     </pq-card>
-    <pq-card class="break-card"
-      ><h2>A moment to reset</h2>
-      <p class="muted small">Breaks stay separate from Focus history and task time.</p>
-      <div class="break-controls">
-        <button
-          class="button"
-          [disabled]="!!timer.snapshot() || timer.busy() || !timer.ready()"
-          (click)="break(5)"
-        >
-          <strong>Short break</strong><span>5 min</span></button
-        ><button
-          class="button"
-          [disabled]="!!timer.snapshot() || timer.busy() || !timer.ready()"
-          (click)="break(15)"
-        >
-          <strong>Long break</strong><span>15 min</span>
-        </button>
-      </div>
-      @if (timer.snapshot()) {
-        <p class="muted small">Stop the current timer before taking a break.</p>
-      } @else if (summary()?.completedCountdowns) {
-        <p class="muted small">
-          {{
-            summary()!.completedCountdowns % 4 === 0
-              ? 'Four-countdown milestone: consider a long break.'
-              : 'A short break can help you reset.'
-          }}
-        </p>
-      }
-    </pq-card>
+
     @if (timer.lastSaved(); as saved) {
       <pq-card class="saved-session"
         ><h2>Session saved</h2>

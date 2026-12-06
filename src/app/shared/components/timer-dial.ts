@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'pq-timer-dial',
   standalone: true,
+  host: { '[attr.data-tone]': 'tone()' },
   template: `<svg viewBox="0 0 240 240" aria-hidden="true">
       <circle class="track" cx="120" cy="120" r="108" />
       <circle
@@ -25,6 +26,7 @@ import { Component, input } from '@angular/core';
   styles: [
     `
       :host {
+        --dial-accent: var(--primary);
         display: grid;
         place-items: center;
         position: relative;
@@ -46,7 +48,7 @@ import { Component, input } from '@angular/core';
         stroke: var(--border);
       }
       .indicator {
-        stroke: var(--primary);
+        stroke: var(--dial-accent);
         stroke-dasharray: 100;
         stroke-linecap: round;
         transition: stroke-dashoffset 0.25s;
@@ -56,6 +58,10 @@ import { Component, input } from '@angular/core';
         text-align: center;
         display: grid;
         gap: var(--space-8);
+      }
+      :host([data-tone='break']) {
+        --dial-accent: var(--accent);
+        color: var(--accent);
       }
       strong {
         font-family: 'Space Grotesk', sans-serif;
@@ -79,6 +85,7 @@ import { Component, input } from '@angular/core';
   ],
 })
 export class TimerDial {
+  readonly tone = input<'focus' | 'break'>('focus');
   readonly value = input.required<string>();
   readonly label = input.required<string>();
   readonly progress = input<number | null>(null);

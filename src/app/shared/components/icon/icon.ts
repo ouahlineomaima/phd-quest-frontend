@@ -11,6 +11,8 @@ const paths: Record<string, readonly string[]> = {
   trash: ['M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7'],
   archive: ['M3 3h18v5H3zM5 8v13h14V8M10 12h4'],
   play: ['m8 4 12 8-12 8Z'],
+  pause: ['M8 5v14M16 5v14'],
+  stop: ['M6 6h12v12H6z'],
   timer: ['M10 2h4M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8M12 10v4l3 2'],
   graduation: ['m2 9 10-6 10 6-10 6Z', 'M6 12v6c4 3 8 3 12 0v-6M22 9v9'],
   'chevron-down': ['m6 9 6 6 6-6'],

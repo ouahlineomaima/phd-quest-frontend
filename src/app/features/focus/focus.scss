@@ -34,7 +34,7 @@
   margin-block: var(--space-16);
 }
 .timer-actions .button {
-  min-width: 100px;
+  min-width: var(--control-touch);
 }
 .timer-setup {
   border: 0;
@@ -357,4 +357,78 @@ h2 {
   height: 1px;
   padding: 0;
   border: 0;
+}
+
+.timer-control {
+  width: var(--control-touch);
+  height: var(--control-touch);
+  min-height: var(--control-touch);
+  padding: var(--space-8);
+}
+.suspended-focus {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  text-align: left;
+  font-size: var(--text-caption);
+}
+.suspended-focus > span {
+  color: var(--muted);
+}
+pq-timer-dial {
+  width: min(228px, 100%);
+}
+.timer-card {
+  padding: var(--space-16);
+}
+
+.suspended-focus strong {
+  color: var(--primary-text);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 801px) and (max-height: 720px) {
+  .timer-card {
+    padding: var(--space-12);
+  }
+  pq-timer-dial {
+    width: min(180px, 100%);
+    margin: var(--space-8) auto;
+  }
+  .timer-card.idle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: center;
+  }
+  .timer-card.idle > h2,
+  .timer-card.idle .mode-controls,
+  .timer-card.idle .recovery-note {
+    grid-column: 1 / -1;
+  }
+  .timer-card.idle > pq-timer-dial {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .timer-card.idle > form {
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 0;
+  }
+  .timer-card.idle .duration-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+  .timer-card.idle .timer-setup {
+    gap: var(--space-8);
+  }
+  .timer-card.idle .mode-controls {
+    margin-top: var(--space-8);
+  }
+  .recovery-note {
+    margin-top: var(--space-8);
+  }
 }

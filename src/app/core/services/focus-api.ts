@@ -2,6 +2,22 @@ import type { FocusMode, FocusCompletion, TaskStatus } from '../../shared/models
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { timeout } from 'rxjs';
+import { HttpContext } from '@angular/common/http';
+import { AUTH_LOCAL_ERROR } from '../auth/auth-session';
+export interface FocusBreak {
+  breakId: string;
+  policy: 'target';
+  targetSeconds: number;
+  state: 'running' | 'paused' | 'stopped';
+  startedAt: string;
+  endedAt: string | null;
+  confirmedMilliseconds: number;
+  intervalStartedAt: string | null;
+  lastChangedAt: string;
+  notifiedAt?: string;
+  elapsedMilliseconds: number;
+  needsFinalization: boolean;
+}
 export interface FocusSession {
   sessionId: string;
   mode: FocusMode;
@@ -23,6 +39,10 @@ export interface FocusSession {
   applicationMode?: 'task-actual';
   actualMinutesBefore?: number;
   actualMinutesAfter?: number;
+  break?: FocusBreak;
+  breakPolicy?: 'target';
+  breakNotifiedAt?: string;
+  standaloneBreak?: FocusBreak;
 }
 export interface ActiveFocusSession extends FocusSession {
   state: 'running' | 'paused' | 'stopped';
@@ -72,6 +92,43 @@ export class FocusApi {
       .get<ActiveFocusSession | null>('/api/focus-sessions/current')
       .pipe(timeout(10000));
   }
+  startBreak(session: ActiveFocusSession, breakId: string, minutes: number) {
+    return this.http
+      .post<ActiveFocusSession>(
+        '/api/focus-sessions/' + session.sessionId + '/breaks',
+        { breakId, targetSeconds: minutes * 60 },
+        { headers: { 'If-Match': JSON.stringify(session.editVersion) } },
+      )
+      .pipe(timeout(15000));
+  }
+  breakCommand(
+    session: ActiveFocusSession,
+    breakId: string,
+    action: 'pause' | 'resume' | 'end' | 'reconcile',
+  ) {
+    return this.http
+      .post<ActiveFocusSession>(
+        '/api/focus-sessions/' + session.sessionId + '/breaks/' + breakId + '/' + action,
+        {},
+        {
+          headers: { 'If-Match': JSON.stringify(session.editVersion) },
+          context: new HttpContext().set(AUTH_LOCAL_ERROR, action === 'reconcile'),
+        },
+      )
+      .pipe(timeout(15000));
+  }
+  claimBreakNotice(session: ActiveFocusSession, breakId: string) {
+    return this.http
+      .post<{ session: ActiveFocusSession; announce: boolean }>(
+        '/api/focus-sessions/' + session.sessionId + '/breaks/' + breakId + '/notice',
+        {},
+        {
+          headers: { 'If-Match': JSON.stringify(session.editVersion) },
+          context: new HttpContext().set(AUTH_LOCAL_ERROR, true),
+        },
+      )
+      .pipe(timeout(10000));
+  }
   start(input: object) {
     return this.http
       .post<ActiveFocusSession>('/api/focus-sessions/start', input)
@@ -81,12 +138,16 @@ export class FocusApi {
     session: ActiveFocusSession,
     action: 'pause' | 'resume' | 'stop' | 'claim' | 'reconcile' | 'discard',
     ownerId?: string,
+    quiet = false,
   ) {
     return this.http
       .post<ActiveFocusSession>(
         '/api/focus-sessions/' + encodeURIComponent(session.sessionId) + '/' + action,
         ownerId ? { ownerId } : {},
-        { headers: { 'If-Match': '"' + session.editVersion + '"' } },
+        {
+          headers: { 'If-Match': '"' + session.editVersion + '"' },
+          context: new HttpContext().set(AUTH_LOCAL_ERROR, quiet),
+        },
       )
       .pipe(timeout(15000));
   }

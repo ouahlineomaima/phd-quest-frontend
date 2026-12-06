@@ -29,9 +29,10 @@
       <strong aria-current="page" [title]="page()">{{ page() }}</strong>
     }
   </nav>
-  @if (focus.snapshot(); as timer) {
+  @if (focus.foreground(); as timer) {
     <a
       class="focus-mini"
+      [class.break-timer]="focus.onBreak()"
       routerLink="/app/focus"
       aria-label="Return to active focus timer"
       [attr.aria-description]="
@@ -52,9 +53,7 @@
         ' / ' +
         focus.display() +
         (timer.mode === 'countdown' ? ' remaining' : ' elapsed') +
-        ' / ' +
-        focus.elapsedDisplay() +
-        ' elapsed'
+        (focus.onBreak() ? '' : ' / ' + focus.elapsedDisplay() + ' elapsed')
       "
     >
       <pq-icon name="clock" /><span class="timer-context"
