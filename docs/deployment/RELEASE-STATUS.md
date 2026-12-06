@@ -1,5 +1,7 @@
 # Feature 3.12 — Production accepted
 
+**Feature 3.13 update, 6 December 2026:** all ten reviews and refinements are accepted locally. See [final acceptance](../feature-3.13/FINAL-ACCEPTANCE.md). Publication, production preflight/backups, any explicit workspace upgrade and deployment remain separate unexecuted actions. The Feature 3.12 production record below remains historical evidence.
+
 2026-12-02. Features **3.10, 3.11 and 3.12 are completed and user accepted**. **https://phd-quest.pages.dev is the authoritative daily research application.** Render `phd-quest-api`, Atlas `phd_quest_auth_production` and the same-origin Pages API proxy are deployed. Restricted-beta controls and preview isolation remain in force.
 
 The user reports **all eight final production manual checks PASS**, explicitly confirming Google login and preserved existing research progress. The other six check descriptions were not separately supplied; no checklist detail or independent rerun is invented.

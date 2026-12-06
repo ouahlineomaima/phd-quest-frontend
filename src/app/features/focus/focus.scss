@@ -9,7 +9,7 @@
 }
 .timer-card {
   text-align: center;
-  padding: var(--space-24);
+  padding: var(--space-16);
 }
 .timer-card h2 {
   font-size: var(--text-emphasis);
@@ -341,7 +341,6 @@ h2 {
   }
 }
 @media (max-width: 600px) {
-  .timer-card,
   .history-card {
     padding: var(--space-16);
   }
@@ -402,13 +401,6 @@ h2 {
 .suspended-focus > span {
   color: var(--muted);
 }
-pq-timer-dial {
-  width: min(296px, 100%);
-}
-.timer-card {
-  padding: var(--space-16);
-}
-
 .suspended-focus strong {
   color: var(--primary-text);
   overflow-wrap: anywhere;
