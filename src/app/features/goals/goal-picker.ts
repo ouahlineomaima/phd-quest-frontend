@@ -10,7 +10,13 @@ import type { GoalChoice } from './goal.models';
   template: `<section
     class="stack goal-picker"
     [class.embedded]="embedded()"
-    [attr.aria-label]="context() === 'checkpoint' ? 'Checkpoint goals' : 'Contributing goals'"
+    [attr.aria-label]="
+      context() === 'skill'
+        ? 'Skill goals'
+        : context() === 'checkpoint'
+          ? 'Checkpoint goals'
+          : 'Contributing goals'
+    "
   >
     @if (!embedded()) {
       <div>
@@ -49,7 +55,7 @@ import type { GoalChoice } from './goal.models';
             type="checkbox"
             [attr.data-goal-id]="goal.id"
             [checked]="selected()?.includes(goal.id)"
-            [disabled]="disabled() || (goal.status === archived && context() !== 'checkpoint')"
+            [disabled]="disabled() || (goal.status === archived && context() === 'task')"
             (change)="toggle(goal.id, $event)"
           /><pq-icon name="target" /><span
             ><strong>{{ goal.title }}</strong
@@ -57,7 +63,7 @@ import type { GoalChoice } from './goal.models';
               >{{ scope(goal) }} Goal · {{ period(goal)
               }}{{ goal.status ? ' · ' + goal.status : '' }}</small
             >
-            @if (context() === 'checkpoint') {
+            @if (context() !== 'task') {
               <small>{{
                 goal.progress?.mode === 'linked'
                   ? goal.progress!.percentage + '% task completion'
@@ -79,7 +85,7 @@ import type { GoalChoice } from './goal.models';
     </div>
     <p class="muted small">
       {{ selected()?.length || 0 }}
-      {{ context() === 'checkpoint' ? 'linked' : 'contributing' }} goal{{
+      {{ context() !== 'task' ? 'linked' : 'contributing' }} goal{{
         selected()?.length === 1 ? '' : 's'
       }}
       selected
@@ -148,7 +154,7 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
-  readonly context = input<'task' | 'checkpoint'>('task');
+  readonly context = input<'task' | 'checkpoint' | 'skill'>('task');
   readonly embedded = input(false);
   readonly disabled = input(false);
   readonly scrollable = input(true);
@@ -172,7 +178,7 @@ export class GoalPicker {
     this.goals()
       .filter(
         (goal) =>
-          (this.context() === 'checkpoint' ||
+          (this.context() !== 'task' ||
             goal.status !== GoalStatus.Archived ||
             this.selected()?.includes(goal.id)) &&
           (!this.type() || String(scopeOf(goal)) === this.type()) &&

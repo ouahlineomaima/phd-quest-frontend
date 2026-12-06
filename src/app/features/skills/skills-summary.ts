@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Card, Loading } from '../../shared/components/ui';
 import { ResearchApi, researchError } from '../../core/services/research-api';
-import { SkillsSummary } from './skill.models';
+import type { SkillsSummary } from './skill.models';
 import { Notification } from '../../shared/components/notification';
 @Component({
   selector: 'pq-skills-summary',
@@ -30,13 +30,13 @@ import { Notification } from '../../shared/components/notification';
         >
       </div>
       <p class="muted small">
-        In development: confirmed Levels 1–3. Advanced: Level 4. Archived categories and skills are
-        excluded.
+        In development: confirmed proficiencies 1–3. Advanced: proficiency 4. Archived categories
+        and skills are excluded.
       </p>
       <h3>Recently improved</h3>
       <ul>
         @for (skill of summary.recentlyImproved; track skill.id) {
-          <li>{{ skill.name }} / confirmed Level {{ skill.proficiency }}</li>
+          <li>{{ skill.name }} / confirmed proficiency {{ skill.proficiency }}</li>
         } @empty {
           <li class="muted">Your confirmed improvements will appear here.</li>
         }

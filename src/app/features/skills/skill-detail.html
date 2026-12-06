@@ -7,20 +7,26 @@
   (keydown.escape)="escape($event)"
 >
   <header class="drawer-heading">
-    <div class="row spread wrap">
-      <span class="eyebrow">Skill details</span>
+    <div class="row spread skill-header-row">
+      <div class="skill-identity">
+        <span class="category-icon"><pq-icon [name]="categoryIcon()" /></span>
+        <div>
+          <p class="muted small">{{ categoryName() }}</p>
+          <h2 [id]="'skill-title-' + skill().id">{{ skill().name }}</h2>
+        </div>
+      </div>
       <div class="drawer-controls">
         <button
-          class="button width-toggle"
+          class="icon-button compact width-toggle"
           [disabled]="busy()"
+          [attr.aria-label]="expanded() ? 'Collapse details' : 'Expand details'"
+          [pqTooltip]="expanded() ? 'Collapse details' : 'Expand details'"
           [attr.aria-expanded]="expanded()"
-          aria-controls="skill-details"
           (click)="expand.emit()"
         >
-          <pq-icon name="collapse" />{{ expanded() ? 'Collapse details' : 'Expand details' }}
-        </button>
-        <button
-          class="icon-button"
+          <pq-icon name="collapse" /></button
+        ><button
+          class="icon-button compact"
           aria-label="Close skill details"
           [disabled]="busy()"
           (click)="closed.emit()"
@@ -29,27 +35,42 @@
         </button>
       </div>
     </div>
-    <div class="skill-identity">
-      <span class="category-icon"><pq-icon [name]="categoryIcon()" /></span>
-      <div>
-        <p class="eyebrow">{{ categoryName() }}</p>
-        <h2 [id]="'skill-title-' + skill().id">{{ skill().name }}</h2>
-      </div>
-    </div>
-    <span class="sr-only" role="status" aria-atomic="true">Selected skill: {{ skill().name }}</span>
     <div class="row spread wrap">
-      <pq-badge [tone]="skill().proficiency === SkillLevel.Advanced ? 'gold' : 'primary'"
-        >Confirmed Level {{ skill().proficiency }} /
-        {{ proficiencyNames[skill().proficiency] }}</pq-badge
-      >
+      <pq-proficiency [value]="skill().proficiency" />
       @if (!editable()) {
-        <pq-badge tone="muted">Archived / read-only</pq-badge>
+        <pq-badge tone="muted">Archived · read-only</pq-badge>
       }
     </div>
-    <pq-progress
-      [value]="(skill().proficiency / SkillLevel.Advanced) * 100"
-      [label]="'Confirmed proficiency: Level ' + skill().proficiency + ' of ' + SkillLevel.Advanced"
-    />
+    @if (editable()) {
+      <div class="row spread">
+        <button
+          class="button small primary"
+          [disabled]="busy() || hasUnsavedChanges()"
+          (click)="proficiency.emit()"
+        >
+          Confirm proficiency
+        </button>
+        <div class="actions compact-actions">
+          <button
+            class="icon-button compact"
+            aria-label="Edit skill"
+            pqTooltip="Edit skill"
+            [disabled]="busy() || hasUnsavedChanges()"
+            (click)="edit.emit()"
+          >
+            <pq-icon name="edit" /></button
+          ><button
+            class="icon-button compact destructive"
+            aria-label="Archive skill"
+            pqTooltip="Archive skill"
+            [disabled]="busy() || hasUnsavedChanges()"
+            (click)="archive.emit()"
+          >
+            <pq-icon name="archive" />
+          </button>
+        </div>
+      </div>
+    }
     <div class="detail-tabs" role="tablist" aria-label="Skill detail sections">
       @for (section of tabs; track section) {
         <button
@@ -89,18 +110,6 @@
         <h3>About this skill</h3>
         <p class="description">{{ skill().description || 'No description added.' }}</p>
         <p class="muted small">{{ proficiencyMeanings[skill().proficiency] }}</p>
-        @if (editable()) {
-          <div class="actions">
-            <button class="button" [disabled]="busy()" (click)="edit.emit()">Edit skill</button
-            ><button class="button primary" [disabled]="busy()" (click)="proficiency.emit()">
-              Confirm proficiency</button
-            ><button class="button" [disabled]="busy()" (click)="archive.emit()">
-              Archive skill
-            </button>
-          </div>
-        } @else {
-          <p class="muted">Archived category or skill / read-only history</p>
-        }
         <p class="muted small">
           Activity completion suggests a review. It never confirms competence, awards XP, or changes
           roadmap levels.
@@ -109,7 +118,7 @@
       <pq-card
         ><h3>Recommended prerequisites</h3>
         <p class="muted small">
-          Level 2 or above indicates developed foundations. These recommendations never lock
+          Proficiency 2 or above indicates developed foundations. These recommendations never lock
           proficiency.
         </p>
         <ul>
@@ -133,14 +142,16 @@
       <pq-card
         ><h3>Targeted proficiency readiness</h3>
         <p class="muted small">
-          All activities assigned to a level must be available and complete. General development
-          never blocks a target.
+          All activities assigned to a proficiency must be available and complete. General
+          development never blocks a target.
         </p>
         <div class="progress-groups">
           @for (group of targetedGroups(); track group.targetLevel) {
             <pq-skill-progress
               [group]="group"
-              [title]="'Level ' + group.targetLevel + ' / ' + proficiencyNames[group.targetLevel!]"
+              [title]="
+                'Proficiency ' + group.targetLevel + ' / ' + proficiencyNames[group.targetLevel!]
+              "
               [suggestion]="suggested(group.targetLevel)"
             />
           } @empty {
@@ -175,71 +186,47 @@
     >
       <div class="tab-actions">
         <div>
-          <h3>Activity associations</h3>
-          <p class="muted small">{{ skill().associations.length }} linked activities</p>
+          <h3>Linked activities</h3>
+          <p class="muted small">
+            {{ skill().associations.length }} contributions · proficiency stays manual
+          </p>
         </div>
-        @if (editable()) {
-          <button class="button primary" [disabled]="busy()" (click)="link.emit()">
-            Link activity
-          </button>
-        }
       </div>
+      @if (editable()) {
+        <pq-skill-activities [skill]="skill()" />
+      }
       <div class="association-list">
         @for (link of skill().associations; track link.sourceType + ':' + link.sourceId) {
           <article class="association">
             <div>
-              <strong>{{ link.title || link.sourceId }}</strong>
+              <strong>{{ link.title || 'Unavailable activity' }}</strong>
               <p class="muted small">
-                {{ sourceLabels[link.sourceType] }} / {{ link.sourceId }} /
+                {{ sourceLabels[link.sourceType] }} ·
                 {{
                   link.resolution === 'unverified'
-                    ? 'unverified (relink to confirm)'
+                    ? 'Unverified - relink to confirm'
                     : link.missing
-                      ? 'unavailable'
+                      ? 'Unavailable'
                       : link.completed
-                        ? 'completed'
-                        : 'in progress'
+                        ? 'Completed'
+                        : 'In progress'
                 }}
               </p>
               <p class="muted small">
                 {{
                   link.targetLevel
-                    ? 'Contributes to Level ' + link.targetLevel + ' readiness'
-                    : 'General development / no target level'
+                    ? 'Readiness for ' +
+                      proficiencyNames[link.targetLevel] +
+                      ' (' +
+                      link.targetLevel +
+                      '/4)'
+                    : 'General development'
                 }}
               </p>
             </div>
-            <label
-              >Target proficiency<select
-                [value]="link.targetLevel ?? ''"
-                [disabled]="busy() || !editable()"
-                (change)="changeTarget($event, $index)"
-              >
-                <option
-                  value=""
-                  [selected]="link.targetLevel === null || link.targetLevel === undefined"
-                >
-                  General development — no target
-                </option>
-                @for (level of targetLevels; track level) {
-                  <option [value]="level" [selected]="link.targetLevel === level">
-                    Level {{ level }} / {{ proficiencyNames[level] }}
-                  </option>
-                }
-              </select></label
-            >
-            @if (editable()) {
-              <button class="button" [disabled]="busy()" (click)="unlink.emit($index)">
-                Unlink activity
-              </button>
-            }
           </article>
         } @empty {
-          <pq-card
-            ><p class="muted">
-              No linked activities. Skills and manual proficiency work independently.
-            </p></pq-card
-          >
+          <p class="muted small">No linked activities. Confirmed proficiency is independent.</p>
         }
       </div>
     </section>
@@ -274,13 +261,28 @@
                 >Open evidence link</a
               >
             }
-            <p class="muted small">Created {{ entry.createdAt }} / Updated {{ entry.updatedAt }}</p>
+            <p class="muted small">
+              Created {{ timestamp(entry.createdAt, timezone()) }} · Updated
+              {{ timestamp(entry.updatedAt, timezone()) }}
+            </p>
             @if (editable()) {
-              <div class="actions">
-                <button class="button" [disabled]="busy()" (click)="evidence.emit(entry)">
-                  Edit evidence</button
-                ><button class="button" [disabled]="busy()" (click)="removeEvidence.emit(entry)">
-                  Remove evidence
+              <div class="actions compact-actions evidence-actions">
+                <button
+                  class="icon-button compact"
+                  aria-label="Edit evidence"
+                  pqTooltip="Edit evidence"
+                  [disabled]="busy()"
+                  (click)="evidence.emit(entry)"
+                >
+                  <pq-icon name="edit" /></button
+                ><button
+                  class="icon-button compact destructive"
+                  aria-label="Remove evidence"
+                  pqTooltip="Remove evidence"
+                  [disabled]="busy()"
+                  (click)="removeEvidence.emit(entry)"
+                >
+                  <pq-icon name="trash" />
                 </button>
               </div>
             }
@@ -303,12 +305,23 @@
       [hidden]="tab() !== 'history'"
     >
       <pq-card
-        ><h3>Proficiency history</h3>
+        ><h3>{{ assessmentTitle() }}</h3>
         <ol class="history">
-          @for (entry of skill().proficiencyHistory; track entry.id) {
+          @for (entry of history(); track entry.id) {
             <li>
-              <strong>{{ entry.fromLevel }} → {{ entry.toLevel }}</strong
-              ><span>{{ entry.changedAt }}</span>
+              <strong
+                >{{ proficiencyNames[entry.fromLevel] }} ({{ entry.fromLevel }}/4) →
+                {{ proficiencyNames[entry.toLevel] }} ({{ entry.toLevel }}/4)</strong
+              ><span
+                >{{ timestamp(entry.changedAt, timezone()) }} ·
+                {{
+                  entry.toLevel > entry.fromLevel
+                    ? 'Increased'
+                    : entry.toLevel < entry.fromLevel
+                      ? 'Decreased'
+                      : 'Reaffirmed'
+                }}</span
+              >
               <p>{{ entry.justification || 'No justification added.' }}</p>
             </li>
           } @empty {
@@ -318,9 +331,4 @@
       >
     </section>
   </div>
-  <footer class="drawer-footer">
-    <button type="button" class="text-link" [disabled]="busy()" (click)="returnToList.emit()">
-      Back to selected skill
-    </button>
-  </footer>
 </section>

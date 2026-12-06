@@ -13,29 +13,35 @@
       (discard)="discardDraft()"
     />
   }
-  <pq-page-header
-    eyebrow="Build capability, confirm it yourself"
-    title="Research Skill Tree"
-    subtitle="Your research competencies, independent of roadmap levels."
-    ><button class="button" [disabled]="loading() || busy()" id="skill-refresh" (click)="load()">
-      Refresh skills</button
-    ><button
-      class="button"
-      [disabled]="loading() || busy()"
-      id="skill-manage-categories"
-      (click)="editors.manageCategories()"
-    >
-      Manage categories</button
-    ><button
-      class="button primary"
-      [disabled]="loading() || busy() || !tree().categories.length"
-      (click)="editors.editSkill(null)"
-    >
-      Add skill
-    </button></pq-page-header
-  >
+  <header class="skill-page-heading">
+    <div>
+      <h1>Research Skill Tree</h1>
+      <p class="muted small">
+        Build your research competencies. Confirm proficiency at your own pace.
+      </p>
+    </div>
+    <div class="actions">
+      <button
+        class="button small"
+        [disabled]="loading() || busy()"
+        id="skill-manage-categories"
+        (click)="editors.manageCategories()"
+      >
+        Manage categories</button
+      ><button
+        class="button small primary"
+        [disabled]="loading() || busy() || !tree().categories.length"
+        (click)="editors.editSkill(null)"
+      >
+        Add skill
+      </button>
+    </div>
+  </header>
   @if (error()) {
     <pq-notification [message]="error()" tone="error" />
+    @if (state.error()) {
+      <button class="button small" [disabled]="loading()" (click)="load()">Retry skills</button>
+    }
   }
   @if (success()) {
     <pq-notification [message]="success()" tone="success" />
@@ -54,7 +60,7 @@
         ><div class="seed-mark"><pq-icon name="sparkles" /></div>
         <h2>Plant the foundations of your research practice.</h2>
         <p>
-          Start with six discipline-independent branches and 24 skills, all at Level 0.
+          Start with six discipline-independent branches and 24 skills, all at proficiency 0.
           Initialization is explicit and never changes your research progress.
         </p>
         <button class="button primary" [disabled]="busy()" (click)="editors.initialize()">
@@ -85,7 +91,7 @@
         </button>
       </div>
       <p class="muted small">
-        {{ tree().skills.length }} skills / Proficiency is always manually confirmed
+        {{ filtered().length }} skills / Proficiency is always manually confirmed
       </p>
     </div>
     <div class="filters">
@@ -112,7 +118,7 @@
           [value]="proficiencyFilter()"
           (change)="proficiencyFilter.set($any($event.target).value)"
         >
-          <option value="">All levels</option>
+          <option value="">All proficiencies</option>
           @for (level of allLevels; track level) {
             <option [value]="level">{{ level }} / {{ proficiencyNames[level] }}</option>
           }
@@ -135,6 +141,10 @@
       >
     </div>
     @if (view() === 'tree') {
+      <p class="map-legend muted small">
+        <span class="solid-line"></span>Category branch <span class="dashed-line"></span>Recommended
+        foundation · never a lock
+      </p>
       <div class="branches">
         @for (group of groups(); track group.category.id) {
           <section class="branch" [attr.data-color]="group.category.color">
@@ -142,10 +152,15 @@
               <span class="category-icon"><pq-icon [name]="group.category.icon" /></span>
               <div>
                 <h2>{{ group.category.name }}</h2>
-                <p class="muted small">{{ group.category.description }}</p>
+                <p class="muted small">
+                  {{ group.skills.length }} competencies{{
+                    group.category.description ? ' · ' + group.category.description : ''
+                  }}
+                </p>
               </div>
               <button
                 class="icon-button branch-toggle"
+                pqTooltip="Expand or collapse category"
                 [attr.aria-label]="
                   (collapsedCategories().has(group.category.id) ? 'Expand ' : 'Collapse ') +
                   group.category.name
@@ -181,17 +196,11 @@
                     [attr.aria-controls]="current() ? 'skill-details' : null"
                     (click)="select(skill.id)"
                   >
-                    <span class="level-orb">{{ skill.proficiency }}</span><span
+                    <span class="level-orb" aria-hidden="true">{{
+                      skill.proficiency === 4 ? '★' : skill.proficiency
+                    }}</span><span
                       ><strong>{{ skill.name }}</strong
-                      ><small
-                        >{{ proficiencyNames[skill.proficiency]
-                        }}{{
-                          editable(skill)
-                            ? ''
-                            : ' / archived
-              history'
-                        }}</small
-                      ></span
+                      ><pq-proficiency [value]="skill.proficiency" /></span
                     ><pq-icon [name]="milestone(skill) ? 'sparkles' : 'chevron'" />
                   </button>
                   @if (skill.prerequisites.length) {
@@ -235,9 +244,10 @@
       </div>
     } @else {
       <div class="skill-list">
-        @for (skill of filtered(); track skill.id) {
+        @for (skill of paged(); track skill.id) {
           <button
             class="list-row"
+            [attr.data-color]="categoryColor(skill.categoryId)"
             [disabled]="busy()"
             [id]="'skill-node-' + skill.id"
             [attr.aria-pressed]="selectedId() === skill.id"
@@ -249,14 +259,14 @@
             <span class="level-orb">{{ skill.proficiency }}</span><span
               ><strong>{{ skill.name }}</strong
               ><small
-                >{{ categoryName(skill.categoryId) }} / {{ proficiencyNames[skill.proficiency]
+                >{{ categoryName(skill.categoryId)
                 }}{{ editable(skill) ? '' : ' / archived history' }}</small
               ></span
             >
             @if (milestone(skill)) {
               <pq-badge tone="success">Ready for review</pq-badge>
             }
-            <pq-icon name="chevron" />
+            <pq-proficiency [value]="skill.proficiency" /><pq-icon name="chevron" />
           </button>
         } @empty {
           <pq-empty-state
@@ -266,6 +276,15 @@
           />
         }
       </div>
+      <pq-pagination
+        entity="skills"
+        sizeLabel="Skills per page"
+        [page]="currentPage()"
+        [size]="pageSize()"
+        [total]="filtered().length"
+        (pageChanged)="page.set($event)"
+        (sizeChanged)="pageSize.set($event)"
+      />
     }
   }
 </div>
@@ -288,9 +307,6 @@
     (edit)="editors.editSkill(skill)"
     (proficiency)="editors.confirmProficiency()"
     (archive)="editors.confirmArchiveSkill(skill)"
-    (link)="editors.linkActivity()"
-    (target)="editors.changeTarget($event.index, $event.value)"
-    (unlink)="editors.confirmUnlink($event)"
     (evidence)="editors.editEvidence($event)"
     (removeEvidence)="editors.confirmRemoveEvidence($event)"
     (selected)="select($event)"

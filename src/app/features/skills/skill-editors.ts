@@ -11,32 +11,27 @@ import {
 } from '@angular/core';
 import { StaleConflict } from '../../shared/components/stale-conflict';
 import { Notification } from '../../shared/components/notification';
-import { ReferenceStatusNotice } from '../../shared/components/reference-status';
-import { TaskLinksPicker } from '../goals/task-links-picker';
+import { Icon } from '../../shared/components/icon/icon';
+import { Tooltip } from '../../shared/components/tooltip';
+import { Disclosure } from '../../shared/components/disclosure';
+import { FormValidation } from '../../shared/components/form-validation';
+import { VisualPicker } from '../../shared/components/visual-picker';
+import { concatMap, from, map, tap, toArray } from 'rxjs';
 import { EditorFeedback } from '../../shared/state/editor-feedback';
-import { ResearchReferences } from '../../shared/state/research-references';
 import { SkillsFacade } from './skills-facade';
 import { PROFICIENCIES, PROFICIENCY_MEANINGS, SKILL_ICONS, SKILL_COLORS } from './skill.models';
 import type {
   ResearchSkill,
   SkillCategory,
   SkillEvidence,
-  AssociationInput,
   SkillIcon,
   SkillColor,
 } from './skill.models';
-import {
-  SkillLevel,
-  SkillSourceType,
-  EvidenceType,
-  SKILL_LEVEL_VALUES,
-  TARGET_LEVELS,
-} from '../../shared/models/domain.enums';
-import type { TargetSkillLevel } from '../../shared/models/domain.enums';
+import { SkillLevel, EvidenceType, SKILL_LEVEL_VALUES } from '../../shared/models/domain.enums';
 @Component({
   selector: 'pq-skill-editors',
   standalone: true,
-  imports: [StaleConflict, ReferenceStatusNotice, TaskLinksPicker, Notification],
+  imports: [StaleConflict, Notification, Icon, Tooltip, Disclosure, FormValidation, VisualPicker],
   templateUrl: './skill-editors.html',
   styleUrl: './skills.scss',
 })
@@ -45,7 +40,6 @@ export class SkillEditors {
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly state = inject(SkillsFacade);
   readonly feedback = inject(EditorFeedback);
-  readonly references = inject(ResearchReferences);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly tree = this.state.tree;
   readonly current = this.state.current;
@@ -53,17 +47,53 @@ export class SkillEditors {
   readonly error = this.feedback.error;
   readonly conflictDraft = this.feedback.conflictDraft;
   readonly latestRecord = this.feedback.latestRecord;
-  readonly goals = this.references.goals.data;
-  readonly levels = this.references.roadmap.data;
-  readonly pickerOpen = signal(false);
-  readonly taskSelection = signal<string[]>([]);
   readonly proficiencyNames = PROFICIENCIES;
   readonly proficiencyMeanings = PROFICIENCY_MEANINGS;
-  readonly targetLevels = TARGET_LEVELS;
   readonly allLevels = SKILL_LEVEL_VALUES;
+  readonly prerequisiteSearch = signal('');
+  order: string[] = [];
+  private initialOrder = '';
+  readonly partialOrder = signal(false);
+  private orderRows: { id: string; name: string; sortOrder: number; editVersion: string }[] = [];
+  private orderKind = 'skill';
+  orderId() {
+    return (
+      (this.orderKind === 'category' ? this.editingCategory?.id : this.editingSkill?.id) ?? 'new'
+    );
+  }
+  prepareOrder(kind: string) {
+    this.orderKind = kind;
+    this.orderRows = [
+      ...(kind === 'category'
+        ? this.tree().categories.filter((c) => !c.archivedAt)
+        : this.tree().skills.filter(
+            (s) => !s.archivedAt && s.categoryId === this.skillForm.categoryId,
+          )),
+    ].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+    this.order = this.orderRows.map((r) => r.id);
+    if (!this.order.includes(this.orderId())) this.order.push(this.orderId());
+    this.initialOrder = JSON.stringify(this.order);
+    this.partialOrder.set(false);
+  }
+  orderPosition() {
+    return this.order.indexOf(this.orderId());
+  }
+  moveOrder(delta: number) {
+    const index = this.orderPosition(),
+      next = index + delta;
+    if (this.busy() || next < 0 || next >= this.order.length) return;
+    const rows = [...this.order];
+    [rows[index], rows[next]] = [rows[next], rows[index]];
+    this.order = rows;
+  }
+  pickIcon(value: string) {
+    this.categoryForm.icon = value as SkillIcon;
+  }
+  pickColor(value: string) {
+    this.categoryForm.color = value as SkillColor;
+  }
   readonly icons = SKILL_ICONS;
   readonly colors = SKILL_COLORS;
-  readonly SkillSourceType = SkillSourceType;
   private draftVersion?: string;
   readonly dialogOpen = signal(false);
   actionSkill: ResearchSkill | null = null;
@@ -99,7 +129,6 @@ export class SkillEditors {
     viewChild.required<ElementRef<HTMLDialogElement>>('categoryEditor');
   private readonly proficiencyDialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('proficiencyDialog');
-  private readonly linkDialog = viewChild.required<ElementRef<HTMLDialogElement>>('linkDialog');
   private readonly evidenceDialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('evidenceDialog');
   private readonly confirmDialog =
@@ -123,9 +152,6 @@ export class SkillEditors {
   proficiency: SkillLevel = SkillLevel.NotStarted;
   justification = '';
   confirmed = false;
-  sourceType: SkillSourceType = SkillSourceType.WeeklyTask;
-  sourceId = '';
-  targetLevel = '';
   editingEvidence: SkillEvidence | null = null;
   evidenceForm = { title: '', type: EvidenceType.Note, description: '', url: '' };
   confirmTitle = '';
@@ -153,11 +179,12 @@ export class SkillEditors {
     this.conflictDraft.set('');
     this.latestRecord.set('');
     this.error.set('');
+    this.prepareOrder('category');
     this.openDialog(dialog);
   }
   saveCategory(event: Event, dialog: HTMLDialogElement) {
     event.preventDefault();
-    this.mutate(
+    this.saveOrdered(
       this.editingCategory ? 'PATCH' : 'POST',
       'categories' + (this.editingCategory ? '/' + this.editingCategory.id : ''),
       this.categoryForm,
@@ -186,6 +213,8 @@ export class SkillEditors {
     this.conflictDraft.set('');
     this.latestRecord.set('');
     this.error.set('');
+    this.prerequisiteSearch.set('');
+    this.prepareOrder('skill');
     this.openDialog(dialog);
   }
   unavailablePrerequisites() {
@@ -199,7 +228,7 @@ export class SkillEditors {
   }
   saveSkill(event: Event, dialog: HTMLDialogElement) {
     event.preventDefault();
-    this.mutate(
+    this.saveOrdered(
       this.editingSkill ? 'PATCH' : 'POST',
       this.editingSkill ? this.editingSkill.id : '',
       this.skillForm,
@@ -227,113 +256,6 @@ export class SkillEditors {
         { level: Number(this.proficiency), confirm: true, justification: this.justification },
         dialog,
       );
-  }
-  openLink(dialog: HTMLDialogElement) {
-    if (this.conflictDraft()) return;
-    this.actionSkill = this.current();
-    this.draftVersion = this.actionSkill?.editVersion;
-    this.taskSelection.set([]);
-    this.sourceType = SkillSourceType.WeeklyTask;
-    this.sourceId = '';
-    this.targetLevel = '';
-    this.pickerOpen.set(true);
-    this.conflictDraft.set('');
-    this.latestRecord.set('');
-    this.error.set('');
-    this.openDialog(dialog);
-  }
-  hasSource(type: SkillSourceType, id: string) {
-    return (
-      this.actionSkill?.associations.some((a) => a.sourceType === type && a.sourceId === id) ??
-      false
-    );
-  }
-  saveLinks(event: Event, dialog: HTMLDialogElement) {
-    event.preventDefault();
-    if (
-      (this.sourceType === SkillSourceType.ResearchGoal && !this.references.goals.ready()) ||
-      (this.sourceType === SkillSourceType.RoadmapCheckpoint && !this.references.roadmap.ready())
-    ) {
-      this.error.set('Retry loading activity options before adding a link.');
-      return;
-    }
-    const skill = this.actionSkill!,
-      ids =
-        this.sourceType === SkillSourceType.WeeklyTask
-          ? this.taskSelection()
-          : [this.sourceId].filter(Boolean);
-    if (!ids.length) {
-      this.error.set('Choose at least one activity.');
-      return;
-    }
-    if (ids.some((id) => this.hasSource(this.sourceType, id))) {
-      this.error.set(
-        'An activity can be linked only once per skill. Edit the existing target instead.',
-      );
-      return;
-    }
-    const additions: AssociationInput[] = ids.map((sourceId) => {
-      const checkpointIdentity =
-        this.sourceType === SkillSourceType.RoadmapCheckpoint
-          ? this.levels()
-              .flatMap((l) =>
-                l.checkpoints.map((c) => ({
-                  sourceId: l.levelNumber + ':' + c.id,
-                  checkpointIdentity: c.checkpointIdentity,
-                  levelId: l.id,
-                })),
-              )
-              .find((c) => c.sourceId === sourceId)
-          : undefined;
-      return {
-        sourceType: this.sourceType,
-        sourceId,
-        targetLevel: this.targetLevel ? Number(this.targetLevel) : null,
-        ...(checkpointIdentity
-          ? {
-              checkpointIdentity: checkpointIdentity.checkpointIdentity,
-              levelId: checkpointIdentity.levelId,
-            }
-          : {}),
-      };
-    });
-    this.saveAssociations([...skill.associations, ...additions], dialog, skill);
-  }
-  private cleanAssociations(rows: AssociationInput[]) {
-    return rows.map(({ sourceType, sourceId, targetLevel, checkpointIdentity, levelId }) => ({
-      sourceType,
-      sourceId,
-      targetLevel: targetLevel ?? null,
-      ...(checkpointIdentity ? { checkpointIdentity } : {}),
-      ...(levelId ? { levelId } : {}),
-    }));
-  }
-  private saveAssociations(
-    rows: AssociationInput[],
-    dialog?: HTMLDialogElement,
-    skill = this.current()!,
-  ) {
-    this.mutate('PATCH', skill.id, { associations: this.cleanAssociations(rows) }, dialog);
-  }
-  changeTarget(index: number, value: string) {
-    const rows = this.current()!.associations.map((a, i) =>
-      i === index ? { ...a, targetLevel: value ? (Number(value) as TargetSkillLevel) : null } : a,
-    );
-    this.saveAssociations(rows);
-  }
-  unlink(index: number, dialog: HTMLDialogElement) {
-    const skill = this.current()!;
-    this.ask(
-      'Remove activity link?',
-      'Only this association is removed. The source activity and confirmed proficiency stay intact.',
-      dialog,
-      () =>
-        this.saveAssociations(
-          skill.associations.filter((_, i) => i !== index),
-          undefined,
-          skill,
-        ),
-    );
   }
   openEvidence(entry: SkillEvidence | null, dialog: HTMLDialogElement) {
     if (this.conflictDraft()) return;
@@ -418,26 +340,14 @@ export class SkillEditors {
   confirmProficiency(): void {
     this.openProficiency(this.proficiencyDialog().nativeElement);
   }
-  linkActivity(): void {
-    this.openLink(this.linkDialog().nativeElement);
-  }
   editEvidence(entry: SkillEvidence | null): void {
     this.openEvidence(entry, this.evidenceDialog().nativeElement);
   }
   confirmArchiveSkill(skill: ResearchSkill): void {
     this.archiveSkill(skill, this.confirmDialog().nativeElement);
   }
-  confirmUnlink(index: number): void {
-    this.unlink(index, this.confirmDialog().nativeElement);
-  }
   confirmRemoveEvidence(entry: SkillEvidence): void {
     this.removeEvidence(entry, this.confirmDialog().nativeElement);
-  }
-  changeSource(value: SkillSourceType): void {
-    this.sourceType = value;
-    this.sourceId = '';
-    if (value === SkillSourceType.ResearchGoal) this.references.goals.load();
-    if (value === SkillSourceType.RoadmapCheckpoint) this.references.roadmap.load();
   }
   private openDialog(dialog: HTMLDialogElement): void {
     this.activeDialog = dialog;
@@ -459,18 +369,11 @@ export class SkillEditors {
   private draft(dialog: HTMLDialogElement): unknown {
     switch (dialog.getAttribute('aria-labelledby')) {
       case 'category-editor-title':
-        return this.categoryForm;
+        return { form: this.categoryForm, order: this.order };
       case 'skill-editor-title':
-        return this.skillForm;
+        return { form: this.skillForm, order: this.order };
       case 'proficiency-title':
         return { level: this.proficiency, reason: this.justification, confirmed: this.confirmed };
-      case 'activity-title':
-        return {
-          sourceType: this.sourceType,
-          sourceId: this.sourceId,
-          target: this.targetLevel,
-          tasks: this.taskSelection(),
-        };
       case 'evidence-title':
         return this.evidenceForm;
       default:
@@ -493,7 +396,8 @@ export class SkillEditors {
   requestClose(dialog: HTMLDialogElement): boolean {
     if (!this.canLeave()) return false;
     this.closeDialog(dialog);
-    this.pickerOpen.set(false);
+    if (this.partialOrder()) this.state.load();
+    this.partialOrder.set(false);
     this.feedback.reset();
     return true;
   }
@@ -511,9 +415,73 @@ export class SkillEditors {
     this.element.nativeElement
       .querySelectorAll<HTMLDialogElement>('dialog[open]')
       .forEach((dialog) => this.closeDialog(dialog));
-    this.pickerOpen.set(false);
     this.draftVersion = undefined;
     this.state.load();
+  }
+  private saveOrdered(
+    method: 'POST' | 'PATCH',
+    path: string,
+    body: unknown,
+    dialog: HTMLDialogElement,
+  ) {
+    if (this.partialOrder() || this.conflictDraft()) return;
+    const version = this.draftVersion,
+      id = this.orderId(),
+      category = this.orderKind === 'category';
+    const reordered =
+      JSON.stringify(this.order) !== this.initialOrder ||
+      (!category &&
+        !!this.editingSkill &&
+        this.editingSkill.categoryId !== this.skillForm.categoryId);
+    const ranks = this.orderRows.map((row) => row.sortOrder);
+    if (ranks.length < this.order.length) ranks.push((ranks.at(-1) ?? -1) + 1);
+    const values =
+      new Set(ranks).size === ranks.length ? ranks : ranks.map((_, index) => index * 10);
+    const assigned = (key: string) => values[this.order.indexOf(key)];
+    const changes = (reordered ? this.order : [])
+      .map((key) => ({ row: this.orderRows.find((r) => r.id === key), sortOrder: assigned(key) }))
+      .filter((item) => item.row && item.row.id !== id && item.row.sortOrder !== item.sortOrder);
+    const payload = {
+      ...(body as object),
+      sortOrder:
+        reordered || id === 'new' ? assigned(id) : (body as { sortOrder: number }).sortOrder,
+    };
+    let metadataSaved = false;
+    this.feedback.save(
+      () =>
+        this.state.change(method, path, payload, version).pipe(
+          tap(() => (metadataSaved = true)),
+          concatMap((value) =>
+            from(changes).pipe(
+              concatMap(({ row, sortOrder }) =>
+                this.state.change(
+                  'PATCH',
+                  (category ? 'categories/' : '') + row!.id,
+                  { sortOrder },
+                  row!.editVersion,
+                ),
+              ),
+              toArray(),
+              map(() => value),
+            ),
+          ),
+          tap({
+            error: () => {
+              if (metadataSaved) {
+                this.partialOrder.set(true);
+                this.feedback.conflictDraft.set(JSON.stringify({ ...payload, order: this.order }));
+              }
+            },
+          }),
+        ),
+      { ...payload, order: this.order },
+      () => {
+        this.closeDialog(dialog);
+        this.state.load();
+      },
+      () => this.state.inspect(path),
+      () => this.discardAll(),
+    );
   }
   initialize(): void {
     this.mutate('POST', 'initialize', {});
@@ -539,7 +507,6 @@ export class SkillEditors {
       body,
       () => {
         this.closeDialog(dialog);
-        this.pickerOpen.set(false);
         this.state.load();
       },
       () => this.state.inspect(path),

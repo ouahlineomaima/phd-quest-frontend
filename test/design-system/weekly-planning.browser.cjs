@@ -759,11 +759,11 @@ async function main() {
             await modal.locator('.pq-modal-footer button[type=submit]').click();
             await modal.getByRole('heading', { name: 'Review before saving' }).waitFor();
             mode = 'toast-stress';
-            await modal.getByRole('button', { name: 'Save changes', exact: true }).click();
-            await modal.locator('.toast-stack.in-modal.has-items').waitFor();
+            await modal.getByRole('button', { name: 'Confirm changes', exact: true }).click();
+            await page.locator('.toast-stack:popover-open').waitFor();
             const geometry = await modal.evaluate((el) => {
               const header = el.querySelector('.pq-modal-header').getBoundingClientRect(),
-                toast = el.querySelector('.toast-stack').getBoundingClientRect(),
+                toast = globalThis.document.querySelector('.toast-stack').getBoundingClientRect(),
                 body = el.querySelector('.pq-modal-body').getBoundingClientRect(),
                 footer = el.querySelector('.pq-modal-footer').getBoundingClientRect();
               const hit = (selector) => {
@@ -779,7 +779,7 @@ async function main() {
               return {
                 separate:
                   toast.top >= header.bottom - 1 &&
-                  toast.bottom <= body.top + 1 &&
+                  toast.bottom <= footer.top + 1 &&
                   footer.top >= body.bottom - 1,
                 close: hit('.pq-modal-header .icon-button'),
                 cancel: hit('.pq-modal-footer button'),

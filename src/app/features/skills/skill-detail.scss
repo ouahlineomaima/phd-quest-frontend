@@ -16,8 +16,8 @@
 .drawer-heading {
   flex: 0 0 auto;
   display: grid;
-  gap: 12px;
-  padding: 18px 20px 0;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) 0;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
@@ -49,8 +49,8 @@ h2 {
   overflow-wrap: anywhere;
 }
 h2 {
-  margin-top: 5px;
-  font-size: 20px;
+  margin-top: var(--space-4);
+  font-size: 1.125rem;
 }
 .detail-tabs {
   display: flex;
@@ -81,12 +81,17 @@ h2 {
 }
 .tab-panel {
   min-width: 0;
+  align-content: start;
+  align-items: start;
 }
 .tab-panel[hidden] {
   display: none;
 }
 .tab-panel .ui-card {
   padding: 16px;
+}
+.tab-panel pq-card > h3:first-child {
+  margin-top: 0;
 }
 .tab-actions {
   position: sticky;
@@ -130,6 +135,36 @@ h2 {
 }
 .actions {
   margin-block: 12px;
+}
+.skill-header-row {
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.skill-header-row .skill-identity {
+  flex: 1;
+  min-width: 0;
+}
+.compact-actions {
+  margin: 0;
+}
+.evidence {
+  position: relative;
+  padding-bottom: var(--space-8);
+}
+.evidence-actions {
+  justify-content: flex-end;
+}
+.drawer-controls .icon-button {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .drawer-controls .icon-button {
+    width: var(--control-touch);
+    height: var(--control-touch);
+    min-height: var(--control-touch);
+  }
 }
 #skill-details:focus {
   outline-offset: -4px;

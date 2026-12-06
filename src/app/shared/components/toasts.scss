@@ -1,10 +1,11 @@
 .toast-stack {
   position: fixed;
-  inset: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) auto auto;
+  inset: max(var(--toast-top, 16px), env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    auto auto;
   margin: 0;
   padding: 0;
   width: min(390px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - var(--toast-top, 16px) - var(--toast-bottom, 16px));
   overflow-y: auto;
   background: transparent;
   color: var(--text);
@@ -14,26 +15,6 @@
 .toast-stack:popover-open {
   display: grid;
   gap: 10px;
-}
-.toast-stack.in-modal {
-  display: none;
-  position: static;
-  inset: auto;
-  width: auto;
-  flex: 0 0 auto;
-  max-height: min(24dvh, 180px);
-  margin: 0;
-  padding: var(--space-8) var(--space-16);
-  border-bottom: 1px solid var(--border);
-  box-sizing: border-box;
-}
-.toast-stack.in-modal.has-items {
-  display: grid;
-  gap: var(--space-8);
-}
-.in-modal .toast {
-  padding: var(--space-8) var(--space-12);
-  box-shadow: none;
 }
 .toast {
   --toast-color: var(--accent);

@@ -49,8 +49,8 @@ export class Toasts {
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       this.home = this.stack().nativeElement.parentNode;
-      // Native dialogs own the top layer and make outside controls inert. Keep the one
-      // notification surface inside the active dialog while it is open, then return it.
+      // A real modal makes outside controls inert. Its child popover remains interactive,
+      // but is always a global floating surface, never part of a drawer's content flow.
       const observer = new MutationObserver(() => this.present());
       observer.observe(document.body, {
         subtree: true,
@@ -59,7 +59,10 @@ export class Toasts {
         attributeFilter: ['open'],
       });
       this.present();
+      const reposition = () => this.present();
+      window.addEventListener('resize', reposition);
       destroy.onDestroy(() => {
+        window.removeEventListener('resize', reposition);
         observer.disconnect();
         this.stack().nativeElement.remove();
       });
@@ -68,26 +71,23 @@ export class Toasts {
 
   private present(): void {
     const element = this.stack().nativeElement;
-    const modal =
-      document.querySelector('dialog:modal') ?? document.querySelector('dialog.pq-drawer[open]');
-    const body = modal?.querySelector('.pq-modal-body');
-    const header = modal?.querySelector('header');
-    const parent = body?.parentNode ?? header?.parentNode ?? modal ?? this.home;
+    const modal = document.querySelector('dialog:modal');
+    const parent = modal ?? this.home;
     if (!parent) return;
-    // Use reserved flow space inside dialogs, never a floating layer over close/save controls.
-    const inModal = !!modal;
-    if (element.matches(':popover-open') && (inModal || element.parentNode !== parent))
-      element.hidePopover();
-    if (inModal) element.removeAttribute('popover');
-    else if (!element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
-    element.classList.toggle('in-modal', inModal);
-    element.classList.toggle('has-items', this.toasts.items().length > 0);
+    if (element.matches(':popover-open') && element.parentNode !== parent) element.hidePopover();
+    const drawer = modal ?? document.querySelector('dialog.pq-drawer[open], .skill-drawer');
+    const header = drawer?.querySelector('header');
+    const footer = drawer?.querySelector('footer');
+    // Avoid close controls and fixed footer actions, including on small screens.
+    const top = header ? Math.max(16, header.getBoundingClientRect().bottom + 8) : 16;
+    const bottom = footer
+      ? Math.max(16, window.innerHeight - footer.getBoundingClientRect().top + 8)
+      : 16;
+    element.style.setProperty('--toast-top', top + 'px');
+    element.style.setProperty('--toast-bottom', bottom + 'px');
     if (element.parentNode !== parent) {
-      if (body) parent.insertBefore(element, body);
-      else if (header) parent.insertBefore(element, header.nextSibling);
-      else parent.appendChild(element);
+      parent.appendChild(element);
     }
-    if (inModal) return;
     if (this.toasts.items().length) {
       if (!element.matches(':popover-open')) element.showPopover();
     } else if (element.matches(':popover-open')) element.hidePopover();

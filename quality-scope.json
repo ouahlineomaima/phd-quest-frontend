@@ -34,7 +34,10 @@
     "src/app/features/weekly-plan/**/*.ts",
     "src/app/features/goals/{goals,goal-card,goal-details,goal-fields,goal-picker,goal.models,weekly-goals,task-links-picker}.ts",
     "src/app/shared/components/action-menu.ts",
-    "src/app/features/help/{planning-prompts,roadmap-prompt}.ts"
+    "src/app/features/help/{planning-prompts,roadmap-prompt}.ts",
+    "src/app/shared/components/{proficiency,pagination,checkpoint-picker,visual-picker}.ts",
+    "src/app/features/skills/skill-activities.ts",
+    "src/app/features/skills/skills-summary.ts"
   ],
   "templates": [
     "src/app/features/dashboard/**/*.html",

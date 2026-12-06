@@ -250,12 +250,13 @@ nominal pixel height. The import drop area restores the dashed upload surface us
 native file input across the entire area; review labels distinguish the first review from
 subsequent attempts without changing the three-stage workflow.
 
-The centralized toast host uses top-right popovers outside dialogs. Inside an active modal,
-the same host moves into reserved document flow between its header and body. The bounded,
-scrollable notification area consumes body space, never covers the X or fixed footer, and
-keeps dismissal controls usable inside the modal's focus scope. Closing the modal returns
-notifications to the normal top-right host. Queuing, expiry/pause, live announcements and
-error dismissal rules stay centralized in `ToastService`; features must not create local hosts.
+The centralized toast host uses one floating top-right popover, including while drawers are open.
+A real native modal temporarily owns that same popover to keep dismissal within its focus scope;
+it remains fixed in the top layer and never consumes drawer content space. Position it below
+the active drawer/modal header and bound its scroll area above fixed footer actions so X and
+confirmation controls stay usable. Closing a modal returns the host to its application parent.
+Queuing, expiry/pause, live announcements and error dismissal stay centralized in `ToastService`.
+Features must not create local hosts or add a second success handler.
 
 ## Goals and lateral drawers — Review 04
 
@@ -294,8 +295,8 @@ error dismissal rules stay centralized in `ToastService`; features must not crea
   Task linking sends only `task.goalIds` plus the existing plan/task identity and version. Goal
   linking sends saved title and task references plus goal identity/version; unrelated metadata
   is omitted. Keep backend preview, promotion resolution, stale checks and explicit confirmation.
-- Named X buttons have no Close tooltip. The central toast host uses the reserved notification
-  lane inside both modal dialogs and open desktop goal drawers, preserving header/footer access.
+- Named X buttons have no Close tooltip. Use the global floating toast contract above;
+  preserve contextual validation errors and header/footer access.
 
 ## Field validation and action wording — Review 04
 
@@ -416,3 +417,12 @@ Inline year editing has **no tooltip**. Double-click, keyboard Enter/Space and t
 - Show successful mutations through the single global toast host. Avoid local success banners and duplicate feedback. Retain contextual validation, conflict and recovery guidance next to the affected editor.
 - Put a contextual Save action and Cancel beside the relevant **Unsaved changes** indicator, before lengthy selection lists. Keep exactly one Save action per editing scope; use a sticky section toolbar when the surrounding drawer scrolls.
 - Save keeps the draft dirty and controls busy until the server confirms success, then refreshes authoritative associations/progress. Failure retains the draft. Cancel restores persisted selections for that editing scope without clearing other drafts. Closing or hiding dirty content requires an explicit decision; native disclosure bodies retain drafts rather than destroying controls.
+
+## Review 06 - competency maps and association management
+
+- Use `Proficiency` for named confirmed skill proficiency (0-4), with redundant text and segmented marks. Use player level only for XP progression and roadmap level only for research progression. Readiness is activity evidence for a manual assessment, never a new confirmed proficiency.
+- Solid category connectors and dashed recommended-prerequisite connections have a visible text legend; neither is a locked progression path. Category color is reinforced with names, icons and proficiency text. Keep keyboard focus visible on nodes, pickers and compact controls.
+- `Pagination` uses native buttons/selects, named Previous/Next controls, a result range and page count. Filter and sort the complete result first. Reset on filter/page-size changes, clamp after data changes, retain state across drill-in drawers, and keep map/tree views unpaginated.
+- Embedded association management reuses the relevant task, goal and checkpoint pickers. Keep each source's search/filter controls in its picker, preserve selections across sources, hide technical IDs, and keep target proficiency controls in the selected-activities review. Put exactly one sticky Save links/Cancel toolbar beside its dirty indicator before lengthy lists. Preserve drafts after failure and capture versions before editing. Only an authoritative successful response/read clears dirty state.
+- Visual pickers use supported icon/color values, names, explicit pressed states, keyboard-operable native buttons, focus rings and a live preview. Move controls edit a local ordering draft and require explicit Save; do not expose raw sort numbers or autosave. Preserve version checks and explain partial-save recovery if an API only supports individual record updates.
+- Assessment timelines are newest-first and show previous/new named proficiency, assessment date and supporting explanation. Use shared workspace-timezone formatting; increases, decreases and reaffirmations are neutral historical events. Compact evidence actions keep meaningful accessible names and existing confirmation safeguards.
