@@ -1,0 +1,85 @@
+import { Component, input } from '@angular/core';
+@Component({
+  selector: 'pq-timer-dial',
+  standalone: true,
+  template: `<svg viewBox="0 0 240 240" aria-hidden="true">
+      <circle class="track" cx="120" cy="120" r="108" />
+      <circle
+        class="indicator"
+        cx="120"
+        cy="120"
+        r="108"
+        pathLength="100"
+        [attr.stroke-dashoffset]="progress() === null ? 0 : 100 - progress()!"
+      />
+    </svg>
+    <div
+      class="timer-value"
+      [class.long]="value().length > 5"
+      role="timer"
+      aria-live="off"
+      [attr.aria-label]="label() + ': ' + value()"
+    >
+      <strong>{{ value() }}</strong><span>{{ label() }}</span>
+    </div>`,
+  styles: [
+    `
+      :host {
+        display: grid;
+        place-items: center;
+        position: relative;
+        width: min(264px, 100%);
+        aspect-ratio: 1;
+        margin: var(--space-16) auto;
+        color: var(--primary-text);
+      }
+      svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      circle {
+        fill: none;
+        stroke-width: 6;
+      }
+      .track {
+        stroke: var(--border);
+      }
+      .indicator {
+        stroke: var(--primary);
+        stroke-dasharray: 100;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.25s;
+      }
+      .timer-value {
+        position: absolute;
+        text-align: center;
+        display: grid;
+        gap: var(--space-8);
+      }
+      strong {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(44px, 5vw, 60px);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+      }
+      .long strong {
+        font-size: clamp(28px, 4vw, 38px);
+      }
+      span {
+        font-size: var(--text-caption);
+        color: var(--muted);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .indicator {
+          transition: none;
+        }
+      }
+    `,
+  ],
+})
+export class TimerDial {
+  readonly value = input.required<string>();
+  readonly label = input.required<string>();
+  readonly progress = input<number | null>(null);
+}

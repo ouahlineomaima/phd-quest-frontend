@@ -34,10 +34,24 @@
       class="focus-mini"
       routerLink="/app/focus"
       aria-label="Return to active focus timer"
+      [attr.aria-description]="
+        focus.display() +
+        (timer.mode === 'countdown' ? ' remaining, countdown' : ' elapsed, stopwatch') +
+        ', ' +
+        focus.state()
+      "
       [title]="
-        (timer.taskTitle || (timer.kind === 'break' ? 'Break' : 'Standalone Focus Session')) +
+        (timer.taskTitle ||
+          (timer.kind === 'break'
+            ? 'Break'
+            : timer.taskRef
+              ? 'Unavailable linked task'
+              : 'Independent research')) +
         ' / ' +
         focus.state() +
+        ' / ' +
+        focus.display() +
+        (timer.mode === 'countdown' ? ' remaining' : ' elapsed') +
         ' / ' +
         focus.elapsedDisplay() +
         ' elapsed'
@@ -45,10 +59,18 @@
     >
       <pq-icon name="clock" /><span class="timer-context"
         ><strong>{{
-          timer.taskTitle || (timer.kind === 'break' ? 'Break' : 'Standalone Focus Session')
+          timer.taskTitle ||
+            (timer.kind === 'break'
+              ? 'Break'
+              : timer.taskRef
+                ? 'Unavailable linked task'
+                : 'Independent research')
         }}</strong
         ><span class="timer-state">{{ focus.state() }}</span></span
-      ><span class="timer-elapsed">{{ focus.elapsedDisplay() }} <small>elapsed</small></span>
+      ><span class="timer-elapsed"
+        >{{ focus.display() }}
+        <small>{{ timer.mode === 'countdown' ? 'remaining' : 'elapsed' }}</small></span
+      >
     </a>
   }
   <pq-gamification-header class="header-progress" (opening)="closeDrawer(); closeQuick()" />

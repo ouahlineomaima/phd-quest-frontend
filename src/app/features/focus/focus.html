@@ -1,46 +1,50 @@
-<pq-page-header
-  eyebrow="One thing at a time"
-  title="Research Focus"
-  subtitle="One timer across your tasks, pages and tabs. Apply time only when you confirm it."
-/>
+<header data-pq-page-header>
+  <pq-page-header
+    eyebrow="One thing at a time"
+    title="Research Focus"
+    subtitle="Make space for your research. Your timer stays with you."
+  />
+</header>
 @if (completionSuggestion(); as task) {
-  <section aria-labelledby="focus-completion-title">
-    <pq-card>
+  <pq-card class="completion-offer"
+    ><div>
       <h2 id="focus-completion-title">Time applied. Finish this task?</h2>
       <p>{{ task.title }}</p>
-      <p class="muted small">
-        Mark it completed here when the work is done. Your recorded time is preserved.
-      </p>
-      @if (completionError()) {
-        <pq-notification [message]="completionError()" tone="error" />
-      }
-      <div class="actions">
-        <button
-          #completeTaskButton
-          class="button primary"
-          [disabled]="completing()"
-          (click)="completeAppliedTask()"
-        >
-          {{ completing() ? 'Completing task…' : 'Complete task' }}
-        </button>
-        <button class="button" [disabled]="completing()" (click)="keepTaskOpen()">
-          Keep task open
-        </button>
-      </div>
-    </pq-card>
-  </section>
+      <p class="muted small">Your recorded time is preserved.</p>
+    </div>
+    @if (completionError()) {
+      <p class="inline-error" role="alert">{{ completionError() }}</p>
+    }
+    <div class="actions">
+      <button
+        #completeTaskButton
+        class="button primary"
+        [disabled]="completing()"
+        (click)="completeAppliedTask()"
+      >
+        {{ completing() ? 'Completing task…' : 'Complete task' }}</button><button
+        class="button"
+        [disabled]="completing()"
+        (click)="keepTaskOpen()"
+      >
+        Keep task open
+      </button>
+    </div>
+  </pq-card>
 }
 @if (timer.error()) {
   <pq-notification [message]="timer.error()" tone="error" />
-  <button class="button" (click)="timer.refresh()">Reload current timer</button>
-  <button class="button" (click)="timer.clearInvalid()">Clear old local recovery</button>
+  <div class="actions">
+    <button class="button" (click)="timer.refresh()">Retry timer</button>
+    <button class="button" (click)="timer.clearInvalid()">Clear old local recovery</button>
+  </div>
 }
 @if (timer.legacy(); as old) {
   <pq-card
     ><h2>Previous local timer recovered</h2>
     <p>
-      {{ time(old.accumulatedSeconds) }} of previously saved timing is preserved. Unconfirmed time
-      while the browser was closed is excluded.
+      {{ time(old.accumulatedSeconds) }} of saved timing is preserved. Unconfirmed time away is
+      excluded from this older timer.
     </p>
     <div class="actions">
       <button
@@ -48,42 +52,44 @@
         [disabled]="timer.busy() || old.kind === 'break' || old.accumulatedSeconds < 1"
         (click)="timer.saveLegacy()"
       >
-        Save recovered focus to history
-      </button>
-      <button class="button" (click)="timer.clearInvalid()">Discard old local recovery</button>
-    </div>
-  </pq-card>
+        Save recovered focus to history</button
+      ><button class="button" (click)="timer.clearInvalid()">Discard old local recovery</button>
+    </div></pq-card
+  >
 }
 <div class="focus-layout">
   <pq-card class="timer-card">
     @if (timer.snapshot(); as active) {
-      <div class="timer-label">
-        <pq-badge [tone]="active.kind === 'break' ? 'accent' : 'primary'"
-          >{{ active.kind === 'break' ? 'Break' : 'Focus' }} / {{ active.mode }}</pq-badge
-        ><strong>{{ timer.state() }}</strong>
+      <div class="timer-heading">
+        <div class="timer-label">
+          <pq-badge [tone]="active.kind === 'break' ? 'accent' : 'primary'"
+            >{{ active.kind === 'break' ? 'Break' : 'Focus' }} ·
+            {{ active.mode === 'countdown' ? 'Countdown' : 'Stopwatch' }}</pq-badge
+          ><span class="state" role="status">{{
+            timer.state() === 'running' ? 'Running' : 'Paused'
+          }}</span>
+        </div>
+        <pq-action-menu label="Timer actions" [actions]="timerMenu()" (chosen)="discard()" />
       </div>
       <h2>
         {{
-          active.taskTitle || (active.kind === 'break' ? 'Rest break' : 'Standalone Focus Session')
+          active.taskTitle ||
+            (active.kind === 'break'
+              ? 'Rest break'
+              : active.taskRef
+                ? 'Unavailable linked task'
+                : 'Independent research')
         }}
       </h2>
-      <div
-        class="timer-digits"
-        [class.long-time]="timer.display().length > 5"
-        role="timer"
-        aria-live="off"
-        [attr.aria-label]="
-          (active.mode === 'countdown' ? 'Remaining time: ' : 'Elapsed time: ') + timer.display()
-        "
-      >
-        {{ timer.display() }}
-      </div>
-      <p class="muted small">
-        {{ active.taskRef || 'No linked task' }} / Elapsed {{ time(timer.seconds()) }}
-      </p>
-      @if (active.recovered && active.state === 'paused') {
-        <p class="notice" role="status">
-          This session was previously paused. It stays paused until you explicitly resume it.
+      <pq-timer-dial
+        [value]="timer.display()"
+        [label]="active.mode === 'countdown' ? 'Remaining time' : 'Elapsed time'"
+        [progress]="dialProgress()"
+      />
+      @if (active.mode === 'countdown') {
+        <p class="muted small">
+          {{ duration(timer.seconds(), true) }} elapsed ·
+          {{ duration(active.targetSeconds!) }} target
         </p>
       }
       <div class="actions timer-actions">
@@ -92,170 +98,149 @@
           [disabled]="timer.busy()"
           (click)="timer.change(timer.state() === 'running' ? 'pause' : 'resume')"
         >
-          {{ timer.state() === 'running' ? 'Pause' : 'Resume' }}
-        </button>
-        <button class="button" [disabled]="timer.busy()" (click)="timer.change('finish')">
-          {{ active.kind === 'break' ? 'Stop break' : 'Stop session' }}
-        </button>
-        <button class="button" type="button" [disabled]="timer.busy()" (click)="discard()">
-          Discard timer
+          {{ timer.state() === 'running' ? 'Pause' : 'Resume' }}</button><button
+          class="button"
+          [disabled]="timer.busy()"
+          (click)="timer.change('finish')"
+        >
+          {{ active.kind === 'break' ? 'Stop break' : 'Stop' }}
         </button>
       </div>
+      @if (active.recovered && active.state === 'paused') {
+        <p class="muted small" role="status">Paused until you choose Resume.</p>
+      }
       @if (active.mode === 'countdown' && timer.seconds() >= active.targetSeconds!) {
-        <p role="status">
-          Target reached. Elapsed time continues until you explicitly pause or stop.
+        <p class="break-suggestion" role="status">
+          Target reached. Time continues until you pause or stop.
         </p>
       }
     } @else {
       <h2>Choose your rhythm</h2>
       <fieldset
-        class="stack timer-setup"
-        [disabled]="timer.busy() || !timer.ready() || !timer.supported"
+        class="segmented mode-controls"
+        aria-label="Timer mode"
+        [disabled]="timer.busy() || !timer.ready()"
       >
-        <label
-          >Timer mode<select
-            aria-label="Timer mode"
-            [value]="mode"
-            (change)="mode = $any($event.target).value"
-          >
-            <option value="countdown">Countdown</option>
-            <option value="stopwatch">Stopwatch</option>
-          </select></label
+        <legend class="sr-only">Timer mode</legend>
+        <label [class.selected]="mode === 'countdown'"
+          ><input
+            class="sr-only"
+            type="radio"
+            name="focus-mode"
+            value="countdown"
+            [checked]="mode === 'countdown'"
+            (change)="mode = 'countdown'"
+          />Countdown</label
+        ><label [class.selected]="mode === 'stopwatch'"
+          ><input
+            class="sr-only"
+            type="radio"
+            name="focus-mode"
+            value="stopwatch"
+            [checked]="mode === 'stopwatch'"
+            (change)="mode = 'stopwatch'"
+          />Stopwatch</label
         >
-        @if (mode === 'countdown') {
-          <div class="actions">
-            <button class="button" (click)="minutes = 25">25 minutes</button
-            ><button class="button" (click)="minutes = 50">50 minutes</button>
-          </div>
-          <label
-            >Custom duration (minutes)<input
-              type="number"
-              min="1"
-              max="180"
-              step="1"
-              [value]="minutes"
-              (input)="minutes = +$any($event.target).value"
-          /></label>
-        }
-        <label
-          >Task week (optional)<select
-            aria-label="Task week (optional)"
-            [value]="week"
-            [disabled]="taskLoading()"
-            (change)="chooseWeek($any($event.target).value)"
-          >
-            <option value="">No task / independent session</option>
-            @for (week of weeks(); track week.id) {
-              <option [value]="week.id">{{ week.startDate }} / {{ week.title }}</option>
-            }
-          </select></label
-        >
-        @if (taskLoading()) {
-          <pq-loading label="Loading task options" />
-        }
-        @if (taskError()) {
-          <pq-notification [message]="taskError()" tone="error" />
-          <button class="button" (click)="week ? chooseWeek(week) : loadWeeks()">
-            Retry task options
-          </button>
-        }
-        @if (plan(); as plan) {
-          <label
-            >Weekly task<select
-              aria-label="Weekly task"
-              [value]="taskRef"
-              (change)="taskRef = $any($event.target).value"
-            >
-              <option value="">No task</option>
-              @for (task of plan.tasks; track task.id) {
-                <option [value]="plan.weekId + ':' + task.id">
-                  {{ task.date }} / {{ task.title }} / {{ task.status }}
-                </option>
-              }
-            </select></label
-          >
-        }
-        <button
-          class="button primary"
-          [disabled]="
-            mode === 'countdown' && (!minutes || minutes < 1 || minutes > 180 || minutes % 1 !== 0)
-          "
-          (click)="start()"
-        >
-          Start focus
-        </button>
       </fieldset>
+      <pq-timer-dial
+        [value]="idleTime()"
+        [label]="mode === 'countdown' ? 'Focus duration' : 'Elapsed time'"
+        [progress]="0"
+      />
+      <form
+        pqFormValidation
+        #setupValidation="pqFormValidation"
+        (submit)="$event.preventDefault(); setupValidation.validate() && start()"
+      >
+        <fieldset class="timer-setup stack" [disabled]="timer.busy() || !timer.ready()">
+          <legend class="sr-only">Focus session setup</legend>
+          @if (mode === 'countdown') {
+            <div class="duration-presets" role="group" aria-label="Focus duration presets">
+              @for (value of [15, 25, 50]; track value) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="preset === value"
+                  (click)="choosePreset(value)"
+                >
+                  {{ value }} min
+                </button>
+              }
+              <button
+                type="button"
+                [attr.aria-pressed]="preset === 'custom'"
+                (click)="choosePreset('custom')"
+              >
+                Custom
+              </button>
+            </div>
+            @if (preset === 'custom') {
+              <pq-duration-input
+                label="Countdown duration"
+                fieldName="focus.target"
+                [compact]="true"
+                [value]="minutes"
+                [min]="1"
+                [max]="180"
+                [shortcuts]="false"
+                (changed)="minutes = $event"
+              />
+            }
+          }
+          <details
+            pqDisclosure
+            [open]="pickerOpen()"
+            (toggle)="pickerOpen.set($any($event.target).open)"
+          >
+            <summary>
+              {{ selectedTask()
+              }}<span class="disclosure-count">{{ taskRef ? '1 task' : 'Optional task' }}</span>
+            </summary>
+            <div class="pq-disclosure-body">
+              <pq-task-links-picker
+                context="focus"
+                [single]="true"
+                [active]="pickerOpen()"
+                [disabled]="timer.busy()"
+                [selected]="taskRef ? [taskRef] : []"
+                (changed)="taskRef = $event[0] || ''"
+              />
+            </div>
+          </details>
+          <button
+            type="submit"
+            class="button primary start-focus"
+            [disabled]="
+              timer.busy() ||
+              !timer.ready() ||
+              (mode === 'countdown' &&
+                (!minutes || minutes < 1 || minutes > 180 || minutes % 1 !== 0))
+            "
+          >
+            <pq-icon name="play" />Start focus
+          </button>
+        </fieldset>
+      </form>
     }
     <p class="recovery-note muted small">
-      You control this timer. It keeps running while you work in other tabs or applications, close
-      PhD Quest, disconnect or put the computer to sleep. Reopening restores the same session and
-      includes the time away. Only Pause or Stop changes its running state.
+      Keeps running across pages, tabs and time away. Only you pause or stop it.
     </p>
   </pq-card>
-  <div class="stack">
-    <pq-card
-      ><h2>A moment to reset</h2>
-      <p class="muted small">
-        Breaks share the same timer and do not enter Focus history or task time.
-      </p>
-      @if (!timer.snapshot() && summary()?.completedCountdowns) {
-        <p>
-          {{
-            summary()!.completedCountdowns % 4 === 0
-              ? 'Four-countdown milestone: consider a 15-minute break.'
-              : 'Consider a short break.'
-          }}
-        </p>
-      }
-      <div class="actions">
-        <button
-          class="button"
-          [disabled]="!!timer.snapshot() || timer.busy() || !timer.ready()"
-          (click)="break(5)"
-        >
-          Short break / 5 min</button
-        ><button
-          class="button"
-          [disabled]="!!timer.snapshot() || timer.busy() || !timer.ready()"
-          (click)="break(15)"
-        >
-          Long break / 15 min
-        </button>
-      </div>
-    </pq-card>
-    @if (timer.lastSaved(); as saved) {
-      <pq-card
-        ><h2>Session stopped and saved</h2>
-        <p>
-          Measured {{ time(saved.focusedSeconds) }} /
-          {{ saved.taskTitle || 'Independent research' }}
-        </p>
-        <p>No task time, completion or XP changes until you confirm application.</p>
-        <div class="actions">
-          <button class="button primary" (click)="openApplication(saved, applicationDialog)">
-            Review duration</button
-          ><button class="button" (click)="timer.lastSaved.set(null)">Save without applying</button>
-        </div></pq-card
-      >
-    }
-    <pq-card
-      ><div class="row spread">
-        <h2>Focus at a glance</h2>
-        <button class="button" [disabled]="loading()" (click)="load()">Refresh history</button>
-      </div>
+  <div class="stack focus-side">
+    <pq-card class="stats-card"
+      ><h2>Focus at a glance</h2>
       @if (summary(); as totals) {
         <dl class="focus-stats">
           <div>
             <dt>Today</dt>
-            <dd>{{ totals.todayMinutes }} <small>min</small></dd>
+            <dd>{{ duration(totals.todayMinutes * 60) }}</dd>
           </div>
           <div>
             <dt>This week</dt>
-            <dd>{{ totals.weekMinutes }} <small>min</small></dd>
+            <dd>{{ duration(totals.weekMinutes * 60) }}</dd>
           </div>
           <div>
             <dt>Overall measured</dt>
-            <dd>{{ totals.overallMinutes }} <small>min</small></dd>
+            <dd>{{ duration(totals.overallMinutes * 60) }}</dd>
           </div>
           <div>
             <dt>Saved sessions</dt>
@@ -263,169 +248,336 @@
           </div>
         </dl>
         <p class="muted small">
-          Measured seconds by end date in {{ totals.timezone }}. Sunday–Saturday weeks. Corrections
-          do not rewrite measured totals; breaks are excluded.
+          Measured time · {{ totals.timezone }} · Sunday–Saturday weeks. Corrections do not change
+          these totals.
+        </p>
+      } @else {
+        <p class="muted small">Measured totals appear when history is available.</p>
+      }
+    </pq-card>
+    <pq-card class="break-card"
+      ><h2>A moment to reset</h2>
+      <p class="muted small">Breaks stay separate from Focus history and task time.</p>
+      <div class="break-controls">
+        <button
+          class="button"
+          [disabled]="!!timer.snapshot() || timer.busy() || !timer.ready()"
+          (click)="break(5)"
+        >
+          <strong>Short break</strong><span>5 min</span></button
+        ><button
+          class="button"
+          [disabled]="!!timer.snapshot() || timer.busy() || !timer.ready()"
+          (click)="break(15)"
+        >
+          <strong>Long break</strong><span>15 min</span>
+        </button>
+      </div>
+      @if (timer.snapshot()) {
+        <p class="muted small">Stop the current timer before taking a break.</p>
+      } @else if (summary()?.completedCountdowns) {
+        <p class="muted small">
+          {{
+            summary()!.completedCountdowns % 4 === 0
+              ? 'Four-countdown milestone: consider a long break.'
+              : 'A short break can help you reset.'
+          }}
         </p>
       }
     </pq-card>
+    @if (timer.lastSaved(); as saved) {
+      <pq-card class="saved-session"
+        ><h2>Session saved</h2>
+        <p>
+          {{
+            saved.taskTitle || (saved.taskRef ? 'Unavailable linked task' : 'Independent research')
+          }}
+          · {{ duration(saved.focusedSeconds, true) }} measured
+        </p>
+        <div class="actions">
+          <button class="button primary" (click)="openApplication(saved, applicationDialog)">
+            Review session</button
+          ><button class="button" (click)="timer.lastSaved.set(null)">Keep saved</button>
+        </div></pq-card
+      >
+    }
   </div>
 </div>
-@if (message()) {
-  <pq-notification [message]="message()" tone="success" />
-}
 <pq-card class="history-card"
-  ><h2>Session history</h2>
+  ><div class="history-heading">
+    <h2>Session history</h2>
+    <span class="muted small">Measured and effective time remain separate.</span>
+  </div>
+  <div class="history-toolbar">
+    <div class="search-field">
+      <pq-icon name="search" /><input
+        type="search"
+        aria-label="Search task titles"
+        placeholder="Search task titles…"
+        maxlength="160"
+        [value]="search"
+        (input)="search = $any($event.target).value; filtersChanged(true)"
+      />
+    </div>
+    <label class="source-filter"
+      >Session source<select
+        aria-label="Session source"
+        [value]="source"
+        (change)="source = $any($event.target).value; filtersChanged()"
+      >
+        <option value="all">All sessions</option>
+        <option value="independent">Independent research</option>
+        <option value="linked">Linked to a task</option>
+      </select></label
+    >
+  </div>
+  <pq-status-chips
+    label="Time application status"
+    [options]="statuses"
+    [value]="status"
+    (changed)="status = $event; filtersChanged()"
+  />
   @if (loading()) {
     <pq-loading label="Loading focus history" />
   }
   @if (error()) {
-    <pq-notification [message]="error()" tone="error" />
+    <p class="inline-error" role="alert">{{ error() }}</p>
     <button class="button" (click)="load()">Retry history</button>
   }
   @if (history(); as history) {
-    <div class="session-list">
+    <div class="session-list" [attr.aria-busy]="loading()">
       @for (session of history.items; track session.sessionId) {
         <article class="session-row">
-          <div>
-            <h3>{{ session.taskTitle || 'Independent research' }}</h3>
+          <div class="session-icon">
+            <pq-icon [name]="session.mode === 'countdown' ? 'timer' : 'clock'" />
+          </div>
+          <div class="session-context">
+            <h3>
+              {{
+                session.taskTitle ||
+                  (session.taskRef ? 'Unavailable linked task' : 'Independent research')
+              }}
+            </h3>
             <p class="muted small">
-              {{ date(session.endedAt) }} / {{ session.mode }} /
+              <time [attr.datetime]="session.endedAt">{{ date(session.endedAt) }}</time> ·
+              {{ session.mode === 'countdown' ? 'Countdown' : 'Stopwatch' }} ·
               {{ session.completionType === 'target-reached' ? 'Target reached' : 'Stopped' }}
             </p>
-            @if (session.taskRef) {
-              <p class="muted small">{{ session.taskRef }}</p>
-            }
           </div>
           <div class="session-duration">
-            <strong>Measured {{ time(session.focusedSeconds) }}</strong>
+            <strong>{{ duration(session.focusedSeconds, true) }} <small>measured</small></strong>
             @if (session.effectiveSeconds !== undefined) {
-              <span>Effective {{ time(session.effectiveSeconds) }}</span>
+              <span>{{ duration(session.effectiveSeconds) }} effective</span>
             }
-            <span class="muted small">{{
-              session.discardedAt
-                ? 'Discarded / cannot be applied'
-                : session.appliedAt
-                  ? session.appliedMinutes +
-                    (session.applicationMode === 'task-actual'
-                      ? ' min added to task actual'
-                      : ' legacy focus min tracked separately')
-                  : 'Saved / not applied'
-            }}</span>
+            <pq-badge [tone]="session.appliedAt ? 'success' : 'muted'">{{
+              session.discardedAt ? 'Discarded' : session.appliedAt ? 'Applied' : 'Saved'
+            }}</pq-badge>
+            @if (session.appliedAt) {
+              <span class="muted small"
+                >{{ duration(session.appliedMinutes * 60) }}
+                {{
+                  session.applicationMode === 'task-actual' ? 'added to task' : 'tracked separately'
+                }}</span
+              >
+            }
           </div>
-          @if (eligible(session)) {
-            <button
-              class="button"
-              [disabled]="applying()"
-              (click)="openApplication(session, applicationDialog)"
-            >
-              {{ session.taskRef ? 'Review / apply time' : 'Correct duration' }}
-            </button>
-          }
+          <div class="session-actions">
+            @if (eligible(session)) {
+              @if (session.taskRef) {
+                <button
+                  class="button"
+                  [disabled]="applying()"
+                  (click)="openApplication(session, applicationDialog)"
+                >
+                  Apply time
+                </button>
+              }
+              <button
+                class="button"
+                [disabled]="applying()"
+                (click)="openApplication(session, applicationDialog, false, 'correction')"
+              >
+                Correct duration
+              </button>
+            }
+          </div>
         </article>
       } @empty {
         <pq-empty-state
           icon="clock"
-          title="Your first focused moment"
-          message="Stopped focus sessions appear here. Applying task time is always your choice."
+          title="No matching sessions"
+          message="Stopped Focus sessions appear here. Try another filter or start your next session."
         />
       }
     </div>
-    <div class="actions history-pages">
-      <button
-        class="button"
-        [disabled]="loading() || history.page <= 1"
-        (click)="next(history.page - 1)"
-      >
-        Previous sessions</button
-      ><span class="muted small">Page {{ history.page }} / {{ history.total }} sessions</span
-      ><button
-        class="button"
-        [disabled]="loading() || history.page * history.limit >= history.total"
-        (click)="next(history.page + 1)"
-      >
-        Next sessions
-      </button>
-    </div>
+    <pq-pagination
+      entity="sessions"
+      sizeLabel="Sessions per page"
+      [page]="history.page"
+      [size]="size"
+      [total]="history.total"
+      [disabled]="loading()"
+      (pageChanged)="next($event)"
+      (sizeChanged)="pageSizeChanged($event)"
+    />
   }
 </pq-card>
-<dialog #applicationDialog aria-labelledby="application-title" (cancel)="$event.preventDefault()">
-  <div class="stack">
-    <h2 id="application-title">Review stopped session</h2>
-    @if (applying()) {
-      <pq-loading label="Checking or saving session time" />
-    }
-    @if (applyError()) {
-      <pq-notification [message]="applyError()" tone="error" />
-    }
-    @if (preview(); as p) {
-      <p>
-        {{
-          p.session.taskTitle ||
-            (p.session.taskRef ? 'Unavailable linked task' : 'Standalone Focus Session')
-        }}
-      </p>
-      <p>
-        Original measured duration: <strong>{{ time(p.session.focusedSeconds) }}</strong>
-      </p>
-      <label
-        >Effective duration (whole minutes)<input
-          type="number"
-          aria-label="Effective duration (whole minutes)"
-          min="0"
-          max="1440"
-          step="1"
-          [value]="effectiveMinutes"
-          [disabled]="applying()"
-          (input)="effectiveMinutes = $any($event.target).value"
-      /></label>
-      <p class="muted small">
-        Each session is rounded down to whole minutes before application. You may correct that
-        value, including to zero. The original measured duration is retained.
-      </p>
-      @if (p.task) {
-        <p>
-          Existing task actual time: <strong>{{ p.task.manualActualMinutes }} min</strong>.
-        </p>
-        <p>
-          Resulting task actual time:
-          <strong>{{ p.task.manualActualMinutes + (+effectiveMinutes || 0) }} min</strong>.
-        </p>
-        <p class="muted small">
-          Adds the accepted duration once. Manual edits remain available; completion, XP and streaks
-          stay unchanged. Earlier legacy applications remain separate.
-        </p>
-        <button
-          class="button primary"
-          [disabled]="applying() || !!p.session.appliedAt"
-          (click)="apply(applicationDialog)"
-        >
-          Confirm apply time to task
-        </button>
-      } @else if (p.session.taskRef) {
-        <p role="status">
-          The linked task is unavailable. History and your correction remain saved; time cannot be
-          applied to another task.
-        </p>
+<dialog
+  #applicationDialog
+  class="pq-modal"
+  aria-labelledby="application-title"
+  (cancel)="$event.preventDefault(); cancelReview(applicationDialog)"
+>
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #reviewValidation="pqFormValidation"
+    (submit)="
+      $event.preventDefault();
+      reviewValidation.validate() &&
+        ($any($event).submitter?.value === 'apply'
+          ? apply(applicationDialog)
+          : saveWithoutApplying(applicationDialog))
+    "
+  >
+    <header class="pq-modal-header">
+      <h2 id="application-title">
+        {{ reviewIntent === 'correction' ? 'Correct session duration' : 'Review session' }}
+      </h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close session review"
+        [disabled]="applying()"
+        (click)="cancelReview(applicationDialog)"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack compact-form">
+      @if (reviewLoading()) {
+        <pq-loading label="Checking saved session" />
       }
-      <div class="actions">
+      @if (applying()) {
+        <pq-loading label="Saving session time" />
+      }
+      @if (applyError()) {
+        <p class="inline-error" role="alert">{{ applyError() }}</p>
+      }
+      @if (preview(); as p) {
+        <p class="review-task">
+          {{
+            p.session.taskTitle ||
+              (p.session.taskRef ? 'Unavailable linked task' : 'Independent research')
+          }}
+        </p>
+        <dl class="review-facts">
+          <div>
+            <dt>Original measured duration</dt>
+            <dd>{{ duration(p.session.focusedSeconds, true) }}</dd>
+          </div>
+          @if (p.session.effectiveSeconds !== undefined) {
+            <div>
+              <dt>Saved effective duration</dt>
+              <dd>{{ duration(p.session.effectiveSeconds) }}</dd>
+            </div>
+          }
+        </dl>
+        @if (eligible(p.session)) {
+          <pq-duration-input
+            label="Effective duration"
+            fieldName="focus.effective"
+            [value]="+effectiveMinutes"
+            [min]="0"
+            [max]="1440"
+            [compact]="true"
+            [shortcuts]="false"
+            [disabled]="applying() || reviewLoading()"
+            (changed)="effectiveMinutes = '' + $event"
+          />
+          <p class="muted small">
+            Measured time stays unchanged. Effective time uses whole minutes, rounded down by
+            default; zero is allowed.
+          </p>
+        }
+        @if (p.task) {
+          <div class="application-summary">
+            <p>
+              Task actual time: <strong>{{ duration(p.task.manualActualMinutes * 60) }}</strong>
+            </p>
+            <p>
+              After application:
+              <strong>{{
+                duration((p.task.manualActualMinutes + (+effectiveMinutes || 0)) * 60)
+              }}</strong>
+            </p>
+            <p class="muted small">
+              Adds effective time once. Task completion, XP and streaks stay unchanged.
+            </p>
+          </div>
+        } @else if (p.session.taskRef) {
+          <p role="status">
+            The linked task is unavailable. You can save a correction; time cannot be applied to
+            another task.
+          </p>
+        }
+        @if (!eligible(p.session)) {
+          <p role="status">
+            {{
+              p.session.discardedAt
+                ? 'This session was discarded. Its history is preserved and time cannot be applied.'
+                : 'Time has already been applied. This session cannot be corrected or applied again.'
+            }}
+          </p>
+        }
+      }
+    </div>
+    <footer class="pq-modal-footer">
+      <button
+        type="button"
+        class="button"
+        [disabled]="applying()"
+        (click)="cancelReview(applicationDialog)"
+      >
+        Cancel
+      </button>
+      @if (conflict() && reviewSession(); as session) {
         <button
+          type="button"
           class="button"
-          [disabled]="applying()"
-          (click)="saveWithoutApplying(applicationDialog)"
+          [disabled]="applying() || reviewLoading()"
+          (click)="openApplication(session, applicationDialog, true)"
         >
-          Save without applying</button
-        ><button
-          class="button"
-          [disabled]="applying()"
-          (click)="openApplication(p.session, applicationDialog, true)"
-        >
-          Inspect latest record</button
-        ><button class="button" [disabled]="applying()" (click)="applicationDialog.close()">
-          Discard correction and close
+          Inspect latest record
         </button>
-      </div>
-    } @else if (!applying()) {
-      <button class="button" (click)="applicationDialog.close()">Close</button>
-    }
-  </div>
+      } @else if (!preview() && !reviewLoading() && reviewSession(); as session) {
+        <button type="button" class="button" (click)="openApplication(session, applicationDialog)">
+          Retry session
+        </button>
+      }
+      @if (preview(); as p) {
+        @if (eligible(p.session)) {
+          <button
+            type="submit"
+            value="save"
+            class="button"
+            [class.primary]="reviewIntent === 'correction' || !p.task"
+            [disabled]="applying() || reviewLoading() || conflict()"
+          >
+            {{ reviewIntent === 'correction' ? 'Save correction' : 'Save only' }}
+          </button>
+          @if (p.task && reviewIntent === 'review') {
+            <button
+              type="submit"
+              value="apply"
+              class="button primary"
+              [disabled]="applying() || reviewLoading() || conflict()"
+            >
+              Apply time
+            </button>
+          }
+        }
+      }
+    </footer>
+  </form>
 </dialog>

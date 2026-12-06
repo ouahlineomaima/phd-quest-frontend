@@ -38,7 +38,8 @@ export class TaskLinksPicker {
   readonly selected = input<string[]>([]);
   readonly existing = input<LinkedTask[]>([]);
   readonly changed = output<string[]>();
-  readonly context = input<'goal' | 'action' | 'skill'>('goal');
+  readonly context = input<'goal' | 'action' | 'skill' | 'focus'>('goal');
+  readonly single = input(false);
   readonly period = input<Pick<GoalDraft, 'scope' | 'weekId' | 'month'> | null>(null);
   readonly selectedOnly = signal(false);
   readonly status = signal('');
@@ -171,6 +172,7 @@ export class TaskLinksPicker {
     if (this.disabled()) return;
     const ids = new Set(this.selected());
     if (checked) {
+      if (this.single()) ids.clear();
       if (ids.size >= 200) {
         this.error.set('Select at most 200 linked tasks.');
         return;

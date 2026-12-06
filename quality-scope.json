@@ -41,7 +41,8 @@
     "src/app/shared/components/{section-tabs,status-chips}.ts",
     "src/app/features/supervisor-meetings/{action-card,meeting-connections}.ts",
     "src/app/features/achievements/*.ts",
-    "src/app/core/services/achievements.service.ts"
+    "src/app/core/services/achievements.service.ts",
+    "src/app/shared/components/timer-dial.ts"
   ],
   "templates": [
     "src/app/features/dashboard/**/*.html",

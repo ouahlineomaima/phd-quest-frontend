@@ -6,13 +6,14 @@ import { Icon } from './icon/icon';
   imports: [Icon],
   template: `<nav class="pagination" aria-label="List pagination">
     <span role="status"
-      >{{ total() ? (page() - 1) * size() + 1 : 0 }}–{{ end() }} of {{ total() }}
+      >{{ total() ? (current() - 1) * pageSize() + 1 : 0 }}–{{ end() }} of {{ total() }}
       {{ entity() }}</span
     >
     <label
       >Per page<select
         [attr.aria-label]="sizeLabel()"
-        [value]="size()"
+        [value]="pageSize()"
+        [disabled]="disabled()"
         (change)="sizeChanged.emit(+$any($event.target).value)"
       >
         @for (option of sizes; track option) {
@@ -25,18 +26,31 @@ import { Icon } from './icon/icon';
         type="button"
         class="icon-button compact"
         aria-label="Previous page"
-        [disabled]="page() <= 1"
-        (click)="pageChanged.emit(page() - 1)"
+        [disabled]="disabled() || current() <= 1"
+        (click)="pageChanged.emit(current() - 1)"
       >
         <pq-icon name="chevron-left" />
       </button>
-      <span>Page {{ page() }} of {{ pages() }}</span
-      ><button
+      @for (number of numbers(); track number) {
+        <button
+          type="button"
+          class="page-number"
+          [class.near]="number >= current() - 1 && number <= current() + 1"
+          [attr.aria-label]="'Go to page ' + number"
+          [attr.aria-current]="number === current() ? 'page' : null"
+          [disabled]="disabled()"
+          (click)="number !== current() && pageChanged.emit(number)"
+        >
+          {{ number }}
+        </button>
+      }
+      <span class="page-count">Page {{ current() }} of {{ pages() }}</span>
+      <button
         type="button"
         class="icon-button compact"
         aria-label="Next page"
-        [disabled]="page() >= pages()"
-        (click)="pageChanged.emit(page() + 1)"
+        [disabled]="disabled() || current() >= pages()"
+        (click)="pageChanged.emit(current() + 1)"
       >
         <pq-icon name="chevron-right" />
       </button>
@@ -65,7 +79,41 @@ import { Icon } from './icon/icon';
         padding-block: var(--space-4);
       }
       .row {
-        gap: var(--space-8);
+        gap: var(--space-4);
+      }
+      .page-number {
+        min-width: var(--control-sm);
+        min-height: var(--control-sm);
+        border: 1px solid transparent;
+        border-radius: var(--radius-6);
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        cursor: pointer;
+      }
+      .page-number[aria-current='page'] {
+        background: var(--primary-soft);
+        color: var(--primary-text);
+        border-color: var(--primary);
+      }
+      .page-number:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .page-count {
+        margin-inline: var(--space-4);
+      }
+      @media (max-width: 600px) {
+        .page-count,
+        .page-number:not(.near) {
+          display: none;
+        }
+        .page-number,
+        select,
+        .icon-button {
+          min-height: var(--control-touch);
+          min-width: var(--control-touch);
+        }
       }
     `,
   ],
@@ -73,12 +121,21 @@ import { Icon } from './icon/icon';
 export class Pagination {
   readonly entity = input('items');
   readonly sizeLabel = input('Items per page');
-  readonly page = input.required<number>();
-  readonly size = input.required<number>();
+  readonly page = input(1);
+  readonly size = input(10);
+  readonly disabled = input(false);
   readonly total = input.required<number>();
   readonly pageChanged = output<number>();
   readonly sizeChanged = output<number>();
   readonly sizes = [10, 20, 50];
-  readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
-  readonly end = computed(() => Math.min(this.total(), this.page() * this.size()));
+  readonly pageSize = computed(() => (this.sizes.includes(this.size()) ? this.size() : 10));
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
+  readonly current = computed(() =>
+    Math.max(1, Math.min(Number.isInteger(this.page()) ? this.page() : 1, this.pages())),
+  );
+  readonly end = computed(() => Math.min(this.total(), this.current() * this.pageSize()));
+  readonly numbers = computed(() => {
+    const start = Math.max(1, Math.min(this.current() - 2, this.pages() - 4));
+    return Array.from({ length: Math.min(5, this.pages()) }, (_, index) => start + index);
+  });
 }

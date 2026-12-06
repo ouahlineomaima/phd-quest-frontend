@@ -5,6 +5,7 @@ import { AuthSession } from './core/auth/auth-session';
 import type { Skills } from './features/skills/skills';
 import type { Roadmap } from './features/roadmap/roadmap';
 import type { SupervisorMeetings } from './features/supervisor-meetings/supervisor-meetings';
+import type { Focus } from './features/focus/focus';
 const leaveSupervision = (component: SupervisorMeetings) => {
   const auth = inject(AuthSession);
   return (
@@ -73,7 +74,20 @@ export const routes: Routes = [
         path: 'weekly-plan',
         loadComponent: () => import('./features/weekly-plan/weekly-plan').then((m) => m.WeeklyPlan),
       },
-      { path: 'focus', loadComponent: () => import('./features/focus/focus').then((m) => m.Focus) },
+      {
+        path: 'focus',
+        canDeactivate: [
+          (component: Focus) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              component.accountGeneration !== auth.generation() ||
+              component.canLeave()
+            );
+          },
+        ],
+        loadComponent: () => import('./features/focus/focus').then((m) => m.Focus),
+      },
       {
         path: 'supervisor-meetings',
         canDeactivate: [leaveSupervision],

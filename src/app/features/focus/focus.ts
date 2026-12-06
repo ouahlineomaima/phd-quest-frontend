@@ -2,7 +2,8 @@ import { privateCallbackActive } from '../../core/auth/research-scope';
 import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
-import { Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
 import { forkJoin, switchMap, throwError } from 'rxjs';
@@ -16,34 +17,61 @@ import type {
 } from '../../core/services/focus-api';
 import { FocusApi } from '../../core/services/focus-api';
 import { timerText } from '../../core/services/focus-timer-engine';
-import { ResearchApi, researchError } from '../../core/services/research-api';
-import type { SavedWeeklyPlan, WeekSummary } from '../weekly-plan/models/weekly-plan.models';
+import { researchError } from '../../core/services/research-api';
+import type { SavedWeeklyPlan } from '../weekly-plan/models/weekly-plan.models';
 import { WeeklyPlansApi } from '../weekly-plan/services/weekly-plans.service';
 import { GamificationState } from '../../core/services/gamification.service';
-import { TaskStatus } from '../../shared/models/domain.enums';
+import { TaskStatus, FocusMode } from '../../shared/models/domain.enums';
+import { Icon } from '../../shared/components/icon/icon';
+import { ActionMenu } from '../../shared/components/action-menu';
+import { Pagination } from '../../shared/components/pagination';
+import { StatusChips } from '../../shared/components/status-chips';
+import { TimerDial } from '../../shared/components/timer-dial';
+import { Disclosure } from '../../shared/components/disclosure';
+import { FormValidation } from '../../shared/components/form-validation';
+import { DurationInput } from '../weekly-plan/components/duration-input';
+import { TaskLinksPicker } from '../goals/task-links-picker';
+import { ToastService } from '../../core/services/toast.service';
+import { researchDuration, researchTimestamp } from '../../shared/formatting/research-format';
+import { AuthSession } from '../../core/auth/auth-session';
 @Component({
   selector: 'pq-focus',
   standalone: true,
-  imports: [Notification, Badge, Card, EmptyState, Loading, PageHeader],
+  imports: [
+    Notification,
+    Badge,
+    Card,
+    EmptyState,
+    Loading,
+    PageHeader,
+    Icon,
+    ActionMenu,
+    Pagination,
+    StatusChips,
+    TimerDial,
+    Disclosure,
+    FormValidation,
+    DurationInput,
+    TaskLinksPicker,
+  ],
   templateUrl: './focus.html',
   styleUrl: './focus.scss',
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class Focus {
   private readonly accountAlive = privateCallbackActive();
+  readonly accountGeneration = inject(AuthSession).generation();
   readonly timer = inject(FocusTimer);
   private readonly api = inject(FocusApi);
-  private readonly research = inject(ResearchApi);
   private readonly destroy = inject(DestroyRef);
   private readonly weeklyPlans = inject(WeeklyPlansApi);
   private readonly gamification = inject(GamificationState);
+  private readonly toasts = inject(ToastService);
   readonly history = signal<FocusHistory | null>(null);
   readonly summary = signal<FocusSummary | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly weeks = signal<WeekSummary[]>([]);
   readonly plan = signal<SavedWeeklyPlan | null>(null);
-  readonly taskError = signal('');
-  readonly taskLoading = signal(false);
   readonly applying = signal(false);
   readonly preview = signal<ApplicationPreview | null>(null);
   readonly applyError = signal('');
@@ -53,20 +81,77 @@ export class Focus {
   readonly completionError = signal('');
   readonly completeTaskButton = viewChild<ElementRef<HTMLButtonElement>>('completeTaskButton');
   readonly applicationDialog = viewChild<ElementRef<HTMLDialogElement>>('applicationDialog');
+  readonly taskPicker = viewChild(TaskLinksPicker);
+  readonly pickerOpen = signal(false);
+  readonly reviewLoading = signal(false);
+  readonly conflict = signal(false);
+  readonly reviewSession = signal<FocusSession | null>(null);
+  reviewIntent: 'review' | 'correction' = 'review';
+  private initialMinutes = '';
+  private reviewRequest?: Subscription;
+  private refreshTimer?: ReturnType<typeof setTimeout>;
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private confirmedAt = 0;
+  private opener: HTMLElement | null = null;
+  preset: number | 'custom' = 25;
+  search = '';
+  status = 'all';
+  source = 'all';
+  size = 10;
+  readonly statuses = [
+    { value: 'all', label: 'All' },
+    { value: 'saved', label: 'Saved' },
+    { value: 'applied', label: 'Applied' },
+    { value: 'discarded', label: 'Discarded' },
+  ];
+  readonly duration = researchDuration;
+  readonly timerMenu = computed(() => [
+    {
+      id: 'discard',
+      label: 'Discard timer',
+      icon: 'trash',
+      danger: true,
+      disabled: this.timer.busy(),
+    },
+  ]);
   effectiveMinutes = '';
   private presentedSession = '';
   mode: 'countdown' | 'stopwatch' = 'countdown';
   minutes = 25;
-  week = '';
   taskRef = '';
   page = 1;
-  private weekRequest?: Subscription;
   private historyRequest?: Subscription;
   readonly time = timerText;
   constructor() {
-    watchPlanningChanges(() => this.loadWeeks());
+    watchPlanningChanges(() => {
+      this.scheduleLoad();
+      if (this.pickerOpen()) this.taskPicker()?.load();
+    });
     this.load();
-    this.loadWeeks();
+    const returned = () => {
+      if (document.visibilityState === 'visible' && Date.now() - this.confirmedAt > 1000)
+        this.scheduleLoad();
+    };
+    window.addEventListener('focus', returned);
+    window.addEventListener('online', returned);
+    document.addEventListener('visibilitychange', returned);
+    this.destroy.onDestroy(() => {
+      clearTimeout(this.refreshTimer);
+      clearTimeout(this.searchTimer);
+      window.removeEventListener('focus', returned);
+      window.removeEventListener('online', returned);
+      document.removeEventListener('visibilitychange', returned);
+    });
+    effect(() => {
+      const message = this.message();
+      if (message) this.toasts.show(message, 'success');
+    });
+    let previousActive: string | null = null;
+    effect(() => {
+      const current = this.timer.snapshot();
+      if (previousActive && !current) this.scheduleLoad();
+      previousActive = current?.kind === 'focus' ? current.sessionId : null;
+    });
     effect(() => {
       if (this.completionSuggestion()) this.completeTaskButton()?.nativeElement.focus();
     });
@@ -74,9 +159,9 @@ export class Focus {
       const saved = this.timer.lastSaved();
       if (saved) {
         this.page = 1;
-        this.load();
+        this.scheduleLoad();
         const dialog = this.applicationDialog()?.nativeElement;
-        if (dialog && saved.sessionId !== this.presentedSession) {
+        if (dialog && !dialog.open && saved.sessionId !== this.presentedSession) {
           this.presentedSession = saved.sessionId;
           queueMicrotask(() => {
             if (!this.accountAlive()) return;
@@ -87,19 +172,26 @@ export class Focus {
     });
   }
   load() {
+    clearTimeout(this.refreshTimer);
     this.historyRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
     this.historyRequest = forkJoin({
-      history: this.api.history(this.page),
+      history: this.api.history(this.page, this.size, {
+        search: this.search.trim(),
+        status: this.status,
+        source: this.source,
+      }),
       summary: this.api.summary(),
     })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (data) => {
           this.history.set(data.history);
+          this.page = data.history.page;
           this.summary.set(data.summary);
           this.loading.set(false);
+          this.confirmedAt = Date.now();
         },
         error: (error) => {
           this.loading.set(false);
@@ -107,47 +199,44 @@ export class Focus {
         },
       });
   }
-  loadWeeks() {
-    this.taskLoading.set(true);
-    this.taskError.set('');
-    this.research
-      .get<WeekSummary[]>('weekly-plans')
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (weeks) => {
-          this.weeks.set(weeks);
-          this.taskLoading.set(false);
-        },
-        error: (error) => {
-          this.taskLoading.set(false);
-          this.taskError.set(researchError(error));
-        },
-      });
+  scheduleLoad() {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => {
+      if (!this.destroy.destroyed) this.load();
+    }, 100);
   }
-  chooseWeek(id: string) {
-    this.week = id;
-    this.taskRef = '';
-    this.plan.set(null);
-    this.weekRequest?.unsubscribe();
-    if (!id) {
-      this.taskLoading.set(false);
-      return;
-    }
-    this.taskLoading.set(true);
-    this.taskError.set('');
-    this.weekRequest = this.research
-      .get<SavedWeeklyPlan>('weekly-plans/' + encodeURIComponent(id))
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (plan) => {
-          this.plan.set(plan);
-          this.taskLoading.set(false);
-        },
-        error: (error) => {
-          this.taskLoading.set(false);
-          this.taskError.set(researchError(error));
-        },
-      });
+  filtersChanged(search = false) {
+    this.page = 1;
+    clearTimeout(this.searchTimer);
+    if (search) this.searchTimer = setTimeout(() => this.load(), 200);
+    else this.load();
+  }
+  pageSizeChanged(size: number) {
+    this.size = size;
+    this.page = 1;
+    this.load();
+  }
+  choosePreset(value: number | 'custom') {
+    this.preset = value;
+    if (typeof value === 'number') this.minutes = value;
+  }
+  dialProgress() {
+    const active = this.timer.snapshot();
+    return active?.mode === FocusMode.Countdown
+      ? Math.min(100, Math.max(0, (this.timer.seconds() / active.targetSeconds!) * 100))
+      : null;
+  }
+  idleTime() {
+    return this.time(
+      this.mode === 'countdown' && Number.isFinite(this.minutes)
+        ? Math.max(0, this.minutes * 60)
+        : 0,
+    );
+  }
+  selectedTask() {
+    return this.taskRef
+      ? (this.taskPicker()?.picked()[0]?.title ?? 'Linked task')
+      : 'Independent research';
   }
   start() {
     void this.timer.start(this.mode, this.minutes, this.taskRef || null);
@@ -159,29 +248,50 @@ export class Focus {
     this.page = page;
     this.load();
   }
-  openApplication(session: FocusSession, dialog: HTMLDialogElement, keepDraft = false) {
+  openApplication(
+    session: FocusSession,
+    dialog: HTMLDialogElement,
+    keepDraft = false,
+    intent: 'review' | 'correction' = 'review',
+  ) {
+    this.reviewRequest?.unsubscribe();
+    if (!keepDraft) {
+      this.opener = document.activeElement as HTMLElement;
+      this.reviewIntent = intent;
+      this.conflict.set(false);
+    }
+    this.reviewSession.set(session);
     this.preview.set(null);
     this.applyError.set('');
-    this.applying.set(true);
+    this.reviewLoading.set(true);
     if (!dialog.open) dialog.showModal();
-    this.api
+    this.reviewRequest = this.api
       .preview(session.sessionId)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (preview) => {
           this.preview.set(preview);
-          if (!keepDraft) this.effectiveMinutes = String(preview.proposedMinutes);
-          this.applying.set(false);
+          if (!keepDraft)
+            this.initialMinutes = this.effectiveMinutes = String(preview.proposedMinutes);
+          this.reviewLoading.set(false);
+          this.conflict.set(false);
         },
         error: (error) => {
           this.applyError.set(researchError(error));
-          this.applying.set(false);
+          this.reviewLoading.set(false);
         },
       });
   }
   apply(dialog: HTMLDialogElement) {
     const preview = this.preview();
-    if (!preview || this.applying() || !this.validCorrection()) return;
+    if (
+      !preview ||
+      this.applying() ||
+      this.reviewLoading() ||
+      this.conflict() ||
+      !this.validCorrection()
+    )
+      return;
     this.message.set('');
     this.applying.set(true);
     this.applyError.set('');
@@ -197,7 +307,7 @@ export class Focus {
         next: (saved) => {
           this.timer.lastSaved.set(null);
           this.applying.set(false);
-          dialog.close();
+          this.closeReview(dialog);
           this.message.set(
             'Effective minutes added to task actual time exactly once. Completion, XP and streaks are unchanged.',
           );
@@ -214,8 +324,12 @@ export class Focus {
         },
         error: (error) => {
           this.applying.set(false);
+          this.conflict.set(this.needsInspection(error));
           this.applyError.set(
-            researchError(error) + ' You can retry safely; a session is applied at most once.',
+            researchError(error) +
+              (this.conflict()
+                ? ' Your correction is retained. Inspect the latest record before applying again.'
+                : ' Your correction is retained. A session is applied at most once.'),
           );
         },
       });
@@ -284,7 +398,14 @@ export class Focus {
   }
   saveWithoutApplying(dialog: HTMLDialogElement) {
     const preview = this.preview();
-    if (!preview || this.applying() || !this.validCorrection()) return;
+    if (
+      !preview ||
+      this.applying() ||
+      this.reviewLoading() ||
+      this.conflict() ||
+      !this.validCorrection()
+    )
+      return;
     this.message.set('');
     this.applying.set(true);
     this.applyError.set('');
@@ -294,27 +415,57 @@ export class Focus {
       .subscribe({
         next: () => {
           this.applying.set(false);
-          dialog.close();
+          this.closeReview(dialog);
           this.timer.lastSaved.set(null);
           this.message.set('Session and correction saved without applying task time.');
           this.load();
         },
         error: (error) => {
           this.applying.set(false);
+          this.conflict.set(this.needsInspection(error));
           this.applyError.set(
             researchError(error) +
-              ' Your duration correction is retained. Inspect the latest record before retrying.',
+              ' Your duration correction is retained.' +
+              (this.conflict() ? ' Inspect the latest record before retrying.' : ''),
           );
         },
       });
   }
   date(value: string | null) {
     if (!value) return 'No end date';
-    return new Intl.DateTimeFormat('en', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: this.summary()?.timezone ?? 'Africa/Casablanca',
-    }).format(new Date(value));
+    return researchTimestamp(value, this.summary()?.timezone ?? 'UTC');
+  }
+  reviewDirty() {
+    return !!this.preview() && this.effectiveMinutes !== this.initialMinutes;
+  }
+  canLeave() {
+    return (
+      !this.applying() &&
+      (!this.applicationDialog()?.nativeElement.open ||
+        !this.reviewDirty() ||
+        window.confirm('Discard your unsaved duration correction? The saved session is preserved.'))
+    );
+  }
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.applying() || (this.reviewDirty() && this.applicationDialog()?.nativeElement.open)) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+  cancelReview(dialog: HTMLDialogElement) {
+    if (this.canLeave()) this.closeReview(dialog);
+  }
+  private closeReview(dialog: HTMLDialogElement) {
+    this.reviewRequest?.unsubscribe();
+    this.reviewLoading.set(false);
+    dialog.close();
+    requestAnimationFrame(() => this.opener?.isConnected && this.opener.focus());
+  }
+  private needsInspection(error: unknown) {
+    return (
+      error instanceof HttpErrorResponse &&
+      (error.status === 409 || error.status === 0 || error.status >= 500)
+    );
   }
   eligible(session: FocusSession) {
     return !session.appliedAt && !session.discardedAt;
@@ -326,7 +477,6 @@ export class Focus {
       )
     ) {
       await this.timer.change('discard');
-      this.load();
     }
   }
 }

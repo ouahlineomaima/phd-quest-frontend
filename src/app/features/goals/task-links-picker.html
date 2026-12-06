@@ -1,20 +1,32 @@
 <div class="stack task-picker">
   <div>
     <h3>
-      Linked tasks (optional)
+      {{ single() ? 'Focus task (optional)' : 'Linked tasks (optional)' }}
       <span class="selection-count" role="status">{{ selected().length }} selected</span>
     </h3>
-    <p class="muted small">
-      Optional contributions;
-      {{
-        context() === 'goal'
-          ? 'goal validation'
-          : context() === 'skill'
-            ? 'proficiency'
-            : 'action status'
-      }}
-      remains manual.
-    </p>
+    @if (single()) {
+      <label class="task-option"
+        ><input
+          type="radio"
+          name="focus-task"
+          [checked]="!selected().length"
+          [disabled]="disabled()"
+          (change)="changed.emit([])"
+        /><span>Independent research<small>No linked task</small></span></label
+      >
+    } @else {
+      <p class="muted small">
+        Optional contributions;
+        {{
+          context() === 'goal'
+            ? 'goal validation'
+            : context() === 'skill'
+              ? 'proficiency'
+              : 'action status'
+        }}
+        remains manual.
+      </p>
+    }
   </div>
 
   @if (error()) {
@@ -80,7 +92,8 @@
         @for (task of group.tasks; track task.id) {
           <label class="task-option"
             ><input
-              type="checkbox"
+              [type]="single() ? 'radio' : 'checkbox'"
+              [attr.name]="single() ? 'focus-task' : null"
               [attr.data-task-ref]="source(task.id)"
               [checked]="selected().includes(source(task.id))"
               [disabled]="disabled()"
@@ -103,27 +116,29 @@
       </p>
     }
   }
-  <details pqDisclosure class="selection-review">
-    <summary>Review selected activities ({{ selected().length }})</summary>
-    <div class="selected-tasks pq-disclosure-body">
-      @for (task of picked(); track task.sourceId) {
-        <div class="picked-task">
-          <span
-            >{{ task.title
-            }}<small>{{ task.weekId }}{{ task.date ? ' / ' + task.date : '' }}</small></span
-          ><button
-            type="button"
-            class="button"
-            [disabled]="disabled()"
-            [attr.aria-label]="'Remove ' + task.title + ' from ' + task.weekId"
-            (click)="toggle(task.sourceId, false)"
-          >
-            Remove
-          </button>
-        </div>
-      } @empty {
-        <p class="muted small">No tasks linked. This remains a manual {{ context() }}.</p>
-      }
-    </div>
-  </details>
+  @if (!single()) {
+    <details pqDisclosure class="selection-review">
+      <summary>Review selected activities ({{ selected().length }})</summary>
+      <div class="selected-tasks pq-disclosure-body">
+        @for (task of picked(); track task.sourceId) {
+          <div class="picked-task">
+            <span
+              >{{ task.title
+              }}<small>{{ task.weekId }}{{ task.date ? ' / ' + task.date : '' }}</small></span
+            ><button
+              type="button"
+              class="button"
+              [disabled]="disabled()"
+              [attr.aria-label]="'Remove ' + task.title + ' from ' + task.weekId"
+              (click)="toggle(task.sourceId, false)"
+            >
+              Remove
+            </button>
+          </div>
+        } @empty {
+          <p class="muted small">No tasks linked. This remains a manual {{ context() }}.</p>
+        }
+      </div>
+    </details>
+  }
 </div>

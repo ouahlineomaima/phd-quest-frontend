@@ -22,3 +22,17 @@ export function researchTimestamp(value: string, timezone: string): string {
 export function researchNumber(value: number, maximumFractionDigits = 0): string {
   return new Intl.NumberFormat('en-GB', { maximumFractionDigits }).format(value);
 }
+/** Display only: callers supply authoritative measured or effective seconds. */
+export function researchDuration(seconds: number, includeSeconds = false): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return 'Duration unavailable';
+  const total = Math.floor(seconds),
+    hours = Math.floor(total / 3600),
+    minutes = Math.floor((total % 3600) / 60);
+  return [
+    hours ? hours + 'h' : '',
+    hours || minutes || !includeSeconds ? minutes + 'm' : '',
+    includeSeconds && (total % 60 || !total) ? (total % 60) + 's' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}

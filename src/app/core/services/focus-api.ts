@@ -115,9 +115,13 @@ export class FocusApi {
   save(input: object) {
     return this.http.post<FocusSession>('/api/focus-sessions', input).pipe(timeout(30000));
   }
-  history(page = 1) {
+  history(
+    page = 1,
+    limit = 10,
+    filters: { search?: string; status?: string; source?: string } = {},
+  ) {
     return this.http
-      .get<FocusHistory>('/api/focus-sessions', { params: { page, limit: 10 } })
+      .get<FocusHistory>('/api/focus-sessions', { params: { page, limit, ...filters } })
       .pipe(timeout(15000));
   }
   summary() {
