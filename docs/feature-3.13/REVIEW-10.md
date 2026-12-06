@@ -23,3 +23,11 @@ Password changes and permanent account deletion are deferred to Personal Setting
 - Frontend production build, authenticated backend build, configured lint and changed-file formatting pass. No full authentication/provider regression suites or database migrations were run.
 
 Live Google provider tests and physical screen-reader testing are not repeated. Manual acceptance is pending; no push or deployment.
+
+## Final refinements
+
+Connected Accounts now uses token-based spacing between Link Google account and its explanation. Short/long break buttons center the coffee icon and title above the duration; the active break badge uses the same small icon sizing. Timer circle, controls and lifecycle are preserved.
+
+**Help & Guide impact: updated.** AI Agent Toolkit replaces the provider-specific toolkit name in navigation, headings, instructions, copy feedback and documentation. ChatGPT, Claude, Gemini or another compatible agent can use the unchanged prompt content and structure. Stable prompt IDs, deep links, copy behavior, JSON contracts and safeguards remain intact. AGENTS.md now refers to AI agent prompts. Backend files, data and configuration are unchanged.
+
+Final refinement checks: 12 focused account/help/break regressions and six browser check groups pass. Dark/light at 1440×900 and 390×844 verifies action-note spacing, centered coffee icons in both placements, no overflow, toolkit navigation and complete copying of all four prompts. Persisted demo research remains unchanged. Frontend production build, lint and changed-file formatting pass. Refined screenshots are ignored under `.artifacts/feature-3.13/review-10/final-refinements/`.

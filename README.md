@@ -57,7 +57,7 @@ The backend protects existing records with quoted `If-Match` versions. Missing/s
 
 ## Themes and accessibility
 
-Review 10 organizes Manage account into Profile, Connected Accounts, and Security & Sessions. Names use explicit focused editors; email, verification and ownership remain read-only. Journey setup is visible only when the authoritative initialization status permits it; Settings retains backup restoration. Help & Guide is searchable by topic and retains the planning toolkit and downloads.
+Review 10 organizes Manage account into Profile, Connected Accounts, and Security & Sessions. Names use explicit focused editors; email, verification and ownership remain read-only. Journey setup is visible only when the authoritative initialization status permits it; Settings retains backup restoration. Help & Guide is searchable by topic and retains the AI Agent Toolkit and downloads.
 
 ### Backlog — Personal Settings & Customization
 

@@ -63,11 +63,15 @@
       <div class="timer-heading">
         <div class="timer-label">
           <pq-badge [tone]="active.kind === 'break' ? 'accent' : 'primary'">
-            @if (active.kind === 'break') {
-              <pq-icon name="coffee" />
-            }
-            {{ active.kind === 'break' ? 'Break' : 'Focus' }} ·
-            {{ active.mode === 'countdown' ? 'Countdown' : 'Stopwatch' }}</pq-badge
+            <span class="timer-status-label">
+              @if (active.kind === 'break') {
+                <pq-icon name="coffee" />
+              }
+              <span
+                >{{ active.kind === 'break' ? 'Break' : 'Focus' }} ·
+                {{ active.mode === 'countdown' ? 'Countdown' : 'Stopwatch' }}</span
+              >
+            </span></pq-badge
           ><span class="state" role="status">{{
             timer.state() === 'running' ? 'Running' : 'Paused'
           }}</span>
@@ -271,9 +275,13 @@
       <p class="muted small">Breaks stay separate from Focus history and task time.</p>
       <div class="break-controls">
         <button class="button" [disabled]="!timer.canStartBreak()" (click)="break(5)">
-          <pq-icon name="coffee" /><strong>Short break</strong><span>5 min</span></button
+          <span class="break-option-title"
+            ><pq-icon name="coffee" /><strong>Short break</strong></span
+          ><span>5 min</span></button
         ><button class="button" [disabled]="!timer.canStartBreak()" (click)="break(15)">
-          <pq-icon name="coffee" /><strong>Long break</strong><span>15 min</span>
+          <span class="break-option-title"
+            ><pq-icon name="coffee" /><strong>Long break</strong></span
+          ><span>15 min</span>
         </button>
       </div>
       @if (timer.snapshot()) {

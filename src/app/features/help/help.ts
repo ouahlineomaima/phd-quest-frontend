@@ -54,7 +54,7 @@ export class Help {
     ['recovery-guide', 'Backup & recovery'],
     ['account-guide', 'Account & sessions'],
     ['troubleshooting', 'Troubleshooting'],
-    ['toolkit', 'ChatGPT toolkit'],
+    ['toolkit', 'AI Agent Toolkit'],
     ['examples', 'JSON examples'],
   ];
   readonly results = computed(() => this.sections.filter(([id]) => this.matches(id)));
@@ -129,7 +129,7 @@ export class Help {
       }
     }
     this.copied.set(id);
-    this.toasts.show('Full prompt copied. Paste it into ChatGPT.', 'success');
+    this.toasts.show('Full prompt copied. Paste it into your AI agent.', 'success');
   }
   private fallbackCopy(text: string): boolean {
     const previous = document.activeElement,

@@ -2,7 +2,7 @@
   eyebrow="A practical companion"
   title="Help & Guide"
   subtitle="From your first research plan to a steady weekly rhythm. Learn the workflow, then make it your own."
-  ><pq-badge tone="accent">Guide + planning toolkit</pq-badge></pq-page-header
+  ><pq-badge tone="accent">Guide + AI Agent Toolkit</pq-badge></pq-page-header
 >
 <label class="help-search"
   ><pq-icon name="search" /><input
@@ -918,19 +918,20 @@
         class="pq-disclosure help-topic"
         [open]="selected() === 'toolkit' || !!search().trim()"
       >
-        <summary><h2 id="toolkit-title">ChatGPT Planning Toolkit</h2></summary>
+        <summary><h2 id="toolkit-title">AI Agent Toolkit</h2></summary>
         <div class="help-topic-body">
           <pq-card>
             <p>
-              Copy a complete prompt and paste it into ChatGPT yourself. PhD Quest does not connect
-              to an AI API, send your data automatically or require an API key. Supply the context
-              you choose to share. File download availability depends on the ChatGPT environment;
-              each generation prompt includes a JSON-copy alternative.
+              Copy a complete prompt into ChatGPT, Claude, Gemini or another compatible AI agent.
+              PhD Quest does not connect to an AI API, send your data automatically or require an
+              API key. Supply only the context you choose to share. File downloads and code
+              execution depend on the agent's capabilities; each generation prompt includes a
+              JSON-copy alternative.
             </p>
             <p>
               Suggested sequence: discuss and approve a journey, generate its roadmap file, plan a
               week, then review and adapt. The generation prompts contain the full import contract
-              even when the repository is unavailable to ChatGPT.
+              even when the AI agent cannot access the repository.
             </p></pq-card
           >
           <div class="prompt-list">
