@@ -25,7 +25,7 @@ export const NAVIGATION = [
   },
   {
     path: '/app/supervisor-meetings',
-    title: 'Supervisor meetings',
+    title: 'Supervision',
     label: 'Supervision',
     icon: 'meetings',
     group: 'Research',

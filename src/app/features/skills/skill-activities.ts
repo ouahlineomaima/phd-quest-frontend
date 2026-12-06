@@ -48,7 +48,12 @@ const fingerprint = (rows: AssociationInput[]) =>
       Manage activities <span class="disclosure-count">{{ rows().length }} selected</span>
     </summary>
     <div class="pq-disclosure-body stack">
-      <div class="association-toolbar" role="group" aria-label="Activity link editing actions">
+      <div
+        class="association-toolbar"
+        data-pq-context-actions
+        role="group"
+        aria-label="Activity link editing actions"
+      >
         <span role="status" [class.unsaved]="dirty()">{{
           dirty() ? 'Unsaved changes' : rows().length + ' linked activities'
         }}</span>

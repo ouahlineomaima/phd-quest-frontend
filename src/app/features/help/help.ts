@@ -22,7 +22,7 @@ export class Help {
     ['weekly-guide', 'Weekly planning'],
     ['connected-guide', 'Goals & connections'],
     ['focus-guide', 'Research Focus Timer'],
-    ['meetings-guide', 'Supervisor meetings'],
+    ['meetings-guide', 'Supervision'],
     ['skills-guide', 'Research Skill Tree'],
     ['gamification-guide', 'Gamification'],
     ['recovery-guide', 'Backup & recovery'],

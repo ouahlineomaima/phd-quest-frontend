@@ -37,7 +37,9 @@
     "src/app/features/help/{planning-prompts,roadmap-prompt}.ts",
     "src/app/shared/components/{proficiency,pagination,checkpoint-picker,visual-picker}.ts",
     "src/app/features/skills/skill-activities.ts",
-    "src/app/features/skills/skills-summary.ts"
+    "src/app/features/skills/skills-summary.ts",
+    "src/app/shared/components/{section-tabs,status-chips}.ts",
+    "src/app/features/supervisor-meetings/{action-card,meeting-connections}.ts"
   ],
   "templates": [
     "src/app/features/dashboard/**/*.html",

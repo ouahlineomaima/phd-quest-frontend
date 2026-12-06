@@ -1,148 +1,190 @@
-<div class="stack">
-  <a routerLink="/app/supervisor-meetings" class="text-link">Back to all meetings</a
-  ><pq-card
-    ><div class="row spread wrap">
-      <h2>{{ meeting().title }}</h2>
-      <pq-badge>{{ meeting().status }}{{ meeting().archivedAt ? ' / archived' : '' }}</pq-badge>
+<div class="detail-panel">
+  <a class="text-link small" routerLink="/app/supervisor-meetings" queryParamsHandling="preserve"
+    ><pq-icon name="chevron-left" />Back to Supervision</a
+  >
+  <header class="detail-heading" data-pq-page-header>
+    <div>
+      <h1 id="meeting-title" tabindex="-1">{{ meeting().title }}</h1>
+      <div class="detail-meta">
+        <span>{{ timestamp(meeting().scheduledAt, timezone()) }} / {{ timezone() }}</span
+        ><span>{{ meeting().type.replace('_', ' ') }}</span>
+        @if (meeting().plannedDurationMinutes) {
+          <span>{{ meeting().plannedDurationMinutes }} min planned</span>
+        }
+      </div>
     </div>
-    <p class="muted">
-      {{ meeting().scheduledLabel }} / {{ timezone() }} /
-      {{
-        meeting().type.replace(
-          '_',
-          '
-      '
-        )
-      }}{{
-        meeting().plannedDurationMinutes
-          ? ' / ' + meeting().plannedDurationMinutes + ' minutes'
-          : ''
-      }}
-    </p>
-    @if (meeting().location) {
-      <p class="preserve">{{ meeting().location }}</p>
-    }
-    <div class="supervisor-chips">
-      @for (s of meeting().supervisors; track s.id) {
-        <span>{{ s.name }}{{ s.archivedAt ? ' (archived)' : '' }}</span>
-      }
-    </div>
-    @if (!meeting().archivedAt) {
-      <div class="actions">
-        <button class="button" [disabled]="busy()" (click)="edit.emit()">Edit / reschedule</button>
+    <div class="detail-actions">
+      <pq-badge [tone]="meeting().status === 'completed' ? 'success' : 'muted'">{{
+        meeting().status
+      }}</pq-badge>
+      @if (meeting().archivedAt) {
+        <pq-badge tone="muted">Archived / read-only</pq-badge>
+      } @else {
         @if (meeting().status !== 'completed') {
           <button
-            class="button primary"
-            [disabled]="busy()"
+            class="button small primary"
+            [disabled]="busy() || connectionDraft()"
             (click)="statusChanged.emit('completed')"
           >
             Mark completed
           </button>
         }
-        @if (meeting().status !== 'cancelled') {
-          <button class="button" [disabled]="busy()" (click)="statusChanged.emit('cancelled')">
-            Mark cancelled
-          </button>
-        }
-        @if (meeting().status !== 'scheduled') {
-          <button class="button" [disabled]="busy()" (click)="statusChanged.emit('scheduled')">
-            Mark scheduled
-          </button>
-        }
-        <button class="button" [disabled]="busy()" (click)="archive.emit()">Archive meeting</button>
-      </div>
-    }
-    <p class="muted small">Meeting status and action statuses are confirmed separately.</p></pq-card
-  >
-  <div class="grid-two">
-    @for (section of noteSections; track section[0]) {
-      <pq-card
-        ><div class="row spread wrap">
-          <h2>{{ section[1] }}</h2>
-          @if (!meeting().archivedAt) {
-            <button class="button" [disabled]="busy()" (click)="edit.emit()">Edit notes</button>
-          }
-        </div>
-        <p class="preserve">{{ meeting().notes[section[0]] || 'No notes yet.' }}</p></pq-card
-      >
+        <pq-action-menu label="Meeting actions" [actions]="menu()" (chosen)="menuAction($event)" />
+      }
+    </div>
+  </header>
+  @if (meeting().location) {
+    <p class="small preserve">{{ meeting().location }}</p>
+  }
+  <div class="supervisor-chips">
+    @for (s of meeting().supervisors; track s.id) {
+      <span>{{ s.name }}{{ s.archivedAt ? ' (archived)' : '' }}</span>
     }
   </div>
-  @for (phase of phases; track phase) {
-    <pq-card
-      ><div class="row spread wrap">
-        <div>
-          <h2>{{ phase === 'pre_meeting' ? 'Preparation tasks' : 'Follow-up tasks' }}</h2>
-          <p class="muted small">{{ count(phase) }}</p>
-        </div>
-        @if (!meeting().archivedAt) {
-          <button class="button" [disabled]="busy()" (click)="addAction.emit(phase)">
-            {{ phase === 'pre_meeting' ? 'Add preparation task' : 'Add follow-up task' }}
-          </button>
-        }
-      </div>
-      <div class="action-list">
-        @for (action of phaseActions(phase); track action.id) {
-          <pq-meeting-action
-            [action]="action"
-            [editable]="!meeting().archivedAt"
-            [busy]="busy()"
-            (edit)="editAction.emit($event)"
-            (remove)="removeAction.emit($event)"
-          />
-        } @empty {
-          <p class="muted">
-            No {{ phase === 'pre_meeting' ? 'preparation' : 'follow-up' }} tasks yet.
-          </p>
-        }
-      </div></pq-card
-    >
+  @if (connectionDraft()) {
+    <p class="small muted">
+      Save or cancel the research connection draft before changing other meeting details.
+    </p>
   }
-  <div class="grid-two">
-    <pq-card
-      ><h2>Research connections</h2>
-      <h3>Goals</h3>
-      <ul>
+  <pq-section-tabs
+    prefix="meeting"
+    label="Meeting detail sections"
+    [tabs]="tabs"
+    [selected]="tab()"
+    [disabled]="busy()"
+    (chosen)="chooseTab($event)"
+  />
+  <section
+    id="meeting-panel-notes"
+    class="detail-panel notes-grid"
+    role="tabpanel"
+    aria-labelledby="meeting-tab-notes"
+    [hidden]="tab() !== 'notes'"
+  >
+    @for (section of noteSections; track section[0]) {
+      <article class="note-card" [attr.data-note]="section[0]">
+        <div class="note-heading">
+          <h2>{{ section[1] }}</h2>
+          @if (!meeting().archivedAt) {
+            <button
+              type="button"
+              class="icon-button compact"
+              [attr.aria-label]="'Edit ' + section[1].toLowerCase()"
+              [pqTooltip]="'Edit ' + section[1].toLowerCase()"
+              [disabled]="busy() || connectionDraft()"
+              (click)="editNote.emit(section[0])"
+            >
+              <pq-icon name="edit" />
+            </button>
+          }
+        </div>
+        <p class="preserve small">{{ meeting().notes[section[0]] || 'No notes added.' }}</p>
+      </article>
+    }
+  </section>
+  <section
+    id="meeting-panel-actions"
+    class="detail-panel"
+    role="tabpanel"
+    aria-labelledby="meeting-tab-actions"
+    [hidden]="tab() !== 'actions'"
+  >
+    <p class="muted small">
+      Meeting action status is manual and independent of linked-task progress.
+    </p>
+    @for (phase of phases; track phase) {
+      <section class="phase-section" [attr.data-phase]="phase">
+        <div class="phase-heading">
+          <div>
+            <h2>{{ phase === 'pre_meeting' ? 'Preparation actions' : 'Follow-up actions' }}</h2>
+            <p class="muted small">{{ count(phase) }}</p>
+          </div>
+          @if (!meeting().archivedAt) {
+            <button
+              class="button small"
+              [disabled]="busy() || connectionDraft()"
+              (click)="addAction.emit(phase)"
+            >
+              {{ phase === 'pre_meeting' ? 'Add preparation action' : 'Add follow-up action' }}
+            </button>
+          }
+        </div>
+        <div class="action-list">
+          @for (action of phaseActions(phase); track action.id) {
+            <pq-meeting-action
+              [action]="action"
+              [editable]="!meeting().archivedAt"
+              [busy]="busy() || connectionDraft()"
+              (edit)="editAction.emit($event)"
+              (complete)="completeAction.emit($event)"
+              (remove)="removeAction.emit($event)"
+            />
+          } @empty {
+            <p class="muted small">
+              No {{ phase === 'pre_meeting' ? 'preparation' : 'follow-up' }} actions yet.
+            </p>
+          }
+        </div>
+      </section>
+    }
+  </section>
+  <section
+    id="meeting-panel-connections"
+    class="detail-panel"
+    role="tabpanel"
+    aria-labelledby="meeting-tab-connections"
+    [hidden]="tab() !== 'connections'"
+  >
+    @if (!meeting().archivedAt) {
+      <pq-meeting-connections [meeting]="meeting()" />
+    }
+    <article class="connection-card">
+      <h2>Linked goals</h2>
+      <ul class="connection-list">
         @for (goal of meeting().linkedGoals; track goal.id) {
-          <li>{{ goal.title }} / {{ goal.missing ? 'unavailable' : goal.status }}</li>
+          <li>{{ goal.title }} / {{ goal.missing ? 'Unavailable' : goal.status }}</li>
         } @empty {
           <li class="muted">No linked goals</li>
         }
       </ul>
-      <h3>Roadmap checkpoints</h3>
-      <ul>
+      <h2>Roadmap checkpoints</h2>
+      <ul class="connection-list">
         @for (
-          checkpoint of meeting().linkedCheckpoints;
-          track checkpoint.levelNumber + ':' + checkpoint.checkpointId
+          cp of meeting().linkedCheckpoints;
+          track (cp.levelId ?? cp.levelNumber) +
+            ':' +
+            cp.checkpointId +
+            ':' +
+            (cp.checkpointIdentity ?? 'unverified')
         ) {
           <li>
             {{
-              checkpoint.displayNumber === null || checkpoint.displayNumber === undefined
+              cp.displayNumber === null || cp.displayNumber === undefined
                 ? 'Historical level'
-                : 'Level ' + checkpoint.displayNumber
+                : 'Level ' + cp.displayNumber
             }}
-            / {{ checkpoint.title }} /
+            / {{ cp.title }} /
             {{
-              checkpoint.resolution === 'unverified'
-                ? 'unverified (relink to
-          confirm)'
-                : checkpoint.missing
-                  ? 'unavailable'
-                  : checkpoint.completed
-                    ? 'validated'
-                    : 'not
-          validated'
+              cp.resolution === 'unverified'
+                ? 'Unverified historical link'
+                : cp.missing
+                  ? 'Unavailable'
+                  : cp.completed
+                    ? 'Manually validated'
+                    : 'Not validated'
             }}
           </li>
         } @empty {
           <li class="muted">No linked checkpoints</li>
         }
       </ul>
-      <p class="muted small">
-        Connections preserve academic completion and validation states.
-      </p></pq-card
-    ><pq-card
-      ><h2>Supporting documents</h2>
-      <ul>
+      <p class="small muted">
+        Connections do not change goal completion, checkpoint validation or roadmap progression.
+      </p>
+    </article>
+    <article class="connection-card">
+      <h2>Supporting documents</h2>
+      <ul class="connection-list">
         @for (document of meeting().documents; track $index) {
           <li>
             <a class="text-link" [href]="document.url" target="_blank" rel="noopener noreferrer">{{
@@ -152,7 +194,7 @@
         } @empty {
           <li class="muted">No document links</li>
         }
-      </ul></pq-card
-    >
-  </div>
+      </ul>
+    </article>
+  </section>
 </div>

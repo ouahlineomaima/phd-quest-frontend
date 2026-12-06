@@ -4,6 +4,15 @@ import { authenticatedGuard, journeyGuard, publicOnlyGuard } from './core/auth/a
 import { AuthSession } from './core/auth/auth-session';
 import type { Skills } from './features/skills/skills';
 import type { Roadmap } from './features/roadmap/roadmap';
+import type { SupervisorMeetings } from './features/supervisor-meetings/supervisor-meetings';
+const leaveSupervision = (component: SupervisorMeetings) => {
+  const auth = inject(AuthSession);
+  return (
+    auth.state().kind !== 'authenticated' ||
+    component.accountGeneration !== auth.generation() ||
+    component.canLeave()
+  );
+};
 const page = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 export const routes: Routes = [
   {
@@ -67,6 +76,7 @@ export const routes: Routes = [
       { path: 'focus', loadComponent: () => import('./features/focus/focus').then((m) => m.Focus) },
       {
         path: 'supervisor-meetings',
+        canDeactivate: [leaveSupervision],
         loadComponent: () =>
           import('./features/supervisor-meetings/supervisor-meetings').then(
             (m) => m.SupervisorMeetings,
@@ -74,6 +84,7 @@ export const routes: Routes = [
       },
       {
         path: 'supervisor-meetings/:id',
+        canDeactivate: [leaveSupervision],
         loadComponent: () =>
           import('./features/supervisor-meetings/supervisor-meetings').then(
             (m) => m.SupervisorMeetings,

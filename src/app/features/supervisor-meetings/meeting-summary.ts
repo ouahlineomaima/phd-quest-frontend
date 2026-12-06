@@ -11,7 +11,7 @@ import { Notification } from '../../shared/components/notification';
   imports: [Card, Loading, RouterLink, Notification],
   template: `<pq-card
     ><div class="row spread wrap">
-      <h2>Supervisor meetings</h2>
+      <h2>Supervision</h2>
       <a class="text-link" routerLink="/app/supervisor-meetings">Manage meetings</a>
     </div>
     @if (loading()) {

@@ -18,7 +18,7 @@ import type { ResearchLevel } from '../../core/services/research-api';
           <label class="option"
             ><input
               type="checkbox"
-              [disabled]="disabled()"
+              [disabled]="disabled() || blocked().includes(level.levelNumber + ':' + cp.id)"
               [checked]="selected().includes(level.levelNumber + ':' + cp.id)"
               (change)="toggle(level.levelNumber + ':' + cp.id, $any($event.target).checked)"
             /><span
@@ -74,6 +74,7 @@ export class CheckpointPicker {
   readonly levels = input<ResearchLevel[]>([]);
   readonly selected = input<string[]>([]);
   readonly disabled = input(false);
+  readonly blocked = input<string[]>([]);
   readonly changed = output<string[]>();
   readonly search = signal('');
   readonly filtered = computed(() =>

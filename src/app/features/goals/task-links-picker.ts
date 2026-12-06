@@ -68,7 +68,7 @@ export class TaskLinksPicker {
         this.loaded().find((task) => task.sourceId === source) ??
         this.existing().find((task) => task.sourceId === source) ?? {
           sourceId: source,
-          title: this.context() === 'skill' ? 'Unavailable task' : source,
+          title: this.context() !== 'goal' ? 'Unavailable task' : source,
           weekId: source.split(':')[0],
           date: '',
         },

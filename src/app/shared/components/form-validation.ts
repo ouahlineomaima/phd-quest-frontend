@@ -69,6 +69,8 @@ export class FormValidation {
     for (const field of this.fields()) {
       if (!field.id) field.id = `pq-field-${++nextFieldId}`;
       const label = field.labels?.[0];
+      const explicitLabel = field.getAttribute('aria-label');
+      if (explicitLabel) this.labels.set(field, explicitLabel);
       if (!this.labels.has(field))
         this.labels.set(
           field,

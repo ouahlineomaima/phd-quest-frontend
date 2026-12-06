@@ -40,6 +40,7 @@ export class Toasts {
   readonly toasts = inject(ToastService);
   private readonly stack = viewChild.required<ElementRef<HTMLElement>>('stack');
   private home: Node | null = null;
+  private positionFrame = 0;
 
   constructor() {
     effect(() => {
@@ -60,8 +61,15 @@ export class Toasts {
       });
       this.present();
       const reposition = () => this.present();
+      const scroll = () => {
+        cancelAnimationFrame(this.positionFrame);
+        this.positionFrame = requestAnimationFrame(reposition);
+      };
       window.addEventListener('resize', reposition);
+      window.addEventListener('scroll', scroll, true);
       destroy.onDestroy(() => {
+        cancelAnimationFrame(this.positionFrame);
+        window.removeEventListener('scroll', scroll, true);
         window.removeEventListener('resize', reposition);
         observer.disconnect();
         this.stack().nativeElement.remove();
@@ -76,10 +84,18 @@ export class Toasts {
     if (!parent) return;
     if (element.matches(':popover-open') && element.parentNode !== parent) element.hidePopover();
     const drawer = modal ?? document.querySelector('dialog.pq-drawer[open], .skill-drawer');
-    const header = drawer?.querySelector('header');
+    const header =
+      drawer?.querySelector('header') ?? document.querySelector('[data-pq-page-header]');
     const footer = drawer?.querySelector('footer');
     // Avoid close controls and fixed footer actions, including on small screens.
-    const top = header ? Math.max(16, header.getBoundingClientRect().bottom + 8) : 16;
+    let top = header ? Math.max(16, header.getBoundingClientRect().bottom + 8) : 16;
+    for (const actions of document.querySelectorAll<HTMLElement>('[data-pq-context-actions]')) {
+      const rect = actions.getBoundingClientRect();
+      // Sticky contextual controls take priority over transient feedback. Hidden and
+      // off-screen disclosures must not move the global notification surface.
+      if (rect.width && rect.height && rect.bottom > 0 && rect.top <= Math.max(180, top + 80))
+        top = Math.max(top, rect.bottom + 8);
+    }
     const bottom = footer
       ? Math.max(16, window.innerHeight - footer.getBoundingClientRect().top + 8)
       : 16;

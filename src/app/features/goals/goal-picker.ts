@@ -11,11 +11,13 @@ import type { GoalChoice } from './goal.models';
     class="stack goal-picker"
     [class.embedded]="embedded()"
     [attr.aria-label]="
-      context() === 'skill'
-        ? 'Skill goals'
-        : context() === 'checkpoint'
-          ? 'Checkpoint goals'
-          : 'Contributing goals'
+      context() === 'meeting'
+        ? 'Meeting goals'
+        : context() === 'skill'
+          ? 'Skill goals'
+          : context() === 'checkpoint'
+            ? 'Checkpoint goals'
+            : 'Contributing goals'
     "
   >
     @if (!embedded()) {
@@ -154,7 +156,7 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
-  readonly context = input<'task' | 'checkpoint' | 'skill'>('task');
+  readonly context = input<'task' | 'checkpoint' | 'skill' | 'meeting'>('task');
   readonly embedded = input(false);
   readonly disabled = input(false);
   readonly scrollable = input(true);

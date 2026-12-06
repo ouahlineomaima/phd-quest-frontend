@@ -22,7 +22,7 @@
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a routerLink="/app/dashboard">Workspace</a><span aria-hidden="true">/</span>
     @if (meetingDetail()) {
-      <a routerLink="/app/supervisor-meetings">Supervisor meetings</a
+      <a routerLink="/app/supervisor-meetings" queryParamsHandling="preserve">Supervision</a
       ><span aria-hidden="true">/</span
       ><strong aria-current="page" title="Meeting details">Meeting details</strong>
     } @else {
