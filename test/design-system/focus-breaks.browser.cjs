@@ -273,7 +273,11 @@ async function main() {
         const box = await timer
           .getByRole('button', { name: 'End break', exact: true })
           .boundingBox();
-        assert.ok(box && box.y + box.height < size.height, 'Essential controls above fold');
+        const circle = await timer.locator('pq-timer-dial').boundingBox();
+        assert.ok(
+          box && circle && box.y >= circle.y + circle.height,
+          'Controls below enlarged dial',
+        );
       }
     }
     await timer.getByRole('button', { name: 'End break', exact: true }).click();

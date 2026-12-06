@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'pq-timer-dial',
   standalone: true,
-  host: { '[attr.data-tone]': 'tone()' },
+  host: { '[attr.data-tone]': 'tone()', '[style.--timer-characters]': 'value().length' },
   template: `<svg viewBox="0 0 240 240" aria-hidden="true">
       <circle class="track" cx="120" cy="120" r="108" />
       <circle
@@ -27,10 +27,11 @@ import { Component, input } from '@angular/core';
     `
       :host {
         --dial-accent: var(--primary);
+        container-type: inline-size;
         display: grid;
         place-items: center;
         position: relative;
-        width: min(264px, 100%);
+        width: min(296px, 100%);
         aspect-ratio: 1;
         margin: var(--space-16) auto;
         color: var(--primary-text);
@@ -55,8 +56,11 @@ import { Component, input } from '@angular/core';
       }
       .timer-value {
         position: absolute;
+        inset: 20% 10%;
         text-align: center;
-        display: grid;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
         gap: var(--space-8);
       }
       :host([data-tone='break']) {
@@ -65,12 +69,9 @@ import { Component, input } from '@angular/core';
       }
       strong {
         font-family: 'Space Grotesk', sans-serif;
-        font-size: clamp(44px, 5vw, 60px);
+        font-size: min(60px, calc(120cqi / var(--timer-characters, 5)));
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.04em;
-      }
-      .long strong {
-        font-size: clamp(28px, 4vw, 38px);
       }
       span {
         font-size: var(--text-caption);

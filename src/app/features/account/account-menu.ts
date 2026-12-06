@@ -45,9 +45,11 @@ import { Popover } from '../../shared/components/popover';
       <a role="menuitem" class="pq-menu-item" routerLink="/app/account" (click)="menu.close(false)"
         ><pq-icon name="user" />Manage account</a
       >
-      <a role="menuitem" class="pq-menu-item" routerLink="/app/setup" (click)="menu.close(false)"
-        ><pq-icon name="roadmap" />Journey setup</a
-      >
+      @if (canInitialize()) {
+        <a role="menuitem" class="pq-menu-item" routerLink="/app/setup" (click)="menu.close(false)"
+          ><pq-icon name="roadmap" />Journey setup</a
+        >
+      }
       <hr class="pq-menu-separator" />
       <button
         role="menuitem"
@@ -156,6 +158,10 @@ export class AccountMenu {
   readonly profile = computed(() => {
     const state = this.auth.state();
     return state.kind === 'authenticated' ? state.user : null;
+  });
+  readonly canInitialize = computed(() => {
+    const state = this.auth.state();
+    return state.kind === 'authenticated' && state.initialization.canInitialize;
   });
   async logout() {
     if (!this.scope.active()) return;

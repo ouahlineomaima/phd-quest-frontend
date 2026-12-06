@@ -379,7 +379,7 @@ h2 {
   color: var(--muted);
 }
 pq-timer-dial {
-  width: min(228px, 100%);
+  width: min(296px, 100%);
 }
 .timer-card {
   padding: var(--space-16);
@@ -394,7 +394,7 @@ pq-timer-dial {
     padding: var(--space-12);
   }
   pq-timer-dial {
-    width: min(180px, 100%);
+    width: min(240px, 100%);
     margin: var(--space-8) auto;
   }
   .timer-card.idle {

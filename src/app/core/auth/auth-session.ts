@@ -366,8 +366,23 @@ export class AuthSession {
     if (response.body === null) throw new Error('Empty account response');
     return response.body;
   }
-  async accountAction<T>(path: string, body: object = {}, generation = this.generation()) {
-    return this.request(this.http.post<T>('/api/auth/' + path, body), generation);
+  async refreshAccount(generation = this.generation()) {
+    this.check(generation);
+    await this.resolve(generation);
+    this.check(generation);
+  }
+  async accountAction<T>(
+    path: string,
+    body: object = {},
+    generation = this.generation(),
+    localError = false,
+  ) {
+    return this.request(
+      this.http.post<T>('/api/auth/' + path, body, {
+        context: new HttpContext().set(AUTH_LOCAL_ERROR, localError),
+      }),
+      generation,
+    );
   }
   async externalSettled() {
     await this.bootstrap(true);

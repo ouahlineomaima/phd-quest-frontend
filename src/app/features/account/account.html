@@ -1,103 +1,301 @@
 <pq-page-header
   title="Your account"
-  subtitle="Your profile, sign-in methods and active sessions."
+  subtitle="Your profile, connected accounts and secure sessions."
 />
 @if (auth.state(); as state) {
   @if (state.kind === 'authenticated') {
     <div class="account-grid">
-      @if (error()) {
-        <p class="feedback" role="alert">{{ error() }}</p>
+      @if (error() && !editor() && !pending()) {
+        <p class="inline-error" role="alert">{{ error() }}</p>
       }
-      @if (message()) {
-        <p class="feedback" role="status">{{ message() }}</p>
-      }
-      <pq-card
-        ><h2>Profile</h2>
-        <dl>
-          <dt>Display name</dt>
-          <dd>{{ state.user.displayName }}</dd>
-          <dt>Email</dt>
-          <dd>{{ state.user.email }}</dd>
-          <dt>Verification</dt>
-          <dd>{{ state.user.emailVerifiedAt ? 'Email verified' : 'Verification required' }}</dd>
-          <dt>Workspace</dt>
-          <dd>{{ state.workspace.name }} · Personal · Owner</dd>
+      <pq-card density="compact">
+        <h2><pq-icon name="user" />Profile</h2>
+        <dl class="profile-fields">
+          <div>
+            <dt>Display name</dt>
+            <dd>
+              <span>{{ state.user.displayName }}</span><button
+                class="icon-button compact"
+                aria-label="Edit display name"
+                pqTooltip="Edit display name"
+                [disabled]="busy()"
+                (click)="nameValidation.reset(); openEditor('profile', nameDialog)"
+              >
+                <pq-icon name="edit" />
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ state.user.email }}</dd>
+          </div>
+          <div>
+            <dt>Verification</dt>
+            <dd>
+              <pq-badge [tone]="state.user.emailVerifiedAt ? 'success' : 'muted'">{{
+                state.user.emailVerifiedAt ? 'Email verified' : 'Verification required'
+              }}</pq-badge>
+            </dd>
+          </div>
+          <div>
+            <dt>Workspace name</dt>
+            <dd>
+              <span>{{ state.workspace.name }}</span><button
+                class="icon-button compact"
+                aria-label="Edit workspace name"
+                pqTooltip="Edit workspace name"
+                [disabled]="busy()"
+                (click)="nameValidation.reset(); openEditor('workspace', nameDialog)"
+              >
+                <pq-icon name="edit" />
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>Workspace role</dt>
+            <dd>Owner · Personal workspace</dd>
+          </div>
         </dl>
-        <p class="muted small">Profile details are read-only.</p>
-        <a class="text-link" routerLink="/app/setup">Manage research journey setup</a></pq-card
-      >
-      <pq-card
-        ><h2>Security &amp; Sessions</h2>
-        <p class="muted">
-          Revoking sessions and signing out everywhere require recent authentication. These actions
-          never pause or stop your timer.
-        </p>
-        @if (state.methods.includes('password')) {
-          <form (submit)="reauthenticate($event)">
-            <label for="account-password">Confirm current password</label
-            ><input
-              id="account-password"
-              type="password"
-              autocomplete="current-password"
-              required
-              [value]="password()"
-              (input)="password.set(text($event))"
-            />
-            <div class="actions">
-              <button class="button" type="submit" [disabled]="busy()">Confirm credentials</button>
-            </div>
-          </form>
-        } @else {
-          <a
-            class="button"
-            routerLink="/auth/reauthenticate"
-            [queryParams]="{ returnUrl: '/app/account' }"
-            >Sign in again with Google</a
-          >
-        }
-        <div class="actions">
-          <button class="button" type="button" (click)="load()" [disabled]="busy()">
-            Refresh sessions</button
-          ><button class="button" type="button" (click)="logoutAll()" [disabled]="busy()">
-            Sign out of all sessions
-          </button>
-        </div>
-        @for (session of sessions(); track session.id) {
-          <article class="session">
-            <strong>{{ session.current ? 'Current browser session' : 'Other session' }}</strong>
-            <p>
-              Started {{ session.createdAt | date: 'medium' }} · Last active
-              {{ session.lastActivityAt | date: 'medium' }}
-            </p>
-            <p>
-              Idle expiry {{ session.idleExpiresAt | date: 'medium' }} · Absolute expiry
-              {{ session.absoluteExpiresAt | date: 'medium' }}
-            </p>
-            <button class="button" type="button" (click)="revoke(session)" [disabled]="busy()">
-              {{ session.current ? 'Sign out this session' : 'Revoke session' }}
-            </button>
-          </article>
+        @if (state.initialization.canInitialize) {
+          <a class="text-link" routerLink="/app/setup">Journey setup</a>
         }
       </pq-card>
-      <pq-card
-        ><h2>Connected Accounts</h2>
+      <pq-card density="compact">
+        <h2><pq-icon name="link" />Connected Accounts</h2>
         <div class="methods">
           @for (method of state.methods; track method) {
-            <span class="method">{{ method === 'password' ? 'Email & password' : 'Google' }}</span>
+            <div class="method">
+              <pq-icon [name]="method === 'google' ? 'globe' : 'mail'" /><strong>{{
+                method === 'password' ? 'Email & password' : 'Google'
+              }}</strong
+              ><pq-badge tone="success">Connected</pq-badge>
+            </div>
           }
         </div>
         @if (!state.methods.includes('google')) {
-          <div class="actions">
-            <button class="button primary" type="button" (click)="linkGoogle()" [disabled]="busy()">
-              Link Google account
-            </button>
-          </div>
+          <button class="button small" (click)="linkGoogle()" [disabled]="busy()">
+            Link Google account
+          </button>
         }
         <p class="muted small">
-          Linking is explicit and requires recent authentication. Matching email addresses never
-          merge accounts.
-        </p></pq-card
-      >
+          Linking requires recent authentication. Matching email addresses never merge accounts.
+        </p>
+      </pq-card>
+      <pq-card density="compact">
+        <div class="section-heading">
+          <h2><pq-icon name="shield" />Security &amp; Sessions</h2>
+          <div class="actions">
+            <button
+              class="icon-button compact"
+              aria-label="Reload sessions"
+              pqTooltip="Reload sessions"
+              (click)="load()"
+              [disabled]="busy()"
+            >
+              <pq-icon name="refresh" /></button
+            ><button
+              class="button small"
+              (click)="confirmSession('all', securityDialog)"
+              [disabled]="busy()"
+            >
+              Sign out everywhere
+            </button>
+          </div>
+        </div>
+        <p class="muted small">
+          Session revocation requires recent authentication. Running timers continue when you sign
+          out.
+        </p>
+        <details class="pq-disclosure credentials">
+          <summary>Confirm credentials for security actions</summary>
+          <div class="pq-disclosure-body">
+            @if (state.methods.includes('password')) {
+              <form
+                pqFormValidation
+                #credentials="pqFormValidation"
+                (submit)="$event.preventDefault(); credentials.validate() && reauthenticate($event)"
+              >
+                <label for="account-password">Current password</label>
+                <div class="credential-row">
+                  <input
+                    id="account-password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    [value]="password()"
+                    (input)="password.set(text($event))"
+                  /><button class="button small" type="submit" [disabled]="busy()">
+                    Confirm credentials
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <a
+                class="button small"
+                routerLink="/auth/reauthenticate"
+                [queryParams]="{ returnUrl: '/app/account' }"
+                >Sign in again with Google</a
+              >
+            }
+          </div>
+        </details>
+        @if (currentSession(); as current) {
+          <ng-container
+            [ngTemplateOutlet]="sessionRow"
+            [ngTemplateOutletContext]="{ $implicit: current }"
+          />
+        }
+        <h3 class="other-heading">
+          Other sessions <span class="muted">{{ otherSessions().length }}</span>
+        </h3>
+        @for (session of visibleSessions(); track session.id) {
+          <ng-container
+            [ngTemplateOutlet]="sessionRow"
+            [ngTemplateOutletContext]="{ $implicit: session }"
+          />
+        }
+        @if (!otherSessions().length) {
+          <p class="muted small">No other active sessions.</p>
+        }
+        @if (otherSessions().length) {
+          <pq-pagination
+            entity="other sessions"
+            [total]="otherSessions().length"
+            [size]="5"
+            [sizes]="[5]"
+            [page]="currentPage()"
+            [disabled]="busy()"
+            (pageChanged)="page.set($event)"
+          />
+        }
+      </pq-card>
     </div>
+    <ng-template #sessionRow let-session
+      ><article class="session">
+        <pq-icon name="monitor" />
+        <div>
+          <strong>{{ session.current ? 'This browser' : 'Browser session' }}</strong>
+          @if (session.current) {
+            <pq-badge tone="primary">Current</pq-badge>
+          }
+          <p>Last active {{ date(session.lastActivityAt) }}</p>
+          <p class="muted small">
+            Started {{ date(session.createdAt) }} · Expires {{ date(session.idleExpiresAt) }}
+          </p>
+        </div>
+        <button
+          class="icon-button compact destructive"
+          [attr.aria-label]="session.current ? 'Sign out this session' : 'Revoke session'"
+          [pqTooltip]="session.current ? 'Sign out this session' : 'Revoke session'"
+          (click)="confirmSession(session, securityDialog)"
+          [disabled]="busy()"
+        >
+          <pq-icon name="sign-out" />
+        </button></article
+    ></ng-template>
   }
 }
+<dialog
+  #nameDialog
+  class="pq-modal"
+  aria-labelledby="name-title"
+  (cancel)="$event.preventDefault(); closeEditor(nameDialog)"
+>
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #nameValidation="pqFormValidation"
+    (submit)="$event.preventDefault(); nameValidation.validate() && saveName(nameDialog)"
+  >
+    <header class="pq-modal-header">
+      <h2 id="name-title">
+        {{ editor() === 'profile' ? 'Edit display name' : 'Edit workspace name' }}
+      </h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close name editor"
+        pqTooltip="Close"
+        [disabled]="busy()"
+        (click)="closeEditor(nameDialog)"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body">
+      <label for="account-name"
+        ><span class="pq-field-label">{{
+          editor() === 'profile' ? 'Display name' : 'Workspace name'
+        }}</span></label
+      ><input
+        id="account-name"
+        name="name"
+        [attr.aria-label]="editor() === 'profile' ? 'Display name' : 'Workspace name'"
+        required
+        pattern=".*\S.*"
+        [attr.maxlength]="editor() === 'profile' ? 100 : 110"
+        [value]="name()"
+        (input)="name.set(text($event))"
+        [disabled]="busy()"
+      />
+      @if (error()) {
+        <p class="inline-error" role="alert">{{ error() }}</p>
+      }
+      <p class="muted small">
+        This changes the name only. Your sign-in details and research stay intact.
+      </p>
+    </div>
+    <footer class="pq-modal-footer">
+      <button type="button" class="button" [disabled]="busy()" (click)="closeEditor(nameDialog)">
+        Cancel</button
+      ><button type="submit" class="button primary" [disabled]="busy() || !dirty()">
+        {{ busy() ? 'Saving…' : 'Save changes' }}
+      </button>
+    </footer>
+  </form>
+</dialog>
+<dialog
+  #securityDialog
+  class="pq-modal"
+  aria-labelledby="security-title"
+  (cancel)="$event.preventDefault(); closeSecurity(securityDialog)"
+>
+  <header class="pq-modal-header">
+    <h2 id="security-title">{{ securityLabel() }}</h2>
+    <button
+      class="icon-button"
+      aria-label="Close confirmation"
+      pqTooltip="Close"
+      [disabled]="busy()"
+      (click)="closeSecurity(securityDialog)"
+    >
+      <pq-icon name="close" />
+    </button>
+  </header>
+  <div class="pq-modal-body">
+    <p>
+      {{
+        pending() === 'all'
+          ? 'Sign out every browser session, including this one?'
+          : 'End access for this browser session?'
+      }}
+    </p>
+    <p class="muted small">
+      Research and running timers are preserved. You may need to confirm your credentials first.
+    </p>
+    @if (error()) {
+      <p class="inline-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+  <footer class="pq-modal-footer">
+    <button class="button" [disabled]="busy()" (click)="closeSecurity(securityDialog)">
+      Cancel</button
+    ><button
+      class="button destructive"
+      [disabled]="busy()"
+      (click)="confirmSecurity(securityDialog)"
+    >
+      {{ securityLabel() }}
+    </button>
+  </footer>
+</dialog>

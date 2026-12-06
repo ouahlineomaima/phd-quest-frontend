@@ -34,7 +34,6 @@
     "src/app/features/weekly-plan/**/*.ts",
     "src/app/features/goals/{goals,goal-card,goal-details,goal-fields,goal-picker,goal.models,weekly-goals,task-links-picker}.ts",
     "src/app/shared/components/action-menu.ts",
-    "src/app/features/help/{planning-prompts,roadmap-prompt}.ts",
     "src/app/shared/components/{proficiency,pagination,checkpoint-picker,visual-picker}.ts",
     "src/app/features/skills/skill-activities.ts",
     "src/app/features/skills/skills-summary.ts",
@@ -42,7 +41,8 @@
     "src/app/features/supervisor-meetings/{action-card,meeting-connections}.ts",
     "src/app/features/achievements/*.ts",
     "src/app/core/services/achievements.service.ts",
-    "src/app/shared/components/timer-dial.ts"
+    "src/app/shared/components/timer-dial.ts",
+    "src/app/features/help/*.ts"
   ],
   "templates": [
     "src/app/features/dashboard/**/*.html",
@@ -61,7 +61,8 @@
     "src/app/features/goals/goal-details.html",
     "src/app/features/goals/task-links-picker.html",
     "src/app/features/settings/backup-panel.html",
-    "src/app/features/achievements/*.html"
+    "src/app/features/achievements/*.html",
+    "src/app/features/help/help.html"
   ],
   "javascript": [
     "test/design-system/*.cjs",

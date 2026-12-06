@@ -9,18 +9,20 @@ import { Icon } from './icon/icon';
       >{{ total() ? (current() - 1) * pageSize() + 1 : 0 }}–{{ end() }} of {{ total() }}
       {{ entity() }}</span
     >
-    <label
-      >Per page<select
-        [attr.aria-label]="sizeLabel()"
-        [value]="pageSize()"
-        [disabled]="disabled()"
-        (change)="sizeChanged.emit(+$any($event.target).value)"
+    @if (sizes().length > 1) {
+      <label
+        >Per page<select
+          [attr.aria-label]="sizeLabel()"
+          [value]="pageSize()"
+          [disabled]="disabled()"
+          (change)="sizeChanged.emit(+$any($event.target).value)"
+        >
+          @for (option of sizes(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select></label
       >
-        @for (option of sizes; track option) {
-          <option [value]="option">{{ option }}</option>
-        }
-      </select></label
-    >
+    }
     <div class="row">
       <button
         type="button"
@@ -127,8 +129,10 @@ export class Pagination {
   readonly total = input.required<number>();
   readonly pageChanged = output<number>();
   readonly sizeChanged = output<number>();
-  readonly sizes = [10, 20, 50];
-  readonly pageSize = computed(() => (this.sizes.includes(this.size()) ? this.size() : 10));
+  readonly sizes = input<readonly number[]>([10, 20, 50]);
+  readonly pageSize = computed(() =>
+    this.sizes().includes(this.size()) ? this.size() : this.sizes()[0] || 10,
+  );
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly current = computed(() =>
     Math.max(1, Math.min(Number.isInteger(this.page()) ? this.page() : 1, this.pages())),

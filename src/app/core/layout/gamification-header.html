@@ -16,7 +16,9 @@
     "
     [attr.aria-label]="
       player
-        ? 'Streak: ' + player.currentStreak + ' days. Show details'
+        ? 'Streak: ' +
+          player.currentStreak +
+          (player.currentStreak === 1 ? ' day. Show details' : ' days. Show details')
         : 'Streak unavailable. Show details'
     "
     aria-controls="player-details"
@@ -26,7 +28,10 @@
     <pq-icon
       name="flame"
       [active]="!!player && player.todayActivity.taskCompletionCount > 0"
-    /><span>{{ player ? player.currentStreak : '—' }}<small> days</small></span>
+    /><span
+      >{{ player ? player.currentStreak : '—'
+      }}<small>{{ player?.currentStreak === 1 ? ' day' : ' days' }}</small></span
+    >
   </button>
   <button
     class="indicator xp"
@@ -110,7 +115,7 @@
         <dl>
           <div>
             <dt>Longest streak</dt>
-            <dd>{{ player.longestStreak }} days</dd>
+            <dd>{{ player.longestStreak }} {{ player.longestStreak === 1 ? 'day' : 'days' }}</dd>
           </div>
           <div>
             <dt>Today</dt>

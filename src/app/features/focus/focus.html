@@ -62,8 +62,11 @@
     @if (timer.foreground(); as active) {
       <div class="timer-heading">
         <div class="timer-label">
-          <pq-badge [tone]="active.kind === 'break' ? 'accent' : 'primary'"
-            >{{ active.kind === 'break' ? 'Break' : 'Focus' }} ·
+          <pq-badge [tone]="active.kind === 'break' ? 'accent' : 'primary'">
+            @if (active.kind === 'break') {
+              <pq-icon name="coffee" />
+            }
+            {{ active.kind === 'break' ? 'Break' : 'Focus' }} ·
             {{ active.mode === 'countdown' ? 'Countdown' : 'Stopwatch' }}</pq-badge
           ><span class="state" role="status">{{
             timer.state() === 'running' ? 'Running' : 'Paused'
@@ -81,6 +84,12 @@
                 : 'Independent research')
         }}
       </h2>
+      <pq-timer-dial
+        [value]="timer.display()"
+        [label]="active.mode === 'countdown' ? 'Remaining time' : 'Elapsed time'"
+        [progress]="dialProgress()"
+        [tone]="active.kind === 'break' ? 'break' : 'focus'"
+      />
       <div class="actions timer-actions">
         <button
           type="button"
@@ -109,12 +118,6 @@
           <pq-icon name="stop" />
         </button>
       </div>
-      <pq-timer-dial
-        [value]="timer.display()"
-        [label]="active.mode === 'countdown' ? 'Remaining time' : 'Elapsed time'"
-        [progress]="dialProgress()"
-        [tone]="active.kind === 'break' ? 'break' : 'focus'"
-      />
       @if (active.mode === 'countdown') {
         <p class="muted small">
           {{ duration(timer.foregroundSeconds(), true) }} elapsed ·
@@ -268,9 +271,9 @@
       <p class="muted small">Breaks stay separate from Focus history and task time.</p>
       <div class="break-controls">
         <button class="button" [disabled]="!timer.canStartBreak()" (click)="break(5)">
-          <strong>Short break</strong><span>5 min</span></button
+          <pq-icon name="coffee" /><strong>Short break</strong><span>5 min</span></button
         ><button class="button" [disabled]="!timer.canStartBreak()" (click)="break(15)">
-          <strong>Long break</strong><span>15 min</span>
+          <pq-icon name="coffee" /><strong>Long break</strong><span>15 min</span>
         </button>
       </div>
       @if (timer.snapshot()) {

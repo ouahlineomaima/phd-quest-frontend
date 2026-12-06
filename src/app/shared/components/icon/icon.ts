@@ -13,6 +13,17 @@ const paths: Record<string, readonly string[]> = {
   play: ['m8 4 12 8-12 8Z'],
   pause: ['M8 5v14M16 5v14'],
   stop: ['M6 6h12v12H6z'],
+  coffee: [
+    'M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z',
+    'M17 9h2a3 3 0 0 1 0 6h-2M3 22h16M7 2v3M11 2v3M15 2v3',
+  ],
+  mail: ['M3 5h18v14H3z', 'm3 5 9 7 9-7'],
+  link: [
+    'm9 15 6-6M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 8l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0',
+  ],
+  shield: ['M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6Z', 'm8 12 3 3 5-6'],
+  monitor: ['M3 3h18v14H3zM12 17v4M8 21h8'],
+  globe: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M3 12h18M12 3c6 5 6 13 0 18-6-5-6-13 0-18'],
   timer: ['M10 2h4M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8M12 10v4l3 2'],
   graduation: ['m2 9 10-6 10 6-10 6Z', 'M6 12v6c4 3 8 3 12 0v-6M22 9v9'],
   'chevron-down': ['m6 9 6 6 6-6'],

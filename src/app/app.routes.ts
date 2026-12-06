@@ -1,11 +1,17 @@
 import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { authenticatedGuard, journeyGuard, publicOnlyGuard } from './core/auth/auth.guards';
+import {
+  authenticatedGuard,
+  initializationGuard,
+  journeyGuard,
+  publicOnlyGuard,
+} from './core/auth/auth.guards';
 import { AuthSession } from './core/auth/auth-session';
 import type { Skills } from './features/skills/skills';
 import type { Roadmap } from './features/roadmap/roadmap';
 import type { SupervisorMeetings } from './features/supervisor-meetings/supervisor-meetings';
 import type { Focus } from './features/focus/focus';
+import type { Account } from './features/account/account';
 const leaveSupervision = (component: SupervisorMeetings) => {
   const auth = inject(AuthSession);
   return (
@@ -145,10 +151,21 @@ export const routes: Routes = [
       { path: 'help', loadComponent: () => import('./features/help/help').then((m) => m.Help) },
       {
         path: 'account',
+        canDeactivate: [
+          (component: Account) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              component.accountGeneration !== auth.generation() ||
+              component.canLeave()
+            );
+          },
+        ],
         loadComponent: () => import('./features/account/account').then((m) => m.Account),
       },
       {
         path: 'setup',
+        canActivate: [initializationGuard],
         loadComponent: () => import('./features/account/journey-setup').then((m) => m.JourneySetup),
       },
       {

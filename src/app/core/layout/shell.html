@@ -56,7 +56,7 @@
         (focus.onBreak() ? '' : ' / ' + focus.elapsedDisplay() + ' elapsed')
       "
     >
-      <pq-icon name="clock" /><span class="timer-context"
+      <pq-icon [name]="focus.onBreak() ? 'coffee' : 'clock'" /><span class="timer-context"
         ><strong>{{
           timer.taskTitle ||
             (timer.kind === 'break'

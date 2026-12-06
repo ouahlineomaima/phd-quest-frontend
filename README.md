@@ -57,6 +57,12 @@ The backend protects existing records with quoted `If-Match` versions. Missing/s
 
 ## Themes and accessibility
 
+Review 10 organizes Manage account into Profile, Connected Accounts, and Security & Sessions. Names use explicit focused editors; email, verification and ownership remain read-only. Journey setup is visible only when the authoritative initialization status permits it; Settings retains backup restoration. Help & Guide is searchable by topic and retains the planning toolkit and downloads.
+
+### Backlog — Personal Settings & Customization
+
+Password changes within the account and permanent account deletion are deferred to Personal Settings & Customization. Review 10 does not implement either operation. Existing forgot-password recovery and explicit session revocation remain supported. Future features and fixes must include the Help & Guide impact assessment required by AGENTS.md.
+
 Application notifications share one top-right toast host and `ToastService`. Existing feature signals use the shared notification adapter; command handlers can call the same service directly. Success messages dismiss after six seconds, informational messages after ten seconds, and errors stay until dismissed. Hover and keyboard focus pause expiration. The host remains usable above native action dialogs and fits both themes and mobile screens. Field validation, recovery actions and conflict inspection remain beside their forms.
 
 Skill selection opens a non-modal right-hand details workspace in both tree and list views. Overview contains skill editing, manual proficiency, prerequisites and readiness; Activities contains links and target levels; Evidence contains notes/resources; History contains recorded proficiency changes. Tabs and expanded width persist while switching skills or closing/reopening the panel during the current page visit. The panel header and tabs stay visible while its content scrolls independently; expanded mode preserves the tree beneath it. Mobile uses a content-filling non-modal panel below the global header.
