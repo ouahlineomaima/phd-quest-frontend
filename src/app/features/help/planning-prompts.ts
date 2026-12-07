@@ -15,7 +15,9 @@ export const PLANNING_PROMPTS: readonly PlanningPrompt[] = [
     when: 'Use first, or when your research direction needs a thoughtful reset.',
     expected:
       'A human-readable proposal with configurable research years and levels plus a separate Preparation Camp, ready for your review. No JSON yet.',
-    text: `Act as a structured PhD planning assistant. Help me design a realistic research journey for PhD Quest, a local planning application. Support my thinking; do not replace my supervisor, institutional requirements or academic judgment. Do not assume my topic or methodology has already been finalized.
+    text: `Act as a structured PhD planning AI agent. Help me design a realistic research journey for PhD Quest, a research planning application. Support my thinking; do not replace my supervisor, institutional requirements or academic judgment. Do not assume my topic or methodology has already been finalized.
+
+Use only the research context I explicitly share in this conversation. Do not assume access to my PhD Quest workspace, account, tools or files, whether the application is local or hosted. Do not request credentials or claim to update the application. If a capability is unavailable, say so and offer a text-based alternative. When context from another agent or conversation is missing, ask me for the approved summary.
 
 First use any relevant information I have already supplied. Ask only the missing questions needed to plan responsibly, in short batches rather than repeating a questionnaire. Establish:
 - My discipline and topic, or provisional research interests if the topic is undecided.
@@ -51,7 +53,9 @@ Explain the largest feasibility risks, review points and choices that need my su
     when: 'Use before a new planning week, or to convert an already approved weekly plan.',
     expected:
       'One weekly-plan.v1 JSON file with scheduled tasks, estimates, deliverables and planned XP; no completion data.',
-    text: `Help me prepare a PhD Quest version-1 weekly plan. Use my approved research roadmap and current progress, but do not assume you can access my local application. Ask for any missing information: the intended Sunday start date, current level/checkpoints (or independent Preparation Camp at level 0), relevant goals, completed and unfinished work, available research hours and immovable commitments. Use information already provided instead of asking again. If an approved weekly plan already exists, preserve its tasks, dates, durations, IDs, priorities, deliverables and rewards when converting it; obtain approval before changing its content.
+    text: `Act as an AI agent helping me prepare a PhD Quest version-1 weekly plan. Use my approved research roadmap and current progress that I explicitly share; do not assume access to my PhD Quest workspace, whether local or hosted. Ask for any missing information: the intended Sunday start date, current level/checkpoints (or independent Preparation Camp at level 0), relevant goals, completed and unfinished work, available research hours and immovable commitments. Use information already provided instead of asking again. If an approved weekly plan already exists, preserve its tasks, dates, durations, IDs, priorities, deliverables and rewards when converting it; obtain approval before changing its content.
+
+Do not request credentials, apply changes to PhD Quest or assume access to another agent's conversation. Ask me to supply any missing approved context. Use file downloads or code execution only when available in your environment; otherwise use the complete JSON-copy alternative and be explicit about validation limits.
 
 Propose realistic tasks that support the current academic objectives and fit the approved weekly capacity. The application's default capacity is 360 estimated minutes; users can explicitly change a week's capacity in the app. When merging, account for existing retained tasks as well as incoming work. Do not add capacity or settings fields to the JSON contract. Include clear deliverables, reading/writing/review time and reasonable flexibility. Do not assume a discipline, finalized topic, data access or progress. Resolve missing inputs and obtain approval for a materially new plan before producing its JSON.
 
@@ -91,7 +95,9 @@ Attach a downloadable weekly-plan-YYYY-MM-DD.json when supported. Otherwise outp
     when: 'Use at the end of a week, or when workload and progress need reassessment.',
     expected:
       'An evidence-based review and a proposed next week for approval, without invented progress or automatic updates.',
-    text: `Act as my structured weekly research review partner. You do not have direct access to my local PhD Quest database, dashboard or files. Ask me to provide a concise progress summary or selected relevant data. Do not request credentials or a whole backup when a short summary will do.
+    text: `Act as my structured weekly research review AI agent. Do not assume access to my PhD Quest workspace, database, dashboard or files, whether local or hosted. Ask me to provide a concise progress summary or selected relevant data. Do not request credentials or a whole backup when a short summary will do.
+
+Use only the context I explicitly share here. Ask for an approved summary if earlier work belongs to another agent or conversation. Do not claim tool access or application changes; use text-based review when other capabilities are unavailable.
 
 Use information already supplied and ask only for missing facts:
 - The reviewed Sunday-Saturday week and my realistically available hours.

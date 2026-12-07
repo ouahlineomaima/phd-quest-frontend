@@ -77,9 +77,6 @@ fresh backups and deployment acceptance are future operator gates, not passed ch
 
 ## Limitations and deferred work
 
-- **Next feature:** refine remaining AI Agent Toolkit content/instructions consistently
-  with platform-independent terminology; ChatGPT is an example alongside other compatible
-  agents. Record this backlog now; do not implement that content cycle during closure.
 - **Personal Settings & Customization:** password changes and permanent account deletion.
 - Skill/category restore endpoints remain unavailable; existing ordering is per-record,
   with explicit partial-save recovery rather than atomic bulk reorder. No level reordering.
@@ -121,3 +118,31 @@ documentation/workflow only. Screenshots/logs stay ignored in each repository's 
 verified full recovery snapshot and identity/index preflight in the upgrade runbook, separate
 publication/deployment approval, and explicit per-workspace conversion where needed. No
 production readiness check or data preservation fingerprint was invented for this closure.
+
+## Completed content refinement and release policy — 7 December 2026
+
+The complete AI Agent Toolkit was audited: all four prompt bodies, purpose/use/output
+metadata, generation alternatives, guide instructions, copy feedback and JSON examples.
+The bodies had no remaining ChatGPT-only commands; the refinement removes local-only
+access assumptions and makes each copied prompt's AI-agent role, explicit context sharing,
+capability limits and cross-conversation handoff clear. ChatGPT, Claude and Gemini remain
+examples in the guide, not mandatory platforms. The task/contract sections, prompt IDs,
+ordering, metadata, JSON examples, XP guidance and confirmation safeguards are preserved.
+
+**Help & Guide impact: updated.** The full content refinement is completed and removed
+from deferred improvements. Password changes/permanent deletion and the other documented
+limitations remain deferred. Historical consolidation results above are reused; only focused
+content/copy regressions and frontend quality/build checks are run for this refinement.
+
+**Feature 3.13 is closed locally. Production deployment is intentionally deferred.**
+Continue development on `main` with local commits. Do not push, create production PRs,
+merge or deploy until explicit approval for those actions. Working GitHub authentication
+and the prepared upgrade runbook do not provide standing release authorization. Both
+repositories' development guidelines and operations documentation carry this policy.
+
+Refinement verification: **PASS** — five content/contract checks, six focused Node
+regression results, and two synthetic browser groups covering desktop/mobile navigation,
+all four complete prompt copies and unchanged stored demo research. Frontend production
+build, configured lint, changed-file formatting and whitespace checks pass. Backend changes
+are documentation only; its previously accepted build evidence is reused. No full
+consolidation suite, live-provider test, production operation or migration was repeated.

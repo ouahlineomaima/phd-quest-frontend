@@ -1,4 +1,6 @@
-export const FLEXIBLE_ROADMAP_PROMPT = `Convert my explicitly approved research journey into a PhD Quest version-2 roadmap JSON file. If the approved journey is missing, ask for it first. Do not invent approved research or completed work.
+export const FLEXIBLE_ROADMAP_PROMPT = `Act as an AI agent converting my explicitly approved research journey into a PhD Quest version-2 roadmap JSON file. If the approved journey is missing, ask for it first. Do not invent approved research or completed work.
+
+Use only the approved context I explicitly share here; do not assume access to my PhD Quest workspace, credentials, files or another agent's conversation. Do not apply changes to the application. File downloads and code execution depend on your environment: use them only when available, otherwise provide the complete JSON code block and review its structure without claiming server validation.
 
 Use this exact contract:
 - Root: schemaVersion: 2, roadmapId (lowercase hyphenated slug, max 100), title (nonblank, max 160), years, levels.

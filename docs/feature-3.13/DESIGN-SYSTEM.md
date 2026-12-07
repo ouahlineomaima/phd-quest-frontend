@@ -248,8 +248,8 @@ selector, expandable content, deep links, no-results guidance and full-prompt co
 
 **AI Agent Toolkit** is the shared name; ChatGPT, Claude and Gemini are examples. Capabilities
 such as downloads/code execution depend on the agent; preserve JSON-copy alternatives and
-manual confirmation. Further platform-independent content refinement is a **next-feature**
-backlog item, not work for this consolidation. Password changes and permanent account deletion
+manual confirmation. The complete four-prompt content audit and platform-independent working
+boundaries are completed in the final closure refinement on 7 December 2026. Password changes and permanent account deletion
 remain deferred to **Personal Settings & Customization**.
 
 Both repositories' AGENTS.md require a Help & Guide impact assessment for every feature, fix

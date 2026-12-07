@@ -101,6 +101,9 @@ Task cards expose actions through a three-dot menu, description editing through 
 
 ## Deferred improvements
 
-- Next feature: refine remaining AI Agent Toolkit content with platform-independent terminology; ChatGPT is an example alongside other compatible agents. Do not implement that content cycle as part of Feature 3.13 closure.
 - Personal Settings & Customization: password changes and permanent account deletion. Existing forgot-password recovery and session revocation remain supported.
 - Every future feature, fix or UX change requires the same-cycle Help & Guide impact assessment and report required by AGENTS.md.
+
+## Local closure and release policy
+
+Feature 3.13 is closed locally, including the complete AI Agent Toolkit content audit on 7 December 2026. ChatGPT, Claude and Gemini are examples of compatible agents; copied prompts do not require a particular platform. Production deployment is intentionally deferred. Continue development on main with local commits; no push, production PR, merge or deployment until explicit approval for those actions.
