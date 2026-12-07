@@ -64,3 +64,6 @@ export const NAVIGATION_GROUPS = ['Workspace', 'Research', 'Progress'].map((titl
   title,
   links: NAVIGATION.filter((link) => link.group === title),
 }));
+
+// Retain route metadata for page titles/breadcrumbs; these links live in the profile menu.
+export const PROFILE_NAVIGATION = NAVIGATION.filter((link) => link.group === 'Utility');

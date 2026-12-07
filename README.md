@@ -103,7 +103,8 @@ Task cards expose actions through a three-dot menu, description editing through 
 
 Feature 3.14 adds the local [Activity page, streak calendar and shared heatmaps](docs/feature-3.14/ACTIVITY.md),
 including independent date navigation and recorded-history coverage. Production publication
-remains deferred; use the isolated UX-demo account for manual acceptance.
+remains deferred. Feature 3.14 and its navigation refinements are completed and manually
+accepted locally; see the acceptance record linked above.
 
 ## Deferred improvements
 
@@ -112,4 +113,4 @@ remains deferred; use the isolated UX-demo account for manual acceptance.
 
 ## Local closure and release policy
 
-Feature 3.13 is closed locally, including the complete AI Agent Toolkit content audit on 7 December 2026. ChatGPT, Claude and Gemini are examples of compatible agents; copied prompts do not require a particular platform. Production deployment is intentionally deferred. Continue development on main with local commits; no push, production PR, merge or deployment until explicit approval for those actions.
+Feature 3.13 is closed locally, including the complete AI Agent Toolkit content audit on 7 December 2026. ChatGPT, Claude and Gemini are examples of compatible agents; copied prompts do not require a particular platform. Production deployment is intentionally deferred. Continue development on main with uncommitted changes until explicit commit approval; commit, push, PR, merge and deployment each require explicit approval.

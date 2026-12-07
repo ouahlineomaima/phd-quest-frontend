@@ -128,3 +128,38 @@ spacing, with no navigation, metric, historical coverage or workflow changes.
 Verification: all three gaps measure 24px in dark/light modes at 1440×900, 1280×600 and
 390×844. Both sections remain in one card, with no document overflow or research writes.
 Frontend production build, configured lint and changed-file formatting pass.
+
+### Profile navigation and metric alignment
+
+Settings and Help & Guide move from the sidebar into the existing profile dropdown, before
+Sign out, using the shared menu-item style and existing icons. Their routes, permissions and
+title/breadcrumb metadata are retained. Sidebar styles, groups, dimensions and collapse
+behavior are unchanged. Both Activity and Dashboard heatmap metric controls align right.
+
+**Help & Guide impact: updated** in getting started, backup recovery, account navigation
+and Activity instructions. The Design System records the profile-menu placement and metric
+alignment. No backend behavior or data changes are involved.
+
+The updated workflow in both repositories' AGENTS.md requires explicit approval before
+staging/committing or publishing changes. Related refinements remain uncommitted for grouping;
+no commit, push, PR, merge or deployment is performed for this refinement.
+
+Verification: frontend production build, configured lint and changed-file formatting pass.
+Five read-only browser groups cover profile menu order, keyboard/click routing, route titles,
+sidebar groups/collapse, both right-aligned metric controls and dark/light layouts at 1440,
+1280 and 390px. Stored synthetic research is unchanged. Sidebar styles and route definitions
+have no changes. The frontend dev process was restarted to clear a stale incremental template;
+the backend application was not changed or restarted. Changes remain unstaged and uncommitted.
+
+## Feature 3.14 closure — user accepted
+
+The user confirms manual acceptance of Feature 3.14, its final spacing/heatmap refinements
+and the profile navigation changes. Feature 3.14 is **completed and closed locally**.
+Accepted automated evidence above is reused; no regression suites or provider tests are
+repeated for documentation closure. Production publication remains deferred. Physical-device,
+screen-reader and live production checks were not executed and are not marked as passed.
+
+The user explicitly authorizes local closure commits only. This approval includes the
+accepted navigation and commit-approval guidelines in both repositories. It does not authorize
+committing Feature 3.15, pushing, creating PRs, merging or deploying. Earlier uncommitted/pending
+statements above describe their historical checkpoints; this section records final acceptance.

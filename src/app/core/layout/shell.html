@@ -182,20 +182,6 @@
           </nav>
         }
       </div>
-      <nav class="utility-navigation" aria-label="Settings and support">
-        @for (link of utilityLinks; track link.path) {
-          <a
-            [routerLink]="link.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [attr.aria-label]="link.label"
-            [pqTooltip]="collapsed() && !mobile() ? link.label : ''"
-            (click)="closeDrawer()"
-            ><pq-icon [name]="link.icon" /><span class="nav-text">{{ link.label }}</span
-            ><span class="active-dot" aria-hidden="true"></span
-          ></a>
-        }
-      </nav>
     </div>
   </aside>
   <main id="main-content" tabindex="-1" [attr.inert]="mobile() && drawer() ? '' : null">

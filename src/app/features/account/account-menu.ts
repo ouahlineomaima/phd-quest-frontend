@@ -5,6 +5,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ResearchScope } from '../../core/auth/research-scope';
 import { Icon } from '../../shared/components/icon/icon';
 import { Popover } from '../../shared/components/popover';
+import { PROFILE_NAVIGATION } from '../../core/navigation/navigation';
 @Component({
   selector: 'pq-account-menu',
   standalone: true,
@@ -48,6 +49,11 @@ import { Popover } from '../../shared/components/popover';
       @if (canInitialize()) {
         <a role="menuitem" class="pq-menu-item" routerLink="/app/setup" (click)="menu.close(false)"
           ><pq-icon name="roadmap" />Journey setup</a
+        >
+      }
+      @for (link of profileLinks; track link.path) {
+        <a role="menuitem" class="pq-menu-item" [routerLink]="link.path" (click)="menu.close(false)"
+          ><pq-icon [name]="link.icon" />{{ link.label }}</a
         >
       }
       <hr class="pq-menu-separator" />
@@ -151,6 +157,7 @@ import { Popover } from '../../shared/components/popover';
   ],
 })
 export class AccountMenu {
+  readonly profileLinks = PROFILE_NAVIGATION;
   private readonly scope = inject(ResearchScope);
   private readonly auth = inject(AuthSession);
   private readonly router = inject(Router);

@@ -47,7 +47,8 @@
   margin-bottom: var(--space-16);
 }
 .metric-tabs {
-  display: inline-flex;
+  display: flex;
+  justify-content: flex-end;
   flex-wrap: wrap;
   border: 0;
   border-radius: var(--radius-8);

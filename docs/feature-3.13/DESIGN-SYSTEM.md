@@ -54,7 +54,10 @@ than extracting global abstractions merely because selectors or labels look simi
 
 - Keep the original logo exclusively in the header. Desktop header targets 56–64px at
   normal text size; compact variants/wrapping preserve controls, statistics and the timer.
-- Preserve Workspace/Research/Progress navigation groups and Settings/Help utilities.
+- Preserve Workspace/Research/Progress sidebar navigation groups. Settings and Help & Guide
+  belong in the existing profile dropdown before Sign out, with shared menu-item icons and
+  styling. Retain their route metadata for page titles/breadcrumbs. This move must not add
+  header controls or change sidebar dimensions, spacing, typography or collapse behavior.
   Sidebar text matches the approved production reference: 0.75rem, weight 500. Compact
   width/height variants change spacing, not labels, grouping or active-state identity.
 - The small circular collapse control follows the sidebar/main border, half on either
@@ -270,7 +273,8 @@ has a complete accessible label and selection outline; Enter/Space and tap selec
 Use a fluid grid across available card width, consistent gaps and responsive minimum cell
 sizes. Compact rolling widgets cap row height without leaving unused horizontal space;
 narrow/coarse-pointer views scroll instead of shrinking targets. Keep metric selectors
-secondary (small type, compact padding); the activity grid is the dominant element.
+secondary (small type, compact padding) and right-aligned in Activity and Dashboard;
+the activity grid is the dominant element.
 `pqTooltipHeading` optionally adds a muted date heading above a semibold selected-metric
 value. Both lines use text nodes, never raw HTML, and retain the shared single-owner,
 hover/focus, Escape, scroll and destruction lifecycle. Existing plain tooltips are unchanged.

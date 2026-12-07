@@ -57,7 +57,6 @@ export class Shell {
   readonly focus = inject(FocusTimer);
   readonly links = NAVIGATION;
   readonly groups = NAVIGATION_GROUPS;
-  readonly utilityLinks = NAVIGATION.filter((link) => link.group === 'Utility');
   readonly health = inject(HealthService);
   readonly collapsed = signal(false);
   readonly drawer = signal(false);

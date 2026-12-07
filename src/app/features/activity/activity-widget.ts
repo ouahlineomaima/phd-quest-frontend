@@ -65,6 +65,7 @@ import type { ActivityMetric, ActivityRange } from './activity.models';
       }
       .widget-metrics {
         display: flex;
+        justify-content: flex-end;
         gap: 2px;
         margin-bottom: var(--space-12);
       }
