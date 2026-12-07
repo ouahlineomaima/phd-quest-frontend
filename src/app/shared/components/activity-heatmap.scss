@@ -1,0 +1,111 @@
+:host {
+  display: block;
+  min-width: 0;
+  --cell: 11px;
+  --gap: 3px;
+}
+.heatmap-scroll {
+  overflow-x: auto;
+  padding: 3px 3px 8px;
+}
+.heatmap {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  min-width: 0;
+}
+.week-column,
+.weekday-labels {
+  display: grid;
+  grid-template-rows: 18px repeat(7, var(--cell));
+  gap: var(--gap);
+}
+.weekday-labels {
+  color: var(--muted);
+  font-size: 9px;
+  padding-right: 5px;
+}
+.month-label {
+  font-size: 9px;
+  color: var(--muted);
+  width: var(--cell);
+  overflow: visible;
+  white-space: nowrap;
+}
+.heat-cell,
+.padding-cell {
+  width: var(--cell);
+  height: var(--cell);
+  flex: 0 0 auto;
+  border-radius: 2px;
+}
+.heat-cell {
+  display: inline-block;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  padding: 0;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+.heat-cell[data-level='1'] {
+  background: color-mix(in srgb, var(--success) 28%, var(--surface));
+}
+.heat-cell[data-level='2'] {
+  background: color-mix(in srgb, var(--success) 48%, var(--surface));
+}
+.heat-cell[data-level='3'] {
+  background: color-mix(in srgb, var(--success) 73%, var(--surface));
+}
+.heat-cell[data-level='4'] {
+  background: var(--success);
+}
+.heat-cell[data-period='before-history'],
+.heat-cell[data-period='no-history'] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 2px,
+    var(--border) 2px,
+    var(--border) 3px
+  );
+  border-style: dashed;
+}
+.heat-cell[data-period='future'] {
+  background: transparent;
+  border-style: dotted;
+  opacity: 0.6;
+}
+.heat-cell.today {
+  border-color: var(--primary);
+}
+.heat-cell.selected {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 1px;
+}
+.heat-cell:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  margin-top: var(--space-8);
+  font-size: 10px;
+  color: var(--muted);
+}
+.heat-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.focus-unit-note {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: var(--space-8);
+}
+@media (pointer: coarse) {
+  :host {
+    --cell: 24px;
+    --gap: 4px;
+  }
+}

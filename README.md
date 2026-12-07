@@ -99,6 +99,12 @@ Manual planning uses one shared editor from Weekly Plan and the global Quick cre
 
 Task cards expose actions through a three-dot menu, description editing through Edit task, and independently collapsible Deliverable & linked goals sections expanded by default. Shared violet-outline creation controls and responsive execution controls preserve timer continuity. Planning retains precise duration inputs, advisory XP/custom rewards, protected history and atomic workload adjustments. Legacy JSON `objectives` remains the v1 transport for Weekly Goal titles; no new root `goals` property is accepted. Version-1 restore previews disclose deterministic legacy migration and preserve source history. See Help → Weekly planning and the backend backup guide for recovery instructions.
 
+## Activity review — Feature 3.14
+
+Feature 3.14 adds the local [Activity page, streak calendar and shared heatmaps](docs/feature-3.14/ACTIVITY.md),
+including independent date navigation and recorded-history coverage. Production publication
+remains deferred; use the isolated UX-demo account for manual acceptance.
+
 ## Deferred improvements
 
 - Personal Settings & Customization: password changes and permanent account deletion. Existing forgot-password recovery and session revocation remain supported.

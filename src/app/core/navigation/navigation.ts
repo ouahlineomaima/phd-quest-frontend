@@ -31,6 +31,13 @@ export const NAVIGATION = [
     group: 'Research',
   },
   {
+    path: '/app/activity',
+    title: 'Activity',
+    label: 'Activity',
+    icon: 'calendar',
+    group: 'Progress',
+  },
+  {
     path: '/app/achievements',
     title: 'Achievements',
     label: 'Achievements',

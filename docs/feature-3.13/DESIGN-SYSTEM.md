@@ -259,3 +259,24 @@ as implemented. Use isolated synthetic data; public previews never access privat
 
 For accepted evidence, limitations and release boundaries see [final acceptance](FINAL-ACCEPTANCE.md)
 and the backend [upgrade runbook](../../../phd-quest-backend/docs/feature-3.13/UPGRADE.md).
+
+## Activity heatmaps and calendar navigation — Feature 3.14
+
+Reuse `ActivityHeatmap` for yearly and compact rolling-range views: seven Sunday-first rows,
+correct month labels, one roving keyboard stop with arrow/Home/End movement, shared dismissible
+tooltips and native scrolling. Coarse-pointer cells have a 24px target. Every selectable day
+has a complete accessible label and selection outline; Enter/Space and tap select it.
+
+Keep period controls compact, clearly named and independent for each visualization. Shared
+selected-day state must not move another visualization's displayed period. Current-week
+views remain tied to the authoritative application date. Label lifetime versus selected-year
+statistics explicitly. Reuse shared `Pagination` with the server's five-item default and
+bounded sizes; filters act on the server and reset pages. Aggregate totals never depend on pages.
+
+Heatmap intensity is presentation only: XP 0/1–5/6–15/16–30/31+, tasks 0/1/2/3–4/5+,
+Focus minutes 0/1–15/16–30/31–60/61+. Round positive Focus minutes up for intensity only;
+retain measured seconds in details. Always show the numeric legend with units. Distinguish
+recorded zero, unavailable stripes, future dots and selection with pattern/border as well as
+color. Null historical information must not become an invented zero. No motion or chart
+library is needed. Private caches belong to the authenticated shell and must be invalidated
+on research changes and discarded on authentication/workspace transitions.

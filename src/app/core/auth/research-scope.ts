@@ -14,6 +14,7 @@ import { ToastService } from '../services/toast.service';
 import { PlanningApi, PlanningEvents } from '../../features/weekly-plan/services/planning-api';
 import { WeeklyPlansApi } from '../../features/weekly-plan/services/weekly-plans.service';
 import { TaskCardDetailsState } from '../../features/weekly-plan/components/plan-task';
+import { ActivityData } from '../services/activity.service';
 
 @Injectable()
 export class ResearchScope {
@@ -136,6 +137,7 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
   FocusTimer,
   GamificationState,
   AchievementsState,
+  ActivityData,
   HealthService,
   PlanningApi,
   PlanningEvents,

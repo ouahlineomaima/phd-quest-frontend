@@ -140,6 +140,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
       },
       {
+        path: 'activity',
+        loadComponent: () => import('./features/activity/activity').then((m) => m.Activity),
+      },
+      {
         path: 'achievements',
         loadComponent: () =>
           import('./features/achievements/achievements').then((m) => m.Achievements),

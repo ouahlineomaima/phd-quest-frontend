@@ -606,6 +606,94 @@
     <section
       data-help-topic
       tabindex="-1"
+      id="activity-guide"
+      [hidden]="!visible('activity-guide')"
+      aria-labelledby="activity-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'activity-guide' || !!search().trim()"
+      >
+        <summary><h2 id="activity-guide-title">Activity, streak calendar and heatmap</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Open <a routerLink="/app/activity">Activity</a> from Progress in the sidebar. Current
+              and longest streak are lifetime statistics. Active days and consistency use the
+              selected heatmap year. Qualifying task completion transitions, including recompletion,
+              establish streak eligibility; Focus, XP and validation alone do not qualify.
+            </p>
+            <p>
+              The yearly heatmap has Sunday–Saturday rows. Choose XP earned, Tasks or Focus without
+              another request. Its year arrows and dropdown are independent of the monthly
+              calendar's month/year selectors. Both views select the same daily details without
+              moving the other view. The weekly streak always shows the current Sunday–Saturday
+              week. Today returns the calendar and selected day to today without changing the
+              heatmap year.
+            </p>
+            <details class="pq-disclosure">
+              <summary>Metrics, intensity and consistency</summary>
+              <p>
+                XP is recorded earnings, not potential rewards. Tasks count first completions by
+                week/task identity once, including zero-XP tasks with a retained first marker.
+                Reopening or recompletion does not count another first completion or award XP again.
+                Measured Focus is attributed to session end, includes independent sessions and
+                excludes breaks, discarded and unfinished sessions, correction values and time
+                applied to tasks.
+              </p>
+              <p>
+                Five intensity levels: XP 0 / 1–5 / 6–15 / 16–30 / 31+; tasks 0 / 1 / 2 / 3–4 / 5+;
+                Focus minutes 0 / 1–15 / 16–30 / 31–60 / 61+. Positive fractional Focus minutes
+                round up for intensity only: 30 seconds belongs to 1–15 minutes, while the tooltip
+                and daily totals still show 30 measured seconds. The legend changes with the
+                selected metric.
+              </p>
+              <p>
+                Consistency is qualifying active days divided by eligible elapsed days in the
+                selected year, rounded to two percentage decimals. Future days and days before the
+                earliest retained activity are excluded. A missing denominator shows unavailable,
+                not 0%. Current streak may continue from yesterday when today has no qualifying
+                activity.
+              </p>
+            </details>
+            <details class="pq-disclosure">
+              <summary>Dates, daily records and historical limits</summary>
+              <p>
+                Hover or focus a heatmap day for its date, all metrics and streak eligibility. Arrow
+                keys move by day (up/down) or week (left/right); Home/End move to the range edges.
+                Press Enter/Space or tap a date to select it. Stripes mean unavailable history, dots
+                mean future dates, solid zero cells mean no retained dated records, and an outline
+                marks selection.
+              </p>
+              <p>
+                Daily totals are independent of the event filter and page. Event lists use
+                server-side type filtering and pagination, initially five events. Goal/checkpoint
+                validation events appear only for reliable retained first-validation dates; they do
+                not reconstruct every validation/reopening transition. Automatic synchronization
+                follows successful research changes and backup restoration; no manual refresh or
+                mutation is needed.
+              </p>
+              <p>
+                All dates use the application's Africa/Casablanca attribution, not the browser
+                timezone or task's scheduled date. Journey start is explicitly an
+                earliest-retained-activity fallback, not the actual PhD start date. Old backups may
+                lack dated records; deleted zero-XP tasks, removed goals and replaced checkpoints
+                cannot be reconstructed. Zero means no retained records, not proof that no work
+                occurred. Empty journeys show unavailable history and consistency.
+              </p>
+              <p>
+                The Dashboard's compact Research consistency widget shows the rolling last 84 days
+                with the same heatmap and thresholds. Select a day there and use View activity to
+                open its details.
+              </p>
+            </details>
+          </pq-card>
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
       id="recovery-guide"
       [hidden]="!visible('recovery-guide')"
       aria-labelledby="recovery-guide-title"

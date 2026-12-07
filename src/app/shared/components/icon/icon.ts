@@ -1,6 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 
 const paths: Record<string, readonly string[]> = {
+  circle: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
+  bolt: ['m13 2-9 12h7l-1 8 10-12h-7Z'],
   search: ['M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15', 'm16 16 5 5'],
   refresh: ['M20 11a8 8 0 1 0-2.3 6.3', 'M20 4v7h-7'],
   user: ['M20 21v-2a7 7 0 0 0-14 0v2', 'M13 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
