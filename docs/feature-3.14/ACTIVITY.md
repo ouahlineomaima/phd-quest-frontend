@@ -4,18 +4,23 @@ Local implementation on `main`; no production release, backend changes or migrat
 Uses the exact [backend contract](../../../phd-quest-backend/docs/feature-3.14/ACTIVITY-API.md).
 
 Activity is in the sidebar's Progress group at `/app/activity`. Section order is statistics,
-current Sunday–Saturday streak, yearly heatmap, independent monthly calendar and selected-day
-details. Current/longest streak are lifetime; active days and consistency use the heatmap year.
+current Sunday–Saturday streak, yearly heatmap and independent monthly calendar with selected-day
+details in the same card. Current/longest streak are lifetime; active days and consistency use the heatmap year.
 Year/calendar controls never move one another; selecting any date changes only daily details.
-The Dashboard reuses the same heatmap and private service for the rolling last 84 days.
+The Dashboard reuses the same heatmap and private service for the rolling last 84 days, below
+Today's focus. Both year dropdowns use the same fixed inclusive current-year ±20 window
+(41 ascending options), independently selected; arrows stop at its boundaries.
 
 The heatmap has five fixed levels for XP (0/1–5/6–15/16–30/31+), tasks
 (0/1/2/3–4/5+) and Focus minutes (0/1–15/16–30/31–60/61+). Positive Focus minutes
 round up for intensity only, so sub-minute work is visible; measured time remains unchanged.
 Every metric arrives together. Switching metrics is local and changes the numeric legend.
-Tooltips show all recorded metrics, date and streak eligibility. Keyboard arrows navigate
+Structured tooltips show a date heading and the exact selected metric only; missing/future
+values remain explicit. Detailed definitions and coverage explanations live in Help & Guide.
+Keyboard arrows navigate
 days vertically/weeks horizontally, Home/End reach range edges and Enter/Space selects.
-Coarse-pointer cells are 24px, with horizontal scrolling and tap selection.
+Cells fill available card width responsively, with bounded row heights for compact widgets.
+Coarse-pointer cells remain at least 24px, with native horizontal scrolling and tap selection.
 
 The selected day uses the authoritative detail endpoint, independently of server-filtered
 event pagination (five by default, optional 10/20/50). Date/filter changes reset its page.
@@ -78,3 +83,35 @@ the existing synthetic UX-demo account. No implementation blocker remains. Histo
 coverage limits, the partial-event-density verification limitation above and physical-device /
 assistive-technology checks remain explicit. No push, production PR, deployment or migration
 is performed. Stop for manual acceptance; production remains unchanged.
+
+## Manual acceptance refinements — 7 December 2026
+
+The shared heatmap now fills its card using fluid columns and bounded row heights, while
+minimum cell sizes preserve native overflow and 24px touch targets. Compact metric controls
+leave the grid dominant. Tooltips use the shared optional structured-heading API: readable
+date above the exact selected metric only, with concise unavailable/future values. Numeric
+legends retain status indicators in both views; explanatory paragraphs and the selected-date
+shortcut row are removed. Detailed semantics remain in the updated Help & Guide.
+
+Both independent year selectors have exactly 41 options (current authoritative year −20
+through +20). Year arrows and calendar month rollover stop at those bounds; future years
+remain visible with explicit future cells. Daily totals/events now sit below a divider in
+the calendar card, with a selected-date header and tighter typography. Filtering, server
+pagination, first-completion/XP rules, private-state handling and date attribution are unchanged.
+Dashboard consistency sits directly below Today's focus in a two-row column group, leaving
+the adjacent column available to its existing cards. No API or backend changes are needed.
+
+**Help & Guide impact: updated** for fixed-year navigation, selected-metric tooltips,
+integrated details and Dashboard placement. The Design System records the fluid-grid,
+structured-tooltip and compact-calendar patterns. Existing metric/coverage definitions and
+JSON contracts are preserved.
+
+Refinement evidence: eight focused Node results and six read-only browser groups pass.
+Browser checks cover fixed options/boundaries, independence, future rendering, fluid sizing,
+structured and plain tooltip dismissal, integrated details, Dashboard placement, dark/light
+desktop/mobile layouts, touch targets and unchanged stored synthetic research. Existing
+pagination evidence above is reused rather than rerunning backend tests. Physical devices,
+screen readers and production verification remain unexecuted. Final frontend production build,
+configured lint, changed-file formatting/whitespace and secret/private-artifact checks pass.
+Local manual acceptance is pending;
+no push, production PR, deployment or migration is performed.

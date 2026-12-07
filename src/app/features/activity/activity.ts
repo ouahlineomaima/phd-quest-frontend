@@ -106,20 +106,10 @@ export class Activity {
   readonly date = researchDate;
   readonly duration = focusDuration;
   readonly status = dayStatus;
-  readonly heatmapYears = computed(() =>
-    yearChoices(
-      this.heatmapYear(),
-      this.today(),
-      this.year.value()?.summary.meta.availableFrom ?? null,
-    ),
-  );
-  readonly calendarYears = computed(() =>
-    yearChoices(
-      this.calendarYear(),
-      this.today(),
-      this.year.value()?.summary.meta.availableFrom ?? null,
-    ),
-  );
+  readonly heatmapYears = computed(() => yearChoices(this.today()));
+  readonly calendarYears = this.heatmapYears;
+  readonly minYear = computed(() => this.heatmapYears()[0]);
+  readonly maxYear = computed(() => this.heatmapYears()[40]);
   readonly calendarPadding = computed(() =>
     Array.from(
       { length: dateWeekday(monthRange(this.calendarYear(), this.calendarMonth()).from) },
@@ -175,6 +165,11 @@ export class Activity {
           }),
           (value) => {
             this.today.set(value.summary.meta.today);
+            // Keep both independent selections within the authoritative year's fixed window.
+            const clamp = (year: number) =>
+              Math.max(this.minYear(), Math.min(this.maxYear(), year));
+            this.heatmapYear.update(clamp);
+            this.calendarYear.update(clamp);
             this.weekBounds.set(
               value.summary.currentWeek.startDate + ':' + value.summary.currentWeek.endDate,
             );
@@ -253,11 +248,13 @@ export class Activity {
     this.pageSize.set(size);
   }
   changeHeatmapYear(delta: number) {
-    this.heatmapYear.update((year) => Math.max(1900, Math.min(9998, year + delta)));
+    this.heatmapYear.update((year) =>
+      Math.max(this.minYear(), Math.min(this.maxYear(), year + delta)),
+    );
   }
   changeCalendar(delta: number) {
     const next = moveMonth(this.calendarYear(), this.calendarMonth(), delta);
-    if (next.year >= 1900 && next.year <= 9998) {
+    if (next.year >= this.minYear() && next.year <= this.maxYear()) {
       this.calendarYear.set(next.year);
       this.calendarMonth.set(next.month);
     }

@@ -134,13 +134,17 @@ export function moveMonth(year: number, month: number, delta: number) {
   const value = new Date(Date.UTC(year, month + delta, 1));
   return { year: value.getUTCFullYear(), month: value.getUTCMonth() };
 }
-export function yearChoices(current: number, today: string, earliest: string | null): number[] {
-  const start = Math.max(
-    1900,
-    Math.min(current, Number(earliest?.slice(0, 4) ?? today.slice(0, 4))),
-  );
-  const end = Math.min(9998, Math.max(current, Number(today.slice(0, 4)) + 1));
-  return Array.from({ length: end - start + 1 }, (_, i) => end - i);
+export function yearChoices(today: string): number[] {
+  const current = Number(today.slice(0, 4));
+  return Array.from({ length: 41 }, (_, i) => current - 20 + i);
+}
+export function activityMetricValue(day: ActivityDay, metric: ActivityMetric): string {
+  const label = metric === 'xp' ? 'XP' : metric === 'tasks' ? 'Tasks' : 'Focus';
+  if (!day.metrics) return `${day.period === 'future' ? 'Future' : 'Unavailable'} · ${label}`;
+  if (metric === 'xp') return `${day.metrics.xpEarned} XP earned`;
+  if (metric === 'tasks')
+    return `${day.metrics.tasksCompleted} ${day.metrics.tasksCompleted === 1 ? 'task' : 'tasks'} completed`;
+  return `${focusDuration(day.metrics.focusSeconds)} Focus`;
 }
 export function heatmapColumns(days: ActivityDay[]): (ActivityDay | null)[][] {
   if (!days.length) return [];

@@ -49,6 +49,12 @@
   gap: var(--space-16);
   align-items: start;
 }
+.focus-stack {
+  display: grid;
+  grid-row: span 2;
+  gap: var(--space-16);
+  min-width: 0;
+}
 .widget {
   min-width: 0;
 }
@@ -507,6 +513,7 @@
   }
   .overview,
   .widget-grid,
+  .focus-stack,
   .metrics {
     gap: var(--space-12);
   }

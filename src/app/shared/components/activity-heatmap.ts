@@ -6,7 +6,7 @@ import {
   WEEKDAYS,
   METRIC_LEGENDS,
   dayStatus,
-  focusDuration,
+  activityMetricValue,
   heatmapColumns,
   intensity,
 } from '../../features/activity/activity.models';
@@ -21,7 +21,13 @@ import type { ActivityDay, ActivityMetric } from '../../features/activity/activi
       tabindex="0"
       [attr.aria-label]="label() + '. Scroll horizontally to see all dates.'"
     >
-      <div class="heatmap" [class.compact]="compact()" role="group" [attr.aria-label]="label()">
+      <div
+        class="heatmap"
+        [class.compact]="compact()"
+        [style.--weeks]="columns().length"
+        role="group"
+        [attr.aria-label]="label()"
+      >
         <div class="weekday-labels" aria-hidden="true">
           <span></span>
           @for (day of weekdays; track day) {
@@ -46,7 +52,8 @@ import type { ActivityDay, ActivityMetric } from '../../features/activity/activi
                   [attr.aria-label]="description(day)"
                   [attr.aria-pressed]="selected() === day.date"
                   [attr.tabindex]="day.date === focusDate() ? 0 : -1"
-                  [pqTooltip]="description(day)"
+                  [pqTooltip]="value(day, metric())"
+                  [pqTooltipHeading]="date(day.date, true)"
                   (focus)="focused = day.date"
                   (click)="dateSelected.emit(day.date)"
                   (keydown)="navigate($event, day.date)"
@@ -65,16 +72,9 @@ import type { ActivityDay, ActivityMetric } from '../../features/activity/activi
           ><i class="heat-cell" [attr.data-level]="level" aria-hidden="true"></i>{{ text }}</span
         >
       }
-      @if (!compact()) {
-        <span><i class="heat-cell" data-period="no-history" aria-hidden="true"></i>Unavailable</span
-        ><span><i class="heat-cell" data-period="future" aria-hidden="true"></i>Future</span>
-      }
-    </div>
-    @if (metric() === 'focus') {
-      <p class="focus-unit-note">
-        Positive minutes round up for intensity only; details keep measured time.
-      </p>
-    }`,
+      <span><i class="heat-cell" data-period="no-history" aria-hidden="true"></i>Unavailable</span
+      ><span><i class="heat-cell" data-period="future" aria-hidden="true"></i>Future</span>
+    </div>`,
   styleUrl: './activity-heatmap.scss',
 })
 export class ActivityHeatmap {
@@ -89,6 +89,8 @@ export class ActivityHeatmap {
   readonly columns = computed(() => heatmapColumns(this.days()));
   readonly legend = computed(() => METRIC_LEGENDS[this.metric()]);
   readonly level = intensity;
+  readonly value = activityMetricValue;
+  readonly date = researchDate;
   focused = '';
   focusDate() {
     return this.days().some((d) => d.date === this.focused)
@@ -106,7 +108,7 @@ export class ActivityHeatmap {
     return first ? MONTHS[Number(first.date.slice(5, 7)) - 1].slice(0, 3) : '';
   }
   description(day: ActivityDay) {
-    return `${researchDate(day.date, true)}: ${day.metrics ? `${day.metrics.xpEarned} XP; ${day.metrics.tasksCompleted} first task completions; ${focusDuration(day.metrics.focusSeconds)} measured Focus; ` : 'XP unavailable; task completions unavailable; measured Focus unavailable; '}${dayStatus(day)}${day.period === 'elapsed' ? '. Retained records only.' : ''}`;
+    return `${researchDate(day.date, true)}: ${activityMetricValue(day, this.metric())}; ${dayStatus(day)}`;
   }
   navigate(event: KeyboardEvent, date: string) {
     const shifts: Record<string, number> = {

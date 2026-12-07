@@ -626,10 +626,12 @@
             <p>
               The yearly heatmap has Sunday–Saturday rows. Choose XP earned, Tasks or Focus without
               another request. Its year arrows and dropdown are independent of the monthly
-              calendar's month/year selectors. Both views select the same daily details without
-              moving the other view. The weekly streak always shows the current Sunday–Saturday
-              week. Today returns the calendar and selected day to today without changing the
-              heatmap year.
+              calendar's month/year selectors. Both year dropdowns have exactly 41 options, from the
+              current application year minus 20 through plus 20. Arrows stop at those bounds; future
+              years remain browsable and show future-date cells. Both views select daily details
+              inside the monthly calendar card without moving the other view. The weekly streak
+              always shows the current Sunday–Saturday week. Today returns the calendar and selected
+              day to today without changing the heatmap year.
             </p>
             <details class="pq-disclosure">
               <summary>Metrics, intensity and consistency</summary>
@@ -659,7 +661,8 @@
             <details class="pq-disclosure">
               <summary>Dates, daily records and historical limits</summary>
               <p>
-                Hover or focus a heatmap day for its date, all metrics and streak eligibility. Arrow
+                Hover or focus a heatmap day for a structured date heading and the exact selected
+                metric only. Daily details retain the other metrics and streak eligibility. Arrow
                 keys move by day (up/down) or week (left/right); Home/End move to the range edges.
                 Press Enter/Space or tap a date to select it. Stripes mean unavailable history, dots
                 mean future dates, solid zero cells mean no retained dated records, and an outline
@@ -682,9 +685,10 @@
                 occurred. Empty journeys show unavailable history and consistency.
               </p>
               <p>
-                The Dashboard's compact Research consistency widget shows the rolling last 84 days
-                with the same heatmap and thresholds. Select a day there and use View activity to
-                open its details.
+                The Dashboard's compact Research consistency widget sits below Today's focus and
+                shows the rolling last 84 days with the same responsive heatmap and thresholds.
+                Numeric legends include compact unavailable/future indicators. Select a day there
+                and use View activity to open its details.
               </p>
             </details>
           </pq-card>

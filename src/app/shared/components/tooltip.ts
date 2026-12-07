@@ -15,6 +15,7 @@ export class Tooltip {
   // One pending/visible owner across the application, including independently rendered widgets.
   private static owner: Tooltip | null = null;
   readonly text = input('', { alias: 'pqTooltip' });
+  readonly heading = input('', { alias: 'pqTooltipHeading' });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private panel: HTMLDivElement | null = null;
   private showTimer?: ReturnType<typeof setTimeout>;
@@ -35,9 +36,10 @@ export class Tooltip {
   constructor() {
     effect(() => {
       const text = this.text();
+      this.heading();
       if (!text) this.hide();
       else if (Tooltip.owner === this && this.panel?.matches(':popover-open')) {
-        this.panel.textContent = text;
+        this.renderContent();
         this.position();
       }
     });
@@ -103,7 +105,7 @@ export class Tooltip {
         });
         document.body.append(this.panel);
       }
-      this.panel.textContent = this.text();
+      this.renderContent();
       const ids = new Set(
         (this.host.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean),
       );
@@ -126,6 +128,22 @@ export class Tooltip {
     this.hideTimer = setTimeout(() => {
       if (!this.hostHovered && !this.panelHovered && !this.focused) this.hide();
     }, 120); // Allow the pointer to cross the gap into hoverable tooltip content.
+  }
+  private renderContent() {
+    if (!this.panel) return;
+    const heading = this.heading();
+    this.panel.classList.toggle('pq-tooltip-structured', !!heading);
+    if (!heading) {
+      this.panel.textContent = this.text();
+      return;
+    }
+    const title = document.createElement('strong');
+    title.className = 'pq-tooltip-heading';
+    title.textContent = heading;
+    const value = document.createElement('span');
+    value.className = 'pq-tooltip-value';
+    value.textContent = this.text();
+    this.panel.replaceChildren(title, value);
   }
   hide() {
     this.clearTimers();

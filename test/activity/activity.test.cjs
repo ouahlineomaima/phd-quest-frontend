@@ -60,7 +60,14 @@ test('Sunday-first alignment covers leap years and year boundaries without dupli
   assert.deepEqual(serial(models.moveMonth(2026, 11, 1)), { year: 2027, month: 0 });
   assert.deepEqual(serial(models.moveMonth(2026, 0, -1)), { year: 2025, month: 11 });
   assert.equal(models.offsetDate('2027-01-01', -83), '2026-10-10');
-  assert.equal(models.yearChoices(9998, '9998-12-31', null)[0], 9998);
+  const years = models.yearChoices('2026-12-07');
+  assert.equal(years.length, 41);
+  assert.equal(years[0], 2006);
+  assert.equal(years.at(-1), 2046);
+  assert.deepEqual(
+    serial(years),
+    Array.from({ length: 41 }, (_, i) => 2006 + i),
+  );
 });
 test('fixed five-level thresholds, positive fractional Focus and unavailable states', () => {
   for (const [metric, field, values, levels] of [
@@ -245,6 +252,8 @@ test('heatmap, calendar and selected-day controls remain independent and reset s
     calendarMonth: signal(1),
     selectedDate: signal('2026-12-07'),
     today: signal('2026-12-07'),
+    minYear: () => 2006,
+    maxYear: () => 2046,
     page: signal(3),
     pageSize: signal(5),
     eventType: signal('all'),
@@ -268,4 +277,37 @@ test('heatmap, calendar and selected-day controls remain independent and reset s
   assert.equal(component.calendarMonth(), 11);
   assert.equal(component.heatmapYear(), 2027);
   assert.equal(component.selectedDate(), '2026-12-07');
+  component.heatmapYear.set(2046);
+  component.changeHeatmapYear(1);
+  assert.equal(component.heatmapYear(), 2046);
+  component.calendarYear.set(2046);
+  component.calendarMonth.set(11);
+  component.changeCalendar(1);
+  component.changeCalendar(12);
+  assert.equal(component.calendarYear(), 2046);
+  assert.equal(component.calendarMonth(), 11);
+  component.heatmapYear.set(2006);
+  component.changeHeatmapYear(-1);
+  assert.equal(component.heatmapYear(), 2006);
+  component.calendarYear.set(2006);
+  component.calendarMonth.set(0);
+  component.changeCalendar(-1);
+  component.changeCalendar(-12);
+  assert.equal(component.calendarYear(), 2006);
+  assert.equal(component.calendarMonth(), 0);
+});
+
+test('metric tooltip values show only the selected exact metric and concise missing states', () => {
+  const value = day('2026-12-07', { xpEarned: 31, tasksCompleted: 2, focusSeconds: 30 });
+  assert.equal(models.activityMetricValue(value, 'xp'), '31 XP earned');
+  assert.equal(models.activityMetricValue(value, 'tasks'), '2 tasks completed');
+  assert.equal(models.activityMetricValue(value, 'focus'), '30 sec Focus');
+  assert.equal(
+    models.activityMetricValue({ ...value, metrics: null, period: 'future' }, 'focus'),
+    'Future · Focus',
+  );
+  assert.equal(
+    models.activityMetricValue({ ...value, metrics: null, period: 'before-history' }, 'xp'),
+    'Unavailable · XP',
+  );
 });

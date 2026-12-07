@@ -320,6 +320,20 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.pq-tooltip-heading {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.pq-tooltip-value {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.5;
+}
 @media (pointer: coarse), (max-width: 760px) {
   .pq-menu-item {
     min-height: var(--control-touch);

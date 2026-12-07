@@ -61,7 +61,7 @@
           class="icon-button compact"
           aria-label="Previous heatmap year"
           pqTooltip="Previous year"
-          [disabled]="heatmapYear() <= 1900"
+          [disabled]="heatmapYear() <= minYear()"
           (click)="changeHeatmapYear(-1)"
         >
           <pq-icon name="chevron-left" />
@@ -80,7 +80,7 @@
           class="icon-button compact"
           aria-label="Next heatmap year"
           pqTooltip="Next year"
-          [disabled]="heatmapYear() >= 9998"
+          [disabled]="heatmapYear() >= maxYear()"
           (click)="changeHeatmapYear(1)"
         >
           <pq-icon name="chevron-right" />
@@ -116,29 +116,13 @@
         [label]="'Activity in ' + heatmapYear()"
         (dateSelected)="selectDate($event)"
       />
-      <p class="caption coverage-note">
-        Retained records only. Zero means no recorded activity; striped cells have unavailable
-        history. Focus and XP alone do not qualify for a streak. Focus intensity rounds positive
-        minutes up; tooltips show measured duration.
-      </p>
       @if (!value.summary.meta.availableFrom) {
-        <p class="caption">
-          No dated activity is available yet. Your first recorded activity will establish the
-          history boundary.
-        </p>
+        <span class="caption unavailable-indicator">No retained history</span>
       }
     }
-    <p class="caption selection-hint" role="status">
-      Selected: {{ date(selectedDate()) }} ·
-      <a class="text-link" href="#activity-day">View daily details</a>
-    </p>
   </pq-card>
   <pq-card density="compact" data-section="calendar">
-    <pq-section-heading
-      title="Streak calendar"
-      density="compact"
-      subtitle="Browse independently of the heatmap year"
-    >
+    <pq-section-heading title="Streak calendar" density="compact">
       <button class="button secondary compact" type="button" (click)="backToToday()">Today</button>
     </pq-section-heading>
     <div class="calendar-toolbar">
@@ -148,7 +132,7 @@
           class="icon-button compact"
           aria-label="Previous calendar year"
           pqTooltip="Previous calendar year"
-          [disabled]="calendarYear() <= 1900"
+          [disabled]="calendarYear() <= minYear()"
           (click)="changeCalendar(-12)"
         >
           <pq-icon name="chevron-left" />
@@ -167,7 +151,7 @@
           class="icon-button compact"
           aria-label="Next calendar year"
           pqTooltip="Next calendar year"
-          [disabled]="calendarYear() >= 9998"
+          [disabled]="calendarYear() >= maxYear()"
           (click)="changeCalendar(12)"
         >
           <pq-icon name="chevron-right" />
@@ -179,7 +163,7 @@
           class="icon-button compact"
           aria-label="Previous month"
           pqTooltip="Previous month"
-          [disabled]="calendarYear() === 1900 && calendarMonth() === 0"
+          [disabled]="calendarYear() === minYear() && calendarMonth() === 0"
           (click)="changeCalendar(-1)"
         >
           <pq-icon name="chevron-left" />
@@ -198,7 +182,7 @@
           class="icon-button compact"
           aria-label="Next month"
           pqTooltip="Next month"
-          [disabled]="calendarYear() === 9998 && calendarMonth() === 11"
+          [disabled]="calendarYear() === maxYear() && calendarMonth() === 11"
           (click)="changeCalendar(1)"
         >
           <pq-icon name="chevron-right" />
@@ -247,149 +231,136 @@
         }
       }
     </div>
-    <p class="caption coverage-note">
-      Flame: streak-eligible · Circle: no recorded qualifying activity · Stripes: unavailable ·
-      Dotted: future
-    </p>
-  </pq-card>
-  <pq-card density="compact" id="activity-day" data-section="daily">
-    <pq-section-heading
-      density="compact"
-      [title]="date(selectedDate(), true)"
-      subtitle="Daily activity · recorded history"
-    />
-    @if (detail.loading()) {
-      <pq-loading label="Loading daily totals" />
-    }
-    @if (detail.error()) {
-      <p class="feedback" role="alert">
-        {{ detail.error() }}
-        <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
-      </p>
-    }
-    @if (detail.value(); as value) {
-      @if (value.day.metrics; as totals) {
-        <dl class="daily-totals">
-          <div>
-            <dt>XP earned</dt>
-            <dd>{{ totals.xpEarned }}</dd>
-          </div>
-          <div>
-            <dt>Tasks first completed</dt>
-            <dd>{{ totals.tasksCompleted }}</dd>
-          </div>
-          <div>
-            <dt>Measured Focus</dt>
-            <dd>{{ duration(totals.focusSeconds) }}</dd>
-          </div>
-          <div>
-            <dt>Streak eligibility</dt>
-            <dd>{{ value.day.streakEligible ? 'Qualifying activity' : 'Not recorded' }}</dd>
-          </div>
-        </dl>
-        @if (totals.goalValidations || totals.checkpointValidations) {
-          <p class="caption">
-            {{ totals.goalValidations }} goal and {{ totals.checkpointValidations }} checkpoint
-            first validations recorded.
-          </p>
-        }
-      } @else {
-        <p class="history-unavailable">
-          {{ status(value.day) }}. Daily metrics are unavailable for this period.
+    <div class="calendar-legend" aria-label="Calendar states">
+      <span><pq-icon name="flame" />Qualifying</span>
+      <span><pq-icon name="circle" />Inactive</span>
+      <span><i data-period="no-history" aria-hidden="true"></i>Unavailable</span>
+      <span><i data-period="future" aria-hidden="true"></i>Future</span>
+    </div>
+    <section
+      class="day-details"
+      id="activity-day"
+      data-section="daily"
+      aria-label="Selected daily activity"
+    >
+      <pq-section-heading
+        density="compact"
+        [title]="date(selectedDate(), true)"
+        subtitle="Selected day"
+      />
+      @if (detail.loading()) {
+        <pq-loading label="Loading daily totals" />
+      }
+      @if (detail.error()) {
+        <p class="feedback" role="alert">
+          {{ detail.error() }}
+          <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
         </p>
       }
-      <p class="caption coverage-note">
-        Totals are independent of the event filter and page. Recompletion can qualify for a streak
-        without another first completion or XP award. Measured Focus excludes breaks, discarded
-        sessions and corrections.
-      </p>
-    }
-    <div class="events-heading">
-      <h3>Recorded events</h3>
-      <select
-        aria-label="Event type"
-        [value]="eventType()"
-        (change)="filterEvents($any($event.target).value)"
-      >
-        @for (type of eventTypes; track type.value) {
-          <option [value]="type.value" [selected]="type.value === eventType()">
-            {{ type.label }}
-          </option>
-        }
-      </select>
-    </div>
-    @if (events.loading()) {
-      <pq-loading label="Loading recorded events" />
-    }
-    @if (events.error()) {
-      <p class="feedback" role="alert">
-        {{ events.error() }}
-        <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
-      </p>
-    }
-    @if (events.value(); as value) {
-      <ul class="event-list">
-        @for (event of value.items; track event.id) {
-          <li>
-            <span class="event-icon"><pq-icon [name]="eventIcon(event.type)" /></span>
+      @if (detail.value(); as value) {
+        @if (value.day.metrics; as totals) {
+          <dl class="daily-totals">
             <div>
-              <strong>{{ event.label }}</strong><time [attr.datetime]="event.occurredAt">{{
-                eventTime(event.occurredAt)
-              }}</time>
+              <dt>XP earned</dt>
+              <dd>{{ totals.xpEarned }}</dd>
             </div>
-            <span class="event-value">
-              @switch (event.type) {
-                @case ('xp') {
-                  +{{ event.xpEarned }} XP
-                }
-                @case ('focus') {
-                  {{ duration(event.focusSeconds) }}
-                }
-                @case ('task') {
-                  First completion
-                }
-                @default {
-                  First validation
-                }
-              }
-            </span>
-          </li>
-        } @empty {
-          <li>
-            <pq-empty-state
-              density="compact"
-              title="No retained events"
-              message="No dated records are available for this date and filter. This does not prove no work occurred."
-              icon="calendar"
-            />
-          </li>
+            <div>
+              <dt>Tasks first completed</dt>
+              <dd>{{ totals.tasksCompleted }}</dd>
+            </div>
+            <div>
+              <dt>Measured Focus</dt>
+              <dd>{{ duration(totals.focusSeconds) }}</dd>
+            </div>
+            <div>
+              <dt>Streak eligibility</dt>
+              <dd>{{ value.day.streakEligible ? 'Qualifying activity' : 'Not recorded' }}</dd>
+            </div>
+          </dl>
+          @if (totals.goalValidations || totals.checkpointValidations) {
+            <p class="caption">
+              {{ totals.goalValidations }} goal and {{ totals.checkpointValidations }} checkpoint
+              first validations recorded.
+            </p>
+          }
+        } @else {
+          <p class="history-unavailable">
+            {{ status(value.day) }}
+          </p>
         }
-      </ul>
-      <pq-pagination
-        entity="events"
-        [total]="value.pagination.total"
-        [page]="page()"
-        [size]="pageSize()"
-        [sizes]="[5, 10, 20, 50]"
-        [disabled]="events.loading()"
-        (pageChanged)="page.set($event)"
-        (sizeChanged)="resizeEvents($event)"
-      />
-    }
-    <details class="history-notes">
-      <summary>About historical coverage</summary>
-      <p class="caption">
-        Journey start uses
-        {{
-          year.value()?.summary.meta.journeyStart.date
-            ? date(year.value()!.summary.meta.journeyStart.date!)
-            : 'an unavailable'
-        }}
-        earliest retained activity date, not an assumed research start. Undated legacy completions
-        and removed validation history cannot be reconstructed. Times use
-        {{ detail.value()?.meta.timezone ?? 'the application timezone' }}. Consistency excludes
-        future dates and dates before the retained history boundary.
-      </p>
-    </details>
+      }
+      <div class="events-heading">
+        <h3>Recorded events</h3>
+        <select
+          aria-label="Event type"
+          [value]="eventType()"
+          (change)="filterEvents($any($event.target).value)"
+        >
+          @for (type of eventTypes; track type.value) {
+            <option [value]="type.value" [selected]="type.value === eventType()">
+              {{ type.label }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (events.loading()) {
+        <pq-loading label="Loading recorded events" />
+      }
+      @if (events.error()) {
+        <p class="feedback" role="alert">
+          {{ events.error() }}
+          <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
+        </p>
+      }
+      @if (events.value(); as value) {
+        <ul class="event-list">
+          @for (event of value.items; track event.id) {
+            <li>
+              <span class="event-icon"><pq-icon [name]="eventIcon(event.type)" /></span>
+              <div>
+                <strong>{{ event.label }}</strong><time [attr.datetime]="event.occurredAt">{{
+                  eventTime(event.occurredAt)
+                }}</time>
+              </div>
+              <span class="event-value">
+                @switch (event.type) {
+                  @case ('xp') {
+                    +{{ event.xpEarned }} XP
+                  }
+                  @case ('focus') {
+                    {{ duration(event.focusSeconds) }}
+                  }
+                  @case ('task') {
+                    First completion
+                  }
+                  @default {
+                    First validation
+                  }
+                }
+              </span>
+            </li>
+          } @empty {
+            <li>
+              <pq-empty-state
+                density="compact"
+                title="No retained events"
+                message="No recorded events for this filter."
+                icon="calendar"
+              />
+            </li>
+          }
+        </ul>
+        <pq-pagination
+          entity="events"
+          [total]="value.pagination.total"
+          [page]="page()"
+          [size]="pageSize()"
+          [sizes]="[5, 10, 20, 50]"
+          [disabled]="events.loading()"
+          (pageChanged)="page.set($event)"
+          (sizeChanged)="resizeEvents($event)"
+        />
+      }
+    </section>
   </pq-card>
 </div>

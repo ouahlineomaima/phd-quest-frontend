@@ -267,11 +267,25 @@ correct month labels, one roving keyboard stop with arrow/Home/End movement, sha
 tooltips and native scrolling. Coarse-pointer cells have a 24px target. Every selectable day
 has a complete accessible label and selection outline; Enter/Space and tap select it.
 
+Use a fluid grid across available card width, consistent gaps and responsive minimum cell
+sizes. Compact rolling widgets cap row height without leaving unused horizontal space;
+narrow/coarse-pointer views scroll instead of shrinking targets. Keep metric selectors
+secondary (small type, compact padding); the activity grid is the dominant element.
+`pqTooltipHeading` optionally adds a muted date heading above a semibold selected-metric
+value. Both lines use text nodes, never raw HTML, and retain the shared single-owner,
+hover/focus, Escape, scroll and destruction lifecycle. Existing plain tooltips are unchanged.
+
 Keep period controls compact, clearly named and independent for each visualization. Shared
 selected-day state must not move another visualization's displayed period. Current-week
 views remain tied to the authoritative application date. Label lifetime versus selected-year
 statistics explicitly. Reuse shared `Pagination` with the server's five-item default and
 bounded sizes; filters act on the server and reset pages. Aggregate totals never depend on pages.
+
+Both year menus have exactly 41 options (authoritative current year −20 through +20),
+independent of viewed year and historical coverage. Disable arrows at those bounds, including
+calendar month rollover. Integrate the selected-date header, totals and paginated events below
+the calendar in the same surface, separated by a subtle divider. Put definitions/coverage
+details in Help & Guide; keep only concise unavailable/future indicators in the view and legend.
 
 Heatmap intensity is presentation only: XP 0/1–5/6–15/16–30/31+, tasks 0/1/2/3–4/5+,
 Focus minutes 0/1–15/16–30/31–60/61+. Round positive Focus minutes up for intensity only;

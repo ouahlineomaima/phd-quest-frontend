@@ -55,9 +55,6 @@ import type { ActivityMetric, ActivityRange } from './activity.models';
         label="Last 12 weeks of research activity"
         (dateSelected)="selected.set($event)"
       />
-      <p class="caption note">
-        Striped: unavailable · Dotted: future. Select a day, then open Activity for details.
-      </p>
     }
   </pq-card>`,
   styles: [
@@ -68,16 +65,17 @@ import type { ActivityMetric, ActivityRange } from './activity.models';
       }
       .widget-metrics {
         display: flex;
-        gap: var(--space-4);
+        gap: 2px;
         margin-bottom: var(--space-12);
       }
       .widget-metrics button {
         font: inherit;
-        font-size: var(--text-caption);
+        font-size: 10.5px;
         background: transparent;
         border: 1px solid var(--border);
         border-radius: var(--radius-6);
-        padding: var(--space-4) var(--space-12);
+        padding: var(--space-4) var(--space-8);
+        min-height: 28px;
         color: var(--muted);
         cursor: pointer;
       }
@@ -85,10 +83,6 @@ import type { ActivityMetric, ActivityRange } from './activity.models';
         color: var(--primary-text);
         background: var(--primary-soft);
         border-color: var(--primary);
-      }
-      .note {
-        margin-top: var(--space-8);
-        line-height: 1.6;
       }
       .text-link {
         font-size: var(--text-caption);

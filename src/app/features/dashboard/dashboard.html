@@ -57,71 +57,74 @@
       }
     </section>
     <div class="widget-grid">
-      <pq-card density="compact" class="widget" data-widget="today">
-        <pq-section-heading density="compact" title="Today's focus" [subtitle]="d.timezone">
-          <a class="text-link" routerLink="/app/weekly-plan"
-            >Weekly plan <pq-icon name="arrow"
-          /></a>
-        </pq-section-heading>
-        @if (!d.week.planId) {
-          <pq-empty-state
-            density="compact"
-            title="Plan your next steps"
-            message="No weekly plan is saved for this week."
-            icon="calendar"
-          >
-            <a class="text-link" routerLink="/app/weekly-plan">Create a weekly plan</a>
-          </pq-empty-state>
-        } @else {
-          <ul class="task-list">
-            @for (task of d.week.todayTasks.slice(0, 3); track task.id) {
-              <li class="task-row" [class.completed]="task.status === 'completed'">
-                <span class="task-status" aria-hidden="true"
-                  ><pq-icon [name]="task.status === 'completed' ? 'check' : 'clock'"
-                /></span>
-                <div class="task-content">
-                  <h3>{{ task.title }}</h3>
-                  <p class="caption">
-                    {{ number(task.estimatedMinutes) }} min planned ·
-                    {{ number(task.actualMinutes) }} min recorded
-                  </p>
-                  @if (taskContext(task); as context) {
-                    <p class="caption task-context">{{ context }}</p>
-                  }
-                </div>
-                <pq-badge
-                  density="compact"
-                  [tone]="task.status === 'completed' ? 'success' : 'muted'"
-                  >{{ task.status === 'completed' ? 'Done' : 'Pending' }}</pq-badge
-                >
-              </li>
-            } @empty {
-              <li class="empty-list-item">
-                <pq-empty-state
-                  density="compact"
-                  title="A clear day"
-                  message="No tasks are scheduled for today."
-                  icon="calendar"
-                />
-              </li>
-            }
-          </ul>
-          @if (weeklyGoals().length) {
-            <div class="weekly-context">
-              <span class="caption">Weekly goals</span>
-              @for (goal of weeklyGoals(); track goal.id) {
-                <a routerLink="/app/goals">{{ goal.title }}</a>
+      <div class="focus-stack">
+        <pq-card density="compact" class="widget" data-widget="today">
+          <pq-section-heading density="compact" title="Today's focus" [subtitle]="d.timezone">
+            <a class="text-link" routerLink="/app/weekly-plan"
+              >Weekly plan <pq-icon name="arrow"
+            /></a>
+          </pq-section-heading>
+          @if (!d.week.planId) {
+            <pq-empty-state
+              density="compact"
+              title="Plan your next steps"
+              message="No weekly plan is saved for this week."
+              icon="calendar"
+            >
+              <a class="text-link" routerLink="/app/weekly-plan">Create a weekly plan</a>
+            </pq-empty-state>
+          } @else {
+            <ul class="task-list">
+              @for (task of d.week.todayTasks.slice(0, 3); track task.id) {
+                <li class="task-row" [class.completed]="task.status === 'completed'">
+                  <span class="task-status" aria-hidden="true"
+                    ><pq-icon [name]="task.status === 'completed' ? 'check' : 'clock'"
+                  /></span>
+                  <div class="task-content">
+                    <h3>{{ task.title }}</h3>
+                    <p class="caption">
+                      {{ number(task.estimatedMinutes) }} min planned ·
+                      {{ number(task.actualMinutes) }} min recorded
+                    </p>
+                    @if (taskContext(task); as context) {
+                      <p class="caption task-context">{{ context }}</p>
+                    }
+                  </div>
+                  <pq-badge
+                    density="compact"
+                    [tone]="task.status === 'completed' ? 'success' : 'muted'"
+                    >{{ task.status === 'completed' ? 'Done' : 'Pending' }}</pq-badge
+                  >
+                </li>
+              } @empty {
+                <li class="empty-list-item">
+                  <pq-empty-state
+                    density="compact"
+                    title="A clear day"
+                    message="No tasks are scheduled for today."
+                    icon="calendar"
+                  />
+                </li>
               }
-            </div>
+            </ul>
+            @if (weeklyGoals().length) {
+              <div class="weekly-context">
+                <span class="caption">Weekly goals</span>
+                @for (goal of weeklyGoals(); track goal.id) {
+                  <a routerLink="/app/goals">{{ goal.title }}</a>
+                }
+              </div>
+            }
+            @if (d.week.todayTasks.length > 3) {
+              <p class="caption list-footer">
+                Showing 3 of {{ number(d.week.todayTasks.length) }} tasks.
+                <a class="text-link" routerLink="/app/weekly-plan">View all</a>
+              </p>
+            }
           }
-          @if (d.week.todayTasks.length > 3) {
-            <p class="caption list-footer">
-              Showing 3 of {{ number(d.week.todayTasks.length) }} tasks.
-              <a class="text-link" routerLink="/app/weekly-plan">View all</a>
-            </p>
-          }
-        }
-      </pq-card>
+        </pq-card>
+        <pq-activity-widget class="widget" data-widget="consistency" />
+      </div>
       <pq-card density="compact" class="widget" data-widget="meeting">
         <pq-section-heading density="compact" title="Next supervisor meeting">
           <a class="text-link" routerLink="/app/supervisor-meetings"
@@ -419,7 +422,6 @@
           <p class="caption">Skills summary unavailable. Refresh to try again.</p>
         }
       </pq-card>
-      <pq-activity-widget class="widget" data-widget="consistency" />
       <pq-card density="compact" class="widget" data-widget="activity">
         <pq-section-heading density="compact" title="Recent activity" [subtitle]="d.timezone" />
         <ul class="activity-list">

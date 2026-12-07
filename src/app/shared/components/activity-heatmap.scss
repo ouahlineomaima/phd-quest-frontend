@@ -1,43 +1,57 @@
-:host {
+﻿:host {
   display: block;
   min-width: 0;
-  --cell: 11px;
-  --gap: 3px;
+  container-type: inline-size;
+  --minimum-cell: 12px;
+  --gap: 4px;
 }
 .heatmap-scroll {
   overflow-x: auto;
   padding: 3px 3px 8px;
 }
 .heatmap {
-  display: flex;
+  --row-size: max(
+    var(--minimum-cell),
+    clamp(12px, calc((100cqw - 38px) / var(--weeks) - var(--gap)), 22px)
+  );
+  display: grid;
+  grid-template-columns: 28px repeat(var(--weeks), minmax(var(--minimum-cell), 1fr));
   gap: var(--gap);
-  width: max-content;
-  min-width: 0;
+  width: 100%;
+  min-width: calc(28px + var(--weeks) * (var(--minimum-cell) + var(--gap)));
+}
+.heatmap.compact {
+  --row-size: max(
+    var(--minimum-cell),
+    clamp(12px, calc((100cqw - 38px) / var(--weeks) - var(--gap)), 18px)
+  );
 }
 .week-column,
 .weekday-labels {
   display: grid;
-  grid-template-rows: 18px repeat(7, var(--cell));
+  grid-template-rows: 20px repeat(7, var(--row-size));
   gap: var(--gap);
+  min-width: 0;
 }
 .weekday-labels {
   color: var(--muted);
-  font-size: 9px;
-  padding-right: 5px;
+  font-size: 10px;
+}
+.weekday-labels span {
+  display: flex;
+  align-items: center;
 }
 .month-label {
-  font-size: 9px;
+  font-size: 10px;
+  line-height: 20px;
   color: var(--muted);
-  width: var(--cell);
-  overflow: visible;
   white-space: nowrap;
 }
 .heat-cell,
 .padding-cell {
-  width: var(--cell);
-  height: var(--cell);
-  flex: 0 0 auto;
-  border-radius: 2px;
+  width: 100%;
+  height: var(--row-size);
+  border-radius: 3px;
 }
 .heat-cell {
   display: inline-block;
@@ -92,20 +106,22 @@
   margin-top: var(--space-8);
   font-size: 10px;
   color: var(--muted);
+  line-height: 1.5;
 }
 .heat-legend span {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
 }
-.focus-unit-note {
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: var(--space-8);
+.heat-legend .heat-cell {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  cursor: default;
+  border-radius: 2px;
 }
 @media (pointer: coarse) {
   :host {
-    --cell: 24px;
-    --gap: 4px;
+    --minimum-cell: 24px;
   }
 }
