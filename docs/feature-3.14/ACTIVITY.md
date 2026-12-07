@@ -115,3 +115,16 @@ screen readers and production verification remain unexecuted. Final frontend pro
 configured lint, changed-file formatting/whitespace and secret/private-artifact checks pass.
 Local manual acceptance is pending;
 no push, production PR, deployment or migration is performed.
+
+### Final spacing correction
+
+The Activity subtitle-to-statistics gap and the spacing before/after the calendar details
+divider use the existing `--space-24` token. The former `--space-20` references were undefined,
+so those gaps were not applied. Calendar and selected-day details remain in one card.
+
+**Help & Guide impact: assessed; no content update needed.** This correction changes only
+spacing, with no navigation, metric, historical coverage or workflow changes.
+
+Verification: all three gaps measure 24px in dark/light modes at 1440×900, 1280×600 and
+390×844. Both sections remain in one card, with no document overflow or research writes.
+Frontend production build, configured lint and changed-file formatting pass.
