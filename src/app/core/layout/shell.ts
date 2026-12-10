@@ -19,6 +19,7 @@ import { AchievementsState } from '../services/achievements.service';
 import { AuthSession } from '../auth/auth-session';
 import { ResearchScope, PRIVATE_RESEARCH_PROVIDERS } from '../auth/research-scope';
 import { AccountMenu } from '../../features/account/account-menu';
+import { ResourceData } from '../../features/resources/resource-data';
 
 @Component({
   selector: 'pq-shell',
@@ -68,6 +69,14 @@ export class Shell {
   private readonly menu = viewChild<ElementRef<HTMLButtonElement>>('menu');
 
   constructor() {
+    inject(ResourceData)
+      .loadCategories()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        error: () => {
+          /* Resource views provide contextual retry; never block the shell. */
+        },
+      });
     this.scope.achievementsChanged
       .pipe(takeUntilDestroyed())
       .subscribe((silent) => this.achievements.changed(silent));

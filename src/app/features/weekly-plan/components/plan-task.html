@@ -42,7 +42,11 @@
           <p>{{ task().deliverable }}</p>
         }
         @for (goal of linkedGoals(); track goal.id) {
-          <button type="button" class="linked-goal" (click)="planning.showGoal(goal)">
+          <button
+            type="button"
+            class="linked-goal"
+            (click)="navigation.open({ targetType: 'goal', targetRef: goal.id })"
+          >
             <pq-icon name="target" /><span>{{ goal.title }}</span>
           </button>
         }
@@ -108,5 +112,13 @@
   }
   @if (inputError()) {
     <p class="field-error" role="alert" [id]="'minutes-error-' + identity()">{{ inputError() }}</p>
+  }
+  @if (interactive() && saved()) {
+    <details pqDisclosure class="task-resources" (toggle)="resourcesToggled($event)">
+      <summary (click)="resourcesOpen.set(true)"><pq-icon name="link" />Resources</summary>
+      @if (resourcesOpen()) {
+        <pq-activity-resources [target]="{ targetType: 'task', targetRef: identity() }" />
+      }
+    </details>
   }
 </article>

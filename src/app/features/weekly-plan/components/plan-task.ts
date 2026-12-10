@@ -13,9 +13,12 @@ import { Router } from '@angular/router';
 import { Badge } from '../../../shared/components/ui';
 import { Icon } from '../../../shared/components/icon/icon';
 import { ActionMenu } from '../../../shared/components/action-menu';
+import { ActivityResources } from '../../resources/activity-resources';
+import { Disclosure } from '../../../shared/components/disclosure';
 import type { MenuAction } from '../../../shared/components/action-menu';
 import { FocusTimer } from '../../../core/services/focus-timer.service';
 import { PlanningApi } from '../services/planning-api';
+import { EntityNavigation } from '../../../core/navigation/entity-navigation';
 import type { Goal } from '../../../core/services/research-api';
 import { TaskStatus } from '../../../shared/models/domain.enums';
 import type { PlanTaskInput, SavedTask, TaskAction } from '../models/weekly-plan.models';
@@ -32,11 +35,12 @@ export class TaskCardDetailsState {
 @Component({
   selector: 'pq-plan-task',
   standalone: true,
-  imports: [Badge, Icon, ActionMenu],
+  imports: [Badge, Icon, ActionMenu, ActivityResources, Disclosure],
   templateUrl: './plan-task.html',
   styleUrl: './plan-task.scss',
 })
 export class PlanTask {
+  readonly navigation = inject(EntityNavigation);
   readonly compact = input(false);
   readonly task = input.required<PlanTaskInput | SavedTask>();
   readonly focusedMinutes = input(0);
@@ -56,6 +60,10 @@ export class PlanTask {
   readonly planning = inject(PlanningApi);
   private readonly details = inject(TaskCardDetailsState);
   readonly draft = signal('');
+  readonly resourcesOpen = signal(false);
+  resourcesToggled(event: Event) {
+    if ((event.currentTarget as HTMLDetailsElement).open) this.resourcesOpen.set(true);
+  }
   readonly inputError = signal('');
   readonly saved = computed(() => {
     const task = this.task();

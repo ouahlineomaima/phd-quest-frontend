@@ -24,6 +24,7 @@ export class Goals {
   private readonly destroy = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private request?: Subscription;
+  private openedGoal = '';
   readonly goals = signal<Goal[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -62,6 +63,7 @@ export class Goals {
       if (params.has('status')) this.status.set(params.get('status') ?? '');
       this.periodWeek.set(params.get('weekId') ?? '');
       this.periodMonth.set(params.get('month') ?? '');
+      this.openRequestedGoal();
     });
     this.load();
     this.destroy.onDestroy(() => this.request?.unsubscribe());
@@ -77,12 +79,21 @@ export class Goals {
         next: (goals) => {
           this.goals.set(goals);
           this.loading.set(false);
+          this.openRequestedGoal();
         },
         error: (error: unknown) => {
           this.error.set(researchError(error));
           this.loading.set(false);
         },
       });
+  }
+  private openRequestedGoal() {
+    const id = this.route.snapshot.queryParamMap.get('goal');
+    const goal = this.goals().find((row) => row.id === id);
+    if (goal && id !== this.openedGoal) {
+      this.openedGoal = id!;
+      this.planning.showGoal(goal);
+    }
   }
   value(event: Event) {
     return (event.target as HTMLInputElement).value;

@@ -16,6 +16,7 @@ import { popoverPosition } from './popover-position';
 })
 export class Popover {
   readonly kind = input<'dialog' | 'menu' | 'group'>('dialog', { alias: 'pqPopoverKind' });
+  readonly matchWidth = input(false, { alias: 'pqPopoverMatchWidth' });
   readonly opened = output<boolean>({ alias: 'pqPopoverOpen' });
   readonly isOpen = signal(false);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -45,6 +46,7 @@ export class Popover {
     this.observer?.disconnect();
     this.observer = new ResizeObserver(this.reposition);
     this.observer.observe(this.element);
+    this.observer.observe(anchor);
     window.addEventListener('resize', this.reposition);
     window.addEventListener('scroll', this.reposition, true);
     document.addEventListener('focusin', this.onFocus);
@@ -111,17 +113,29 @@ export class Popover {
   private items() {
     return [
       ...this.element.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])',
+        '[role="menuitem"]:not(:disabled):not([aria-disabled="true"]),[role="menuitemradio"]:not(:disabled):not([aria-disabled="true"])',
       ),
     ];
   }
   private position() {
     if (!this.isOpen() || !this.trigger) return;
-    const point = popoverPosition(
-      this.trigger.getBoundingClientRect(),
-      this.element.getBoundingClientRect(),
-      { width: innerWidth, height: innerHeight },
-    );
+    const anchor = this.trigger.getBoundingClientRect();
+    if (this.matchWidth()) {
+      if (anchor.bottom < 0 || anchor.top > innerHeight) {
+        this.close();
+        return;
+      }
+      this.element.style.width = Math.min(anchor.width, innerWidth - 16) + 'px';
+      this.element.style.minWidth = '0';
+      this.element.style.maxHeight =
+        Math.max(40, Math.min(320, Math.max(innerHeight - anchor.bottom - 16, anchor.top - 16))) +
+        'px';
+      this.element.style.boxSizing = 'border-box';
+    }
+    const point = popoverPosition(anchor, this.element.getBoundingClientRect(), {
+      width: innerWidth,
+      height: innerHeight,
+    });
     this.element.style.left = point.left + 'px';
     this.element.style.top = point.top + 'px';
   }

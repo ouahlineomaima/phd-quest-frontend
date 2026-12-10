@@ -23,8 +23,7 @@
       <li [attr.aria-current]="step() === 3 ? 'step' : null">3. Confirm</li>
     </ol>
     <p id="import-description" class="muted small">
-      Version 1 JSON · max 500 KiB · Sunday–Saturday. Nothing is saved until confirmation. Existing
-      identities and history are preserved through a safe merge.
+      Version 1 JSON · max 500 KiB · Sunday–Saturday. Nothing is saved until confirmation.
     </p>
     @if (step() === 1) {
       <label class="file-choice"
@@ -68,7 +67,6 @@
     @if (error(); as failure) {
       <section class="import-error" role="alert">
         <h3>{{ failure.message }}</h3>
-        <pq-notification [message]="failure.message" />
         @if (failure.details.length) {
           <ul>
             @for (detail of failure.details; track $index) {
@@ -82,53 +80,204 @@
       </section>
     }
     @if (preview(); as result) {
-      @if (!result.canImport) {
-        <section class="import-error" role="alert">
-          <h3>Review required before confirming</h3>
-          @for (conflict of result.conflicts; track $index) {
-            <p>{{ conflict.message }}</p>
-          }
-          <p>
-            Resolve identities or workload below, then review again. Existing records and progress
-            are preserved.
-          </p>
-        </section>
-      }
       @if (step() !== 1) {
         <header class="preview-heading">
-          <pq-badge [tone]="result.canImport ? 'success' : 'muted'">{{
-            result.canImport ? 'Reviewed · not saved' : 'Import blocked'
-          }}</pq-badge>
           <h3>{{ result.plan.title }}</h3>
           <p>{{ result.plan.startDate }} – {{ result.plan.endDate }}</p>
         </header>
-        <div class="preview-totals">
-          <span
-            ><strong>{{ result.totals.taskCount }}</strong> tasks</span
-          ><span
-            ><strong>{{ result.totals.estimatedMinutes }} min</strong> planned</span
-          ><span
-            ><strong class="gold">{{ result.totals.potentialXp }} XP</strong> potential, not
-            awarded</span
-          >
-        </div>
       }
       @if (step() === 2) {
         @if (lastMerge(); as merge) {
+          @if (!merge.canConfirm || resolutionsPending()) {
+            <section class="stack" aria-labelledby="import-conflicts-title">
+              <div class="import-error" role="status">
+                <h3 id="import-conflicts-title">Conflicts requiring attention</h3>
+                <p>
+                  {{
+                    resolutionsPending()
+                      ? 'Resolution choices changed. Select Review resolutions to validate them before continuing.'
+                      : 'Resolve the items below, then select Review resolutions. Your saved research is unchanged.'
+                  }}
+                </p>
+              </div>
+              @for (issue of planningIssues(); track issue.id) {
+                @if (issue.code !== 'WORKLOAD_EXCEEDED') {
+                  <details pqDisclosure class="review-section conflict-section" open>
+                    <summary>
+                      <span class="review-state warning">!</span> {{ issueTitle(issue.id) }}
+                      <pq-badge tone="gold">{{
+                        resolutionsPending() &&
+                        (resolutionValue(issue.id) ||
+                          (issue.goalId && goalResolutionValue(issue.goalId)))
+                          ? 'Selected · review required'
+                          : 'Needs attention'
+                      }}</pq-badge>
+                    </summary>
+                    <div class="stack">
+                      <p class="small">{{ issue.message }}</p>
+                      @if (issueValues(issue.id); as values) {
+                        <dl class="conflict-values">
+                          <div>
+                            <dt>Saved value</dt>
+                            <dd>{{ values.existing }}</dd>
+                          </div>
+                          <div>
+                            <dt>Imported value</dt>
+                            <dd>{{ values.imported }}</dd>
+                          </div>
+                        </dl>
+                      }
+                      @if (issue.goalId && issue.promotions?.length) {
+                        <label
+                          >Resolution<pq-select
+                            label="Goal promotion"
+                            [disabled]="busy()"
+                            [value]="goalResolutionValue(issue.goalId)"
+                            [options]="promotionOptions(issue.goalId)"
+                            (changed)="resolveGoal(issue.goalId, $event)"
+                        /></label>
+                      } @else if (
+                        !issue.goalId &&
+                        (issue.code === 'IDENTITY_CONFLICT' || issue.code === 'PROTECTED_TASK')
+                      ) {
+                        <label
+                          >Resolution<pq-select
+                            [label]="'Identity resolution: ' + issueTitle(issue.id)"
+                            [disabled]="busy()"
+                            [value]="resolutionValue(issue.id)"
+                            [options]="identityOptions(issue.id)"
+                            (changed)="resolution(issue.id, $event)"
+                        /></label>
+                      } @else {
+                        <p class="muted small">
+                          Adjust the affected goal or activity in the application, or correct the
+                          file, then review again. Cancel preserves saved data.
+                        </p>
+                      }
+                    </div>
+                  </details>
+                }
+              }
+              @if (workloadConflict()) {
+                <details pqDisclosure class="review-section conflict-section" open>
+                  <summary>
+                    <span class="review-state warning">!</span> Weekly workload exceeds capacity
+                  </summary>
+                  <div class="stack">
+                    @for (issue of planningIssues(); track issue.id) {
+                      @if (issue.code === 'WORKLOAD_EXCEEDED') {
+                        <p class="small">{{ issue.message }}</p>
+                      }
+                    }
+                    @for (plan of merge.plans; track plan.weekId) {
+                      <pq-workload-editor
+                        [plan]="plan"
+                        [draft]="adjustment(plan.weekId)"
+                        [version]="merge.versions[plan.weekId]"
+                        (changed)="adjusted($event)"
+                      />
+                    }
+                  </div>
+                </details>
+              }
+              @if (result.plan.resourceImport) {
+                <pq-resource-import-review
+                  mode="conflicts"
+                  [plan]="result.plan"
+                  [preview]="merge.resourceImport || null"
+                  [resolutions]="resourceResolutions()"
+                  [pending]="resolutionsPending()"
+                  [disabled]="busy()"
+                  (changed)="resourceResolutions.set($event); changed()"
+                />
+              }
+            </section>
+          }
+          @if (merge.canConfirm && !resolutionsPending()) {
+            <section class="stack" aria-labelledby="import-validated-title">
+              <h3 id="import-validated-title" class="success">Validated sections</h3>
+              <pq-badge tone="success">Reviewed · not saved</pq-badge>
+              <div class="preview-totals">
+                <span
+                  ><strong>{{ result.totals.taskCount }}</strong> tasks</span
+                ><span
+                  ><strong>{{ result.totals.estimatedMinutes }} min</strong> planned</span
+                ><span
+                  ><strong class="gold">{{ result.totals.potentialXp }} XP</strong> potential, not
+                  awarded</span
+                >
+              </div>
+              <details pqDisclosure class="review-section">
+                <summary>
+                  <span class="review-state success">✓</span> Weekly plan ·
+                  {{ merge.changes.length }} proposed changes
+                </summary>
+                <ul>
+                  @for (change of merge.changes; track $index) {
+                    <li>{{ change }}</li>
+                  }
+                </ul>
+              </details>
+              <details pqDisclosure class="review-section">
+                <summary>
+                  <span class="review-state success">✓</span> Weekly goals ·
+                  {{ result.plan.objectives.length }}
+                </summary>
+                <ul>
+                  @for (objective of result.plan.objectives; track $index) {
+                    <li>{{ objective }}</li>
+                  }
+                </ul>
+              </details>
+              @if (result.plan.resourceImport) {
+                <pq-resource-import-review
+                  mode="validated"
+                  [plan]="result.plan"
+                  [preview]="merge.resourceImport || null"
+                  [resolutions]="resourceResolutions()"
+                  [disabled]="busy()"
+                />
+              }
+              <section class="days-preview">
+                <h3>Daily task previews</h3>
+                @for (day of result.days; track day.date) {
+                  <details pqDisclosure class="review-section">
+                    <summary>
+                      <span class="review-state success">✓</span> {{ days[$index] }} · {{ day.date
+                      }}<span>{{ day.taskCount }} tasks · {{ day.estimatedMinutes }} min</span>
+                    </summary>
+                    <div class="day-tasks">
+                      @for (task of tasksFor(day.date); track task.id) {
+                        <pq-plan-task [compact]="true" [task]="task" />
+                      } @empty {
+                        <p class="muted small">No tasks planned.</p>
+                      }
+                    </div>
+                  </details>
+                }
+              </section>
+              @if (result.plan.notes) {
+                <details pqDisclosure class="review-section">
+                  <summary>Plan notes</summary>
+                  <p class="preview-notes">{{ result.plan.notes }}</p>
+                </details>
+              }
+            </section>
+          }
           <details pqDisclosure class="review-section">
             <summary>Merge settings &amp; proposed changes</summary>
             <div class="stack">
               <label
-                >Import behavior<select
-                  aria-label="Import behavior"
+                >Import behavior<pq-select
+                  label="Import behavior"
                   [disabled]="busy()"
                   [value]="importMode()"
-                  (change)="modeChanged($event)"
-                >
-                  <option value="merge">Merge plans (recommended)</option>
-                  <option value="metadata">Update plan metadata only</option>
-                </select></label
-              >
+                  [options]="[
+                    { value: 'merge', label: 'Merge plans (recommended)' },
+                    { value: 'metadata', label: 'Update plan metadata only' },
+                  ]"
+                  (changed)="modeChanged($event)"
+              /></label>
               @if (importMode() === 'merge') {
                 <pq-switch
                   label="Also apply the imported title and notes"
@@ -138,67 +287,16 @@
                 />
               } @else {
                 <p class="muted small">
-                  Only title and notes change. Tasks, goals, capacity, history and research links
-                  are preserved.
+                  Existing tasks, goals, capacity and history are preserved. Optional resources and
+                  additive associations are reviewed separately.
                 </p>
               }
               <p class="muted small">
                 Matching uses stable IDs within the week. Titles never determine relationships.
               </p>
-              <ul>
-                @for (change of merge.changes; track $index) {
-                  <li>{{ change }}</li>
-                }
-              </ul>
             </div>
           </details>
-          <details pqDisclosure class="review-section" [open]="merge.issues.length > 0">
-            <summary>
-              Identity &amp; goal-period resolution · {{ merge.issues.length }} review items
-            </summary>
-            <div class="stack">
-              @for (issue of merge.issues; track issue.id) {
-                @if (issue.goalId && issue.promotions?.length) {
-                  <label
-                    >{{ issue.message
-                    }}<select
-                      aria-label="Goal promotion"
-                      [disabled]="busy()"
-                      [value]="goalResolutionValue(issue.goalId)"
-                      (change)="resolveGoal(issue.goalId, $event)"
-                    >
-                      <option value="">Choose an explicit promotion</option>
-                      @for (option of issue.promotions; track option.scope) {
-                        <option [value]="option.scope">
-                          Promote to {{ scopeLabel(option.scope) }} Goal {{ option.month || '' }}
-                        </option>
-                      }
-                    </select></label
-                  >
-                } @else if (issue.code !== 'WORKLOAD_EXCEEDED') {
-                  <label
-                    >{{ issue.message
-                    }}<select
-                      [disabled]="busy()"
-                      [value]="resolutionValue(issue.id)"
-                      (change)="resolution(issue.id, $event)"
-                    >
-                      <option value="">Choose an explicit resolution</option>
-                      <option value="preserve">
-                        Preserve existing records / skip incoming update
-                      </option>
-                      @if (issue.id.startsWith('objective:')) {
-                        <option value="new">Add as a new Weekly Goal</option>
-                      }
-                    </select></label
-                  >
-                }
-              } @empty {
-                <p class="muted small">No identity or goal-period conflicts.</p>
-              }
-            </div>
-          </details>
-          @if (importMode() === 'merge') {
+          @if (importMode() === 'merge' && !workloadConflict()) {
             <details pqDisclosure class="review-section">
               <summary>Workload adjustments</summary>
               <div class="stack">
@@ -214,52 +312,16 @@
             </details>
           }
         }
-        <details pqDisclosure class="review-section">
-          <summary>Weekly goals · {{ result.plan.objectives.length }}</summary>
-          <ul>
-            @for (objective of result.plan.objectives; track $index) {
-              <li>{{ objective }}</li>
-            }
-          </ul>
-          <p class="muted small">
-            Legacy objectives become unified Weekly Goals with stable source mappings. Resolve
-            identity conflicts explicitly.
-          </p>
-        </details>
-        <section class="days-preview">
-          <h3>Daily task previews</h3>
-          @for (day of result.days; track day.date) {
-            <details pqDisclosure class="review-section">
-              <summary>
-                {{ days[$index] }} · {{ day.date }}
-                <span>{{ day.taskCount }} tasks · {{ day.estimatedMinutes }} min</span>
-              </summary>
-              <div class="day-tasks">
-                @for (task of tasksFor(day.date); track task.id) {
-                  <pq-plan-task [compact]="true" [task]="task" />
-                } @empty {
-                  <p class="muted small">No tasks planned.</p>
-                }
-              </div>
-            </details>
-          }
-        </section>
-        @if (result.plan.notes) {
-          <details pqDisclosure class="review-section">
-            <summary>Plan notes</summary>
-            <p class="preview-notes">{{ result.plan.notes }}</p>
-          </details>
-        }
       }
       @if (step() === 3) {
         <section class="confirmation">
           <h3>Ready to confirm</h3>
           <p>
-            Confirm the reviewed merge and explicit resolutions. No XP is awarded by import. Saved
-            task identity, validation and history remain protected.
+            Confirm the validated merge and explicit resolutions. No XP is awarded by import. Saved
+            identities and history remain protected.
           </p>
           <p class="muted small">
-            {{ lastMerge()?.changes?.length || 0 }} proposed changes. Use Back to review for full
+            {{ lastMerge()?.changes?.length || 0 }} proposed changes. Use Back to review for
             details.
           </p>
         </section>
@@ -272,19 +334,30 @@
       <button class="button" [disabled]="busy()" (click)="step.set(2)">Back to review</button
       ><button
         class="button primary"
-        [disabled]="stage() !== 'preview' || !preview()?.canImport"
+        [disabled]="stage() !== 'preview' || !preview()?.canImport || resolutionsPending()"
         (click)="confirm()"
       >
         {{ stage() === 'saving' ? 'Saving…' : 'Confirm import' }}
       </button>
     } @else {
-      <button class="button" [disabled]="!canValidate() || busy()" (click)="validate()">
-        {{ reviewed() ? 'Review file again' : 'Review file' }}
+      <button
+        class="button"
+        [class.primary]="resolutionsPending() || stage() === 'conflict'"
+        [disabled]="!canValidate() || busy()"
+        (click)="validate()"
+      >
+        {{
+          resolutionsPending() || stage() === 'conflict'
+            ? 'Review resolutions'
+            : reviewed()
+              ? 'Review file again'
+              : 'Review file'
+        }}
       </button>
       @if (step() === 2) {
         <button
           class="button primary"
-          [disabled]="stage() !== 'preview' || !preview()?.canImport"
+          [disabled]="stage() !== 'preview' || !preview()?.canImport || resolutionsPending()"
           (click)="reviewImport()"
         >
           Continue to confirm

@@ -1,6 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 
 const paths: Record<string, readonly string[]> = {
+  'arrow-up': ['M12 20V4M5 11l7-7 7 7'],
+  external: ['M14 3h7v7M21 3 10 14M10 3H3v18h18v-7'],
+  unlink: ['M9 15l6-6M8 16l-2 2a4 4 0 0 1-6-6l4-4M16 8l2-2a4 4 0 0 1 6 6l-4 4M3 3l18 18'],
+  file: ['M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h6'],
+  notes: ['M4 3h16v18H4zM8 7h8M8 11h8M8 15h5'],
+  video: ['M3 5h12v14H3zM15 10l6-4v12l-6-4'],
+  folder: ['M3 5h7l2 3h9v12H3z'],
   circle: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
   bolt: ['m13 2-9 12h7l-1 8 10-12h-7Z'],
   search: ['M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15', 'm16 16 5 5'],
@@ -29,6 +36,7 @@ const paths: Record<string, readonly string[]> = {
   timer: ['M10 2h4M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8M12 10v4l3 2'],
   graduation: ['m2 9 10-6 10 6-10 6Z', 'M6 12v6c4 3 8 3 12 0v-6M22 9v9'],
   'chevron-down': ['m6 9 6 6 6-6'],
+  'chevron-up': ['m6 15 6-6 6 6'],
   'chevron-left': ['m15 6-6 6 6 6'],
   'chevron-right': ['m9 6 6 6-6 6'],
   'task-plus': ['M4 5h10M4 11h8M4 17h8M18 12v10M13 17h10'],

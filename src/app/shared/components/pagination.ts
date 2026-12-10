@@ -4,6 +4,7 @@ import { Icon } from './icon/icon';
   selector: 'pq-pagination',
   standalone: true,
   imports: [Icon],
+  host: { '[hidden]': 'total() === 0' },
   template: `<nav class="pagination" aria-label="List pagination">
     <span role="status"
       >{{ total() ? (current() - 1) * pageSize() + 1 : 0 }}–{{ end() }} of {{ total() }}
@@ -59,6 +60,7 @@ import { Icon } from './icon/icon';
     </div>
   </nav>`,
   styles: [
+    ':host([hidden]){display:none}',
     `
       .pagination {
         display: flex;

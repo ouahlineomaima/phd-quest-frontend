@@ -1,0 +1,194 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.text-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.pq-modal:not(.pq-drawer) {
+  width: min(700px, calc(100vw - var(--space-24)));
+}
+.resource-form-grid,
+.resource-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  align-items: start;
+}
+.resource-filters {
+  grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(115px, 1fr));
+  align-items: end;
+}
+.resource-filters label,
+.resource-form-grid label {
+  min-width: 0;
+}
+.resource-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding-block: var(--space-12);
+  border-bottom: 1px solid var(--border);
+}
+.resource-row:last-child {
+  border-bottom: 0;
+}
+.resource-copy {
+  flex: 1;
+  min-width: 0;
+}
+.resource-copy strong,
+.resource-copy p {
+  overflow-wrap: anywhere;
+}
+.resource-copy p {
+  margin-top: var(--space-4);
+}
+.resource-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-8);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+[data-color='cyan'] .resource-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+[data-color='gold'] .resource-icon {
+  background: color-mix(in srgb, var(--xp-gold) 12%, transparent);
+  color: var(--xp-gold);
+}
+[data-color='green'] .resource-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.resource-notice {
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+}
+.resource-notice p {
+  line-height: 1.6;
+  margin-block: var(--space-8);
+}
+.resource-title-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.resource-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  margin-top: var(--space-4);
+}
+.resource-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-bottom: var(--space-16);
+}
+.resource-heading p {
+  margin-top: var(--space-8);
+}
+.small {
+  font-size: var(--text-caption);
+  line-height: 1.6;
+}
+.resource-inline-error {
+  padding-block: var(--space-8);
+  color: var(--danger);
+}
+.resource-picker-row {
+  display: flex;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+}
+.resource-picker-row input {
+  width: auto;
+  flex: 0 0 auto;
+}
+.resource-picker-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.resource-picker-row small {
+  display: block;
+  margin-top: var(--space-4);
+  color: var(--muted);
+}
+.resource-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.resource-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.resource-actions > .muted:first-child {
+  margin-right: auto;
+}
+.resource-status {
+  margin-right: auto;
+}
+.review-section > .stack {
+  padding: 0 var(--space-12) var(--space-12);
+}
+.resource-description {
+  margin-top: var(--space-8);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.destructive-confirmation .pq-modal-header {
+  border-top: 3px solid var(--destructive);
+}
+.resource-actions .icon-button {
+  min-width: var(--control-sm);
+  min-height: var(--control-sm);
+}
+@media (max-width: 1100px) {
+  .resource-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .resource-form-grid,
+  .resource-filters {
+    grid-template-columns: 1fr;
+  }
+  .resource-actions .icon-button {
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
+  }
+  .resource-row {
+    flex-wrap: wrap;
+  }
+  .resource-heading .actions {
+    width: 100%;
+  }
+}

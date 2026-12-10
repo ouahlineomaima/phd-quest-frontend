@@ -132,7 +132,7 @@ ul {
 .preview-totals strong {
   color: var(--text);
 }
-.review-section > summary span {
+.review-section > summary span:not(.review-state) {
   color: var(--muted);
 }
 .review-section > .stack,

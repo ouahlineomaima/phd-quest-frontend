@@ -1,0 +1,87 @@
+<div class="resource-actions">
+  <button class="button small" [disabled]="busy()" (click)="picker.set(true)">
+    <pq-icon name="link" />Link resources</button
+  ><button class="button small" [disabled]="busy()" (click)="editor.set(true)">
+    <pq-icon name="plus" />Create and link
+  </button>
+</div>
+@if (error()) {
+  <p class="field-error small" role="alert">{{ error() }}</p>
+  <button class="button small" (click)="reload()">Reload resources</button>
+}
+@if (loading()) {
+  <pq-loading label="Loading linked resources" />
+}
+@for (link of result().items; track link.id) {
+  @if (link.resource; as resource) {
+    <div
+      class="resource-row"
+      [attr.data-color]="data.category(resource.categoryId)?.color"
+      (dblclick)="navigation.open({ targetType: 'resource', targetRef: resource.id })"
+    >
+      <span class="resource-icon"
+        ><pq-icon [name]="icon(data.category(resource.categoryId)?.icon || 'link')"
+      /></span>
+      <div class="resource-copy">
+        <button
+          class="resource-title-button"
+          (click)="navigation.open({ targetType: 'resource', targetRef: resource.id })"
+        >
+          {{ resource.title }}
+        </button>
+        <p class="muted small">
+          {{ resource.provider }} · {{ data.category(resource.categoryId)?.name
+          }}{{ resource.archivedAt ? ' · Archived' : '' }}
+        </p>
+      </div>
+      <div class="resource-actions">
+        @if (safeUrl(resource.url); as url) {
+          <a
+            class="icon-button"
+            [href]="url"
+            (dblclick)="$event.stopPropagation()"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.aria-label]="'Open ' + resource.title + ' in a new tab'"
+            pqTooltip="Open resource"
+            ><pq-icon name="external"
+          /></a>
+        }
+        <button
+          class="icon-button"
+          [disabled]="busy()"
+          [attr.aria-label]="'Unlink ' + resource.title"
+          pqTooltip="Unlink resource"
+          (click)="unlink(link)"
+        >
+          <pq-icon name="unlink" />
+        </button>
+      </div>
+    </div>
+  }
+} @empty {
+  @if (!loading()) {
+    <p class="muted small">No resources linked yet.</p>
+  }
+}
+@if (result().pagination.total > 5) {
+  <pq-pagination
+    entity="resources"
+    [total]="result().pagination.total"
+    [page]="page()"
+    [size]="5"
+    [sizes]="[5]"
+    [disabled]="loading() || busy()"
+    (pageChanged)="page.set($event)"
+  />
+}
+@if (picker()) {
+  <pq-resource-picker
+    [target]="target()"
+    (closed)="picker.set(false)"
+    (create)="editor.set(true)"
+  />
+}
+@if (editor()) {
+  <pq-resource-editor [target]="target()" (closed)="editor.set(false)" />
+}

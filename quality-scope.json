@@ -1,5 +1,8 @@
 {
   "typescript": [
+    "src/app/core/navigation/entity-navigation.ts",
+    "src/app/shared/components/select.ts",
+    "src/app/features/resources/**/*.ts",
     "src/app/features/activity/**/*.ts",
     "src/app/core/services/activity.service.ts",
     "src/app/shared/components/activity-heatmap.ts",
@@ -48,6 +51,7 @@
     "src/app/features/help/*.ts"
   ],
   "templates": [
+    "src/app/features/resources/**/*.html",
     "src/app/features/activity/**/*.html",
     "src/app/features/dashboard/**/*.html",
     "src/app/features/roadmap/roadmap.html",
@@ -69,6 +73,7 @@
     "src/app/features/help/help.html"
   ],
   "javascript": [
+    "test/resources/*.cjs",
     "test/activity/*.cjs",
     "test/design-system/*.cjs",
     "hosting/cloudflare/*.mjs",

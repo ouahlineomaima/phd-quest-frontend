@@ -1,5 +1,13 @@
 <div class="goal-view">
   <div class="view-actions">
+    <button
+      class="icon-button"
+      aria-label="Copy goal reference"
+      pqTooltip="Copy goal reference for imports"
+      (click)="copyReference()"
+    >
+      <pq-icon name="copy" />
+    </button>
     <span class="scope-label" [attr.data-scope]="scope()">{{ typeLabel(scope()) }}</span>
     @if (editingActivities()) {
       <span class="muted small">Editing activity links</span>
@@ -32,7 +40,9 @@
             ? 'Overview'
             : section === 'activities'
               ? 'Activities'
-              : 'Relationships'
+              : section === 'resources'
+                ? 'Resources'
+                : 'Relationships'
         }}
       </button>
     }
@@ -144,7 +154,10 @@
             <div class="activity-day">
               <h4>{{ date(day.date, true) }}</h4>
               @for (task of day.tasks; track task.sourceId) {
-                <article class="activity-task">
+                <article
+                  class="activity-task"
+                  (dblclick)="navigation.open({ targetType: 'task', targetRef: task.sourceId })"
+                >
                   <pq-icon [name]="task.status === 'completed' ? 'check' : 'clock'" />
                   <div>
                     <strong>{{ task.title }}</strong><span
@@ -152,6 +165,14 @@
                       >{{ task.status === 'completed' ? 'Completed' : 'Pending' }}</span
                     >
                   </div>
+                  <button
+                    class="icon-button"
+                    [attr.aria-label]="'View task ' + task.title"
+                    pqTooltip="View task in weekly plan"
+                    (click)="navigation.open({ targetType: 'task', targetRef: task.sourceId })"
+                  >
+                    <pq-icon name="chevron-right" />
+                  </button>
                 </article>
               }
             </div>
@@ -208,4 +229,15 @@
       A related level is context metadata. It does not create or validate checkpoint links.
     </p>
   </section>
+  @if (tab() === 'resources') {
+    <section
+      role="tabpanel"
+      id="goal-panel-resources"
+      aria-labelledby="goal-tab-resources"
+      class="tab-panel stack"
+      tabindex="0"
+    >
+      <pq-activity-resources [target]="{ targetType: 'goal', targetRef: goal().id }" />
+    </section>
+  }
 </div>

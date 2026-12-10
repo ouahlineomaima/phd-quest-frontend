@@ -239,6 +239,8 @@
         <div class="task-list">
           @for (task of tasks(); track task.id) {
             <pq-plan-task
+              [id]="'weekly-task-' + task.id"
+              tabindex="-1"
               [compact]="true"
               [task]="task"
               [linkedGoals]="goalsForTask(task)"

@@ -382,6 +382,46 @@ textarea {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.actions[aria-label='Skill views'] {
+  justify-content: flex-start;
+}
+.review-state {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: var(--surface-raised);
+}
+.warning {
+  color: var(--warning);
+}
+.success {
+  color: var(--success);
+}
+.conflict-section {
+  border-color: var(--warning) !important;
+}
+.conflict-values {
+  display: grid;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+}
+.conflict-values div {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 2fr;
+  gap: var(--space-12);
+}
+.conflict-values dt {
+  color: var(--muted);
+}
+.conflict-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 dialog p,
 .goal-description {

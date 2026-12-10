@@ -77,10 +77,11 @@
     @if (stage() === 'preview') {
       <p class="notice">
         This will replace all existing plans, task progress, XP, activity, research milestones,
-        goals, achievements, saved focus sessions, supervisors, meetings and the Research Skill Tree
-        with the selected backup. Older backups initialize missing meeting collections empty and
-        restore an empty, uninitialized Skill Tree. Export your current workspace first if you need
-        to keep it.
+        goals, achievements, saved focus sessions, supervisors, meetings, resources and the Research
+        Skill Tree with the selected backup. Older backups initialize missing meeting collections
+        empty and restore an empty, uninitialized Skill Tree. Backups without resource sections
+        restore an empty library and categories; current resource links are replaced too. Export
+        your current workspace first if you need to keep it.
       </p>
       <label for="restore-confirmation">Type REPLACE ALL DATA to confirm replacement</label
       ><input

@@ -31,6 +31,13 @@ export const NAVIGATION = [
     group: 'Research',
   },
   {
+    path: '/app/resources',
+    title: 'Resources',
+    label: 'Resources',
+    icon: 'link',
+    group: 'Research',
+  },
+  {
     path: '/app/activity',
     title: 'Activity',
     label: 'Activity',

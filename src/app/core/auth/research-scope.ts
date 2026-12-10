@@ -3,7 +3,12 @@ import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/htt
 import type { Provider } from '@angular/core';
 import type { HttpEvent, HttpRequest } from '@angular/common/http';
 import { Subject, defer, merge, takeUntil, tap, throwError } from 'rxjs';
-import { AuthSession, PRIVATE_GENERATION, StaleAuthentication } from './auth-session';
+import {
+  AuthSession,
+  AUTH_LOCAL_ERROR,
+  PRIVATE_GENERATION,
+  StaleAuthentication,
+} from './auth-session';
 import { ResearchApi } from '../services/research-api';
 import { FocusApi } from '../services/focus-api';
 import { FocusTimer } from '../services/focus-timer.service';
@@ -15,6 +20,8 @@ import { PlanningApi, PlanningEvents } from '../../features/weekly-plan/services
 import { WeeklyPlansApi } from '../../features/weekly-plan/services/weekly-plans.service';
 import { TaskCardDetailsState } from '../../features/weekly-plan/components/plan-task';
 import { ActivityData } from '../services/activity.service';
+import { ResourceData } from '../../features/resources/resource-data';
+import { EntityNavigation } from '../navigation/entity-navigation';
 
 @Injectable()
 export class ResearchScope {
@@ -77,7 +84,11 @@ export class ResearchScope {
       const preview = request.url.endsWith('/preview');
       return client
         .request(
-          request.clone({ context: request.context.set(PRIVATE_GENERATION, this.generation) }),
+          request.clone({
+            context: request.context
+              .set(PRIVATE_GENERATION, this.generation)
+              .set(AUTH_LOCAL_ERROR, true),
+          }),
         )
         .pipe(
           takeUntil(merge(this.disposed, this.auth.ended$)),
@@ -138,6 +149,8 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
   GamificationState,
   AchievementsState,
   ActivityData,
+  ResourceData,
+  EntityNavigation,
   HealthService,
   PlanningApi,
   PlanningEvents,

@@ -1,21 +1,38 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { ToastService } from '../../core/services/toast.service';
 import type { Goal, ResearchLevel } from '../../core/services/research-api';
 import { ActionMenu } from '../../shared/components/action-menu';
 import { Icon } from '../../shared/components/icon/icon';
 import { Progress } from '../../shared/components/ui';
 import { Disclosure } from '../../shared/components/disclosure';
+import { ActivityResources } from '../resources/activity-resources';
+import { Tooltip } from '../../shared/components/tooltip';
+import { EntityNavigation } from '../../core/navigation/entity-navigation';
 import { GoalStatus } from '../../shared/models/domain.enums';
 import { goalPeriod, goalTypeLabel, scopeOf } from './goal.models';
 import { researchDate, researchTimestamp } from '../../shared/formatting/research-format';
-export type GoalTab = 'overview' | 'activities' | 'relationships';
+export type GoalTab = 'overview' | 'activities' | 'relationships' | 'resources';
 @Component({
   selector: 'pq-goal-details',
   standalone: true,
-  imports: [ActionMenu, Icon, Progress, Disclosure],
+  imports: [ActionMenu, Icon, Progress, Disclosure, ActivityResources, Tooltip],
   templateUrl: './goal-details.html',
   styleUrl: './goal-details.scss',
 })
 export class GoalDetails {
+  readonly navigation = inject(EntityNavigation);
+  private readonly toast = inject(ToastService);
+  async copyReference() {
+    try {
+      await navigator.clipboard.writeText(this.goal().id);
+      this.toast.show('Goal reference copied.', 'success');
+    } catch {
+      this.toast.show(
+        'Clipboard unavailable. Copy the goal reference from its internal details URL.',
+        'error',
+      );
+    }
+  }
   readonly goal = input.required<Goal>();
   readonly editingActivities = input(false);
   readonly levels = input<ResearchLevel[]>([]);
@@ -29,7 +46,7 @@ export class GoalDetails {
   readonly action = output<'complete' | 'reopen' | 'archive'>();
   readonly status = input('');
   readonly statusChanged = output<string>();
-  readonly tabs: GoalTab[] = ['overview', 'activities', 'relationships'];
+  readonly tabs: GoalTab[] = ['overview', 'activities', 'relationships', 'resources'];
   readonly date = researchDate;
   readonly period = goalPeriod;
   readonly scope = computed(() => scopeOf(this.goal()));

@@ -33,7 +33,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (generation !== auth.generation()) throw new StaleAuthentication();
     }),
     catchError((error: unknown) => {
-      if (generation === auth.generation() && !request.context.get(AUTH_LOCAL_ERROR)) {
+      if (
+        generation === auth.generation() &&
+        (!request.context.get(AUTH_LOCAL_ERROR) || owner !== null)
+      ) {
         if (error instanceof HttpErrorResponse && error.status === 401) auth.invalidate();
         else if (error instanceof HttpErrorResponse && error.status === 403) {
           const body: unknown = error.error;
@@ -46,7 +49,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
           )
             auth.denied();
         }
-        toasts.show(authError(error), 'error');
+        if (!request.context.get(AUTH_LOCAL_ERROR)) toasts.show(authError(error), 'error');
       }
       return throwError(() => error);
     }),

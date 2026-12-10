@@ -298,3 +298,87 @@ recorded zero, unavailable stripes, future dots and selection with pattern/borde
 color. Null historical information must not become an invented zero. No motion or chart
 library is needed. Private caches belong to the authenticated shell and must be invalidated
 on research changes and discarded on authentication/workspace transitions.
+
+## Resource references — Feature 3.15
+
+Use compact solid cards with a category icon/color, a primary title, secondary
+provider/category text, authoritative association counts and the shared action menu.
+Use existing typography/spacing/theme tokens. External references are HTTP/HTTPS
+anchors with target="_blank", rel="noopener noreferrer" and an explicit accessible
+name; never fetch metadata or embed external content.
+
+Reuse the fixed-header/footer modal and pq-drawer layouts. Resource details use
+Overview, Linked tasks and Linked goals tabs; the latter request typed server pages.
+Editor/category forms use shared validation and inline required markers. The shared
+visual picker covers icon/color choices; default categories remain deletion-protected.
+Ordering is a draft with visible Save order/Cancel controls, not automatic saving.
+
+Task Resources is an independently collapsible disclosure, with no network read
+until expanded. Goal Resources is a separate detail tab. Both reuse the same activity
+section, resource editor and searchable selection dialog. Multi-resource choices use
+checkboxes and persist across server pages/filters; explicit archived consent uses
+the shared Switch. The goal picker supports an opt-in single radio choice for import
+alias mapping; all existing multi-selection modes retain their behavior.
+
+Resource lists follow their API default of five per page, overriding the general
+ten-row default through existing Pagination inputs; the library offers 5/10/20/50.
+Filter before requesting a page; never filter a mixed task/goal page client-side.
+After deletion/unlinking, clamp invalid pages by authoritative totals.
+
+Keep drafts on failures. Distinguish unlinking, archiving and permanent deletion.
+Deletion requires fresh association-impact review and explicit confirmation. Multiple
+resource links use idempotent per-resource commands; disclose partial success rather
+than claiming a transaction across resources. Nested modals handle their own Escape;
+drawer shortcuts must not swallow Escape from an inner dialog. Preserve keyboard
+focus and native mobile modal behavior.
+
+### Contextual actions and associated-entity navigation
+
+Contextual action groups use `justify-content: flex-end`, including groups with
+several actions; status/context text can use auto margin to stay left. This applies
+to page actions, resource sections, goal/account actions, history and editing surfaces.
+Keep intentional navigation (for example Skill views), filters and centered timer
+controls separate. Modal footers remain fixed and right-aligned. Do not compensate
+with a full-width primary button or add duplicate actions.
+
+Associated resources, tasks and goals open internal details on double-click, with a
+named title/button as the touch and keyboard alternative. Use scoped EntityNavigation
+so current planning drafts go through the existing dismissal safeguard. Close the
+previous shared drawer before changing routes; do not leave overlapping drawers.
+Resource links route to Resources with its drawer open; task links reveal and focus
+the exact week/day/card; goal links open Goals with its drawer. Only explicit external
+anchors open resource URLs. They stop double-click propagation and use safe HTTP(S),
+noopener/noreferrer and new tabs. Empty lists hide shared pagination.
+
+### Single selection, import conflicts and error presentation
+
+`pq-select` reuses shared Popover placement, arrow/Home/End keyboard handling,
+Escape/light dismissal and focus return. A native backing field participates in
+existing form validation; its visible trigger receives invalid/description attributes
+and required feedback. Selection dispatches the normal field change event. Menus
+use named menuitemradio options and themes/tokens, not browser-native dropdown styling.
+Use checkbox lists for multiple associations and Switch for independent booleans.
+Resource Other sorts last in selector projections only; never rewrite persisted order.
+
+Import review is conflict-first across identity, goal period, workload and resources.
+Expand orange bordered conflict disclosures automatically; name the affected entity,
+show authoritative saved/imported values where available and put only applicable
+resolution controls inside. A selected choice is a draft, never a validated success.
+Review resolutions obtains a fresh backend preview. Display green validated sections
+below only after successful validation of the current command, then enable Continue
+to confirm. Retain the separate explicit confirmation/proof step. Matched categories
+need no manual choice; resource reuse preserves saved metadata.
+
+Present actionable business/field errors once in context. Do not also emit an error
+toast for the same inline failure. Research failures never use email-action-link
+wording. Local presentation must not suppress expired-session or workspace-permission
+enforcement. Destructive confirmations name the entity, summarize link impact and
+state what survives; use Cancel and the explicit destructive intent, such as Delete
+resource. Distinguish permanent deletion, archival and unlinking.
+
+Selector closure refinement: single-select menus opt into shared Popover trigger-width
+matching, viewport-clamped placement and available-height scrolling. Observe both anchor
+and panel on resize; recompute on nested scrolling and dismiss when the anchor leaves
+the viewport. Generic action menus retain their existing width. Up/down ordering uses
+the same chevron geometry, reversed. A category-in-use refusal is contextual toast
+feedback and leaves the category list, order and edit state intact.

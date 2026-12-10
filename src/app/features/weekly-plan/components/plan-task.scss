@@ -5,6 +5,19 @@ article {
   background: var(--background);
   min-width: 0;
 }
+.task-resources {
+  margin-top: var(--space-8);
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.task-resources > summary {
+  padding: var(--space-8) 0;
+  font-size: var(--text-caption);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .task-header {
   display: flex;
   align-items: start;

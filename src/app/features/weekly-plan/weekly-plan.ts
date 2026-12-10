@@ -205,11 +205,11 @@ export class WeeklyPlan {
   constructor() {
     this.route.queryParamMap
       .pipe(
-        map((params) => params.get('week')),
+        map((params) => [params.get('week'), params.get('weekId'), params.get('task')].join('|')),
         distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((id) => this.loadWeeks(id ?? undefined));
+      .subscribe(() => this.loadWeeks(this.route.snapshot.queryParamMap.get('week') ?? undefined));
     watchPlanningChanges(() => {
       if (this.skipPlanningEvent) {
         this.skipPlanningEvent = false;
@@ -234,6 +234,8 @@ export class WeeklyPlan {
           this.weeks.set(weeks);
           this.loading.set(false);
           const id =
+            weeks.find((week) => week.weekId === this.route.snapshot.queryParamMap.get('weekId'))
+              ?.id ??
             weeks.find((week) => week.id === (preferredId ?? this.selectedId()))?.id ??
             this.currentWeek()?.id ??
             weeks[0]?.id;
@@ -282,6 +284,17 @@ export class WeeklyPlan {
             );
           else if (!preserve) this.selected.set(Math.max(0, this.todayIndex()));
           this.detailLoading.set(false);
+          const taskId = this.route.snapshot.queryParamMap.get('task');
+          const task = snapshot.plan.tasks.find((item) => item.id === taskId);
+          if (task) {
+            this.selected.set(Math.max(0, weekDates(snapshot.plan.startDate).indexOf(task.date)));
+            setTimeout(() => {
+              if (this.destroyRef.destroyed) return;
+              const row = document.getElementById('weekly-task-' + task.id);
+              row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              row?.focus({ preventScroll: true });
+            }, 0);
+          }
         },
         error: (error) => {
           this.detailLoading.set(false);

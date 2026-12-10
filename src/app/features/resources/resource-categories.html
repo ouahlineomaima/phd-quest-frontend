@@ -1,0 +1,215 @@
+<dialog
+  #dialog
+  class="pq-modal"
+  aria-labelledby="resource-categories-title"
+  (cancel)="cancel($event)"
+>
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #validation="pqFormValidation"
+    (submit)="$event.preventDefault(); editing() && validation.validate() && save()"
+  >
+    <header class="pq-modal-header">
+      <h2 id="resource-categories-title">
+        {{
+          editing()
+            ? editing() === 'new'
+              ? 'Add category'
+              : 'Edit category'
+            : 'Resource categories'
+        }}
+      </h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close resource categories"
+        [disabled]="busy()"
+        (click)="close()"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack">
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+        <button type="button" class="button small" [disabled]="busy()" (click)="reload()">
+          Reload categories
+        </button>
+      }
+      @if (busy()) {
+        <pq-loading label="Updating categories" />
+      }
+      @if (editing()) {
+        <label
+          ><span class="pq-field-label">Name</span
+          ><input
+            aria-label="Category name"
+            required
+            maxlength="160"
+            [value]="fields().name"
+            [disabled]="busy()"
+            (input)="name($event)"
+        /></label>
+        <div class="stack">
+          <h3>Icon</h3>
+          <pq-visual-picker
+            label="Resource category icon"
+            kind="icon"
+            [options]="icons"
+            [value]="fields().icon"
+            [disabled]="busy()"
+            (changed)="appearance('icon', $event)"
+          />
+        </div>
+        <div class="stack">
+          <h3>Color</h3>
+          <pq-visual-picker
+            label="Resource category color"
+            kind="color"
+            [options]="colors"
+            [value]="fields().color"
+            [disabled]="busy()"
+            (changed)="appearance('color', $event)"
+          />
+        </div>
+      } @else {
+        <p class="muted small">
+          Archive categories to keep their resources and history. Only unused custom categories can
+          be deleted.
+        </p>
+        <div class="resource-actions">
+          <button
+            type="button"
+            class="button small primary"
+            [disabled]="busy() || orderDirty()"
+            (click)="edit(null)"
+          >
+            <pq-icon name="plus" />Add category
+          </button>
+        </div>
+        @if (orderDirty()) {
+          <p class="small" role="status">Unsaved category order</p>
+        }
+        @for (row of active(); track row.id; let index = $index) {
+          <div class="resource-row" [attr.data-color]="row.color">
+            <span class="resource-icon"><pq-icon [name]="icon(row.icon)" /></span>
+            <div class="resource-copy">
+              <strong>{{ row.name }}</strong>
+              <p class="muted small">
+                {{ row.defaultKey ? 'Default category' : 'Custom category' }}
+              </p>
+            </div>
+            <div class="resource-actions">
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'Move ' + row.name + ' up'"
+                pqTooltip="Move up"
+                [disabled]="busy() || index === 0"
+                (click)="move(index, -1)"
+              >
+                <pq-icon name="chevron-up" /></button
+              ><button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'Move ' + row.name + ' down'"
+                pqTooltip="Move down"
+                [disabled]="busy() || index === active().length - 1"
+                (click)="move(index, 1)"
+              >
+                <pq-icon name="chevron-down" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'Edit ' + row.name"
+                pqTooltip="Edit category"
+                [disabled]="busy() || orderDirty()"
+                (click)="edit(row)"
+              >
+                <pq-icon name="edit" /></button
+              ><button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'Archive ' + row.name"
+                pqTooltip="Archive category"
+                [disabled]="busy() || orderDirty()"
+                (click)="archive(row)"
+              >
+                <pq-icon name="archive" />
+              </button>
+              @if (!row.defaultKey) {
+                <button
+                  type="button"
+                  class="icon-button danger"
+                  [attr.aria-label]="'Delete ' + row.name"
+                  pqTooltip="Delete unused category"
+                  [disabled]="busy() || orderDirty()"
+                  (click)="delete(row)"
+                >
+                  <pq-icon name="trash" />
+                </button>
+              }
+            </div>
+          </div>
+        } @empty {
+          @if (loaded()) {
+            <p class="muted small">
+              No active categories. Create a custom category or restore one below.
+            </p>
+          }
+        }
+        @if (archived().length) {
+          <h3>Archived categories</h3>
+          @for (row of archived(); track row.id) {
+            <div class="resource-row" [attr.data-color]="row.color">
+              <span class="resource-icon"><pq-icon [name]="icon(row.icon)" /></span>
+              <div class="resource-copy">
+                <strong>{{ row.name }}</strong>
+                <p class="muted small">
+                  {{ row.defaultKey ? 'Default · protected from deletion' : 'Custom category' }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="button small"
+                [disabled]="busy() || orderDirty()"
+                (click)="archive(row)"
+              >
+                Restore
+              </button>
+              @if (!row.defaultKey) {
+                <button
+                  type="button"
+                  class="icon-button danger"
+                  [attr.aria-label]="'Delete ' + row.name"
+                  pqTooltip="Delete unused category"
+                  [disabled]="busy() || orderDirty()"
+                  (click)="delete(row)"
+                >
+                  <pq-icon name="trash" />
+                </button>
+              }
+            </div>
+          }
+        }
+      }
+    </div>
+    <footer class="pq-modal-footer">
+      @if (editing()) {
+        <button type="button" class="button" [disabled]="busy()" (click)="cancelEdit()">
+          Cancel</button
+        ><button type="submit" class="button primary" [disabled]="busy()">Save category</button>
+      } @else if (orderDirty()) {
+        <button type="button" class="button" [disabled]="busy()" (click)="cancelOrder()">
+          Cancel order changes</button
+        ><button type="button" class="button primary" [disabled]="busy()" (click)="saveOrder()">
+          Save order
+        </button>
+      } @else {
+        <button type="button" class="button" [disabled]="busy()" (click)="close()">Done</button>
+      }
+    </footer>
+  </form>
+</dialog>

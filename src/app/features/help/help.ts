@@ -47,6 +47,7 @@ export class Help {
     ['roadmap-guide', 'Research roadmap'],
     ['weekly-guide', 'Weekly planning'],
     ['connected-guide', 'Goals & connections'],
+    ['resources-guide', 'Resources & references'],
     ['focus-guide', 'Research Focus Timer'],
     ['meetings-guide', 'Supervision'],
     ['skills-guide', 'Research Skill Tree'],

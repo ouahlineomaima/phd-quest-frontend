@@ -76,6 +76,9 @@ export class BackupPanel {
     ['skillCategories', 'Skill categories'],
     ['researchSkills', 'Research skills (including history and evidence)'],
     ['skillTreeState', 'Skill Tree initialization state'],
+    ['resourceCategories', 'Resource categories'],
+    ['resources', 'Resources'],
+    ['resourceLinks', 'Resource associations'],
   ];
   export() {
     if (this.exporting() || this.busy()) return;

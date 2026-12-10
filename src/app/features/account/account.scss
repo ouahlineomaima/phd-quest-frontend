@@ -27,6 +27,7 @@ h2 pq-icon {
   flex-wrap: wrap;
 }
 .actions {
+  justify-content: flex-end;
   display: flex;
   gap: var(--space-8);
   align-items: center;

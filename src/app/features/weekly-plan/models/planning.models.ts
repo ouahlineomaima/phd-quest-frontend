@@ -1,4 +1,5 @@
 import { TaskStatus } from '../../../shared/models/domain.enums';
+import type { ResourceImportPreview, ResourceResolutions } from '../../resources/resource.models';
 import type { Goal } from '../../../core/services/research-api';
 import type { GoalDraft } from '../../goals/goal.models';
 import type { GoalType } from '../../../shared/models/domain.enums';
@@ -57,6 +58,7 @@ export interface WorkloadDraft {
   estimates?: { taskId: string; estimatedMinutes: number }[];
 }
 export interface PlanningCommand {
+  resourceResolutions?: ResourceResolutions;
   requestId: string;
   kind: PlanningKind | GoalPlanningKind;
   goal?: GoalDraft | Pick<GoalDraft, 'title' | 'linkedTaskIds'>;
@@ -85,6 +87,7 @@ export interface PlanningCommand {
   confirmation?: string;
 }
 export interface PlanningPreview {
+  resourceImport?: ResourceImportPreview | null;
   command: PlanningCommand;
   revision: number;
   digest: string;

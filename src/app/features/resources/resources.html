@@ -1,0 +1,166 @@
+<header class="resource-heading">
+  <div>
+    <h1>Resources</h1>
+    <p class="muted small">Keep useful references close to your research.</p>
+  </div>
+  <div class="actions">
+    <button class="button small" (click)="categoriesOpen.set(true)">Manage categories</button
+    ><button class="button small primary" (click)="editor.set('new')">
+      <pq-icon name="plus" />Add resource
+    </button>
+  </div>
+</header>
+<div class="resource-filters">
+  <label
+    >Search<input
+      type="search"
+      aria-label="Search resources"
+      placeholder="Search resources…"
+      maxlength="160"
+      [value]="search()"
+      (input)="filter('search', $event)" /></label
+  ><label
+    >Category<pq-select
+      label="Resource category filter"
+      [value]="category()"
+      [options]="categoryOptions()"
+      (changed)="filter('category', $event)" /></label
+  ><label
+    >Provider<input
+      maxlength="80"
+      aria-label="Provider filter"
+      placeholder="Exact provider name"
+      [value]="provider()"
+      (input)="filter('provider', $event)" /></label
+  ><label
+    >Status<pq-select
+      label="Resource status"
+      [value]="status()"
+      [options]="[
+        { value: 'active', label: 'Active' },
+        { value: 'archived', label: 'Archived' },
+        { value: 'all', label: 'All' },
+      ]"
+      (changed)="filter('status', $event)" /></label
+  ><label
+    >Sort<pq-select
+      label="Resource sort"
+      [value]="sort()"
+      [options]="[
+        { value: 'updated', label: 'Recently updated' },
+        { value: 'created', label: 'Recently added' },
+        { value: 'title', label: 'Title' },
+      ]"
+      (changed)="filter('sort', $event)"
+  /></label>
+</div>
+@if (error()) {
+  <p class="field-error" role="alert">{{ error() }}</p>
+  <button class="button small" (click)="reload()">Reload library</button>
+}
+@if (loading()) {
+  <pq-loading label="Loading resources" />
+}
+<div class="resource-grid">
+  @for (row of result().items; track row.id) {
+    <pq-card density="compact"
+      ><article
+        class="resource-card"
+        [attr.data-color]="data.category(row.categoryId)?.color"
+        (dblclick)="selected.set(row.id)"
+      >
+        <div class="resource-card-top">
+          <span class="resource-icon"
+            ><pq-icon [name]="icon(data.category(row.categoryId)?.icon || 'link')"
+          /></span>
+          <div class="resource-copy">
+            <button class="resource-title-button" (click)="selected.set(row.id)">
+              {{ row.title }}
+            </button>
+            <p class="resource-meta">
+              {{ data.category(row.categoryId)?.name || 'Category unavailable' }} ·
+              {{ row.provider }}
+            </p>
+          </div>
+          <pq-action-menu
+            [label]="'Actions for ' + row.title"
+            [actions]="[
+              { id: 'details', label: 'View details', icon: 'book' },
+              { id: 'edit', label: 'Edit resource', icon: 'edit' },
+              {
+                id: 'archive',
+                label: row.archivedAt ? 'Restore resource' : 'Archive resource',
+                icon: 'archive',
+              },
+              { id: 'delete', label: 'Delete resource', icon: 'trash', danger: true },
+            ]"
+            (chosen)="menu(row, $event)"
+          />
+        </div>
+        @if (row.description) {
+          <p class="resource-excerpt muted small">{{ row.description }}</p>
+        }
+        <footer class="resource-card-footer">
+          <button class="text-link small" (click)="selected.set(row.id)">
+            {{ row.linkCounts?.tasks || 0 }} {{ row.linkCounts?.tasks === 1 ? 'task' : 'tasks' }} ·
+            {{ row.linkCounts?.goals || 0 }} {{ row.linkCounts?.goals === 1 ? 'goal' : 'goals' }}
+          </button>
+          <div class="resource-actions">
+            @if (row.archivedAt) {
+              <span class="muted small">Archived</span>
+            }
+            @if (safeUrl(row.url); as url) {
+              <a
+                class="icon-button"
+                [href]="url"
+                (dblclick)="$event.stopPropagation()"
+                target="_blank"
+                rel="noopener noreferrer"
+                [attr.aria-label]="'Open ' + row.title + ' in a new tab'"
+                pqTooltip="Open in a new tab"
+                ><pq-icon name="external"
+              /></a>
+            }
+          </div>
+        </footer></article
+    ></pq-card>
+  } @empty {
+    @if (!loading() && !error()) {
+      <pq-card class="resource-empty"
+        ><pq-empty-state
+          title="Space for useful discoveries"
+          message="Add a reference or adjust your filters."
+          icon="link"
+          density="compact"
+      /></pq-card>
+    }
+  }
+</div>
+@if (result().pagination.total > 0) {
+  <pq-pagination
+    entity="resources"
+    [total]="result().pagination.total"
+    [page]="page()"
+    [size]="size()"
+    [sizes]="[5, 10, 20, 50]"
+    [disabled]="loading()"
+    (pageChanged)="page.set($event)"
+    (sizeChanged)="size.set($event); page.set(1)"
+  />
+}
+@if (editor(); as row) {
+  <pq-resource-editor [resource]="row === 'new' ? null : row" (closed)="editor.set(null)" />
+}
+@if (categoriesOpen()) {
+  <pq-resource-categories (closed)="categoriesOpen.set(false)" />
+}
+@if (selected()) {
+  <pq-resource-drawer [id]="selected()" (closed)="selected.set('')" />
+}
+@if (lifecycle(); as choice) {
+  <pq-resource-lifecycle
+    [resource]="choice.row"
+    [action]="choice.action"
+    (closed)="lifecycle.set(null)"
+  />
+}

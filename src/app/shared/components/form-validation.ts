@@ -149,6 +149,14 @@ export class FormValidation {
     }
     if (descriptions.size) field.setAttribute('aria-describedby', [...descriptions].join(' '));
     else field.removeAttribute('aria-describedby');
+    const proxy = field.closest('pq-select')?.querySelector('button.select-trigger');
+    if (proxy) {
+      for (const attribute of ['aria-invalid', 'aria-describedby']) {
+        const value = field.getAttribute(attribute);
+        if (value) proxy.setAttribute(attribute, value);
+        else proxy.removeAttribute(attribute);
+      }
+    }
   }
   validate(): boolean {
     this.attempted = true;

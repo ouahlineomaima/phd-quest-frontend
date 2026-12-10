@@ -11,13 +11,15 @@ import type { GoalChoice } from './goal.models';
     class="stack goal-picker"
     [class.embedded]="embedded()"
     [attr.aria-label]="
-      context() === 'meeting'
-        ? 'Meeting goals'
-        : context() === 'skill'
-          ? 'Skill goals'
-          : context() === 'checkpoint'
-            ? 'Checkpoint goals'
-            : 'Contributing goals'
+      context() === 'resource'
+        ? 'Resource goal mapping'
+        : context() === 'meeting'
+          ? 'Meeting goals'
+          : context() === 'skill'
+            ? 'Skill goals'
+            : context() === 'checkpoint'
+              ? 'Checkpoint goals'
+              : 'Contributing goals'
     "
   >
     @if (!embedded()) {
@@ -54,7 +56,8 @@ import type { GoalChoice } from './goal.models';
       @for (goal of filtered(); track goal.id) {
         <label class="goal-option"
           ><input
-            type="checkbox"
+            [type]="single() ? 'radio' : 'checkbox'"
+            [attr.name]="single() ? radioName() : null"
             [attr.data-goal-id]="goal.id"
             [checked]="selected()?.includes(goal.id)"
             [disabled]="disabled() || (goal.status === archived && context() === 'task')"
@@ -82,7 +85,13 @@ import type { GoalChoice } from './goal.models';
           </span></label
         >
       } @empty {
-        <p class="muted small">No matching goals. You can create one from Quick create.</p>
+        <p class="muted small">
+          {{
+            context() === 'resource'
+              ? 'No existing goals match. Resource linking cannot create goals.'
+              : 'No matching goals. You can create one from Quick create.'
+          }}
+        </p>
       }
     </div>
     <p class="muted small">
@@ -156,7 +165,9 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
-  readonly context = input<'task' | 'checkpoint' | 'skill' | 'meeting'>('task');
+  readonly context = input<'task' | 'checkpoint' | 'skill' | 'meeting' | 'resource'>('task');
+  readonly single = input(false);
+  readonly radioName = input('resource-goal-choice');
   readonly embedded = input(false);
   readonly disabled = input(false);
   readonly scrollable = input(true);
@@ -195,7 +206,9 @@ export class GoalPicker {
     if (this.disabled()) return;
     this.changed.emit(
       (event.target as HTMLInputElement).checked
-        ? [...new Set([...(this.selected() ?? []), id])]
+        ? this.single()
+          ? [id]
+          : [...new Set([...(this.selected() ?? []), id])]
         : (this.selected() ?? []).filter((value) => value !== id),
     );
   }

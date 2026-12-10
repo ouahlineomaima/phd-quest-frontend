@@ -1067,6 +1067,115 @@
     <section
       data-help-topic
       tabindex="-1"
+      id="resources-guide"
+      [hidden]="!visible('resources-guide')"
+      aria-labelledby="resources-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'resources-guide' || !!search().trim()"
+      >
+        <summary><h2 id="resources-guide-title">Resources and research references</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Open <a class="text-link" routerLink="/app/resources">Resources</a> under Research in
+              the sidebar. Save useful HTTP/HTTPS references: papers, AI conversations,
+              documentation, notes, files, videos and websites. The app does not upload files, fetch
+              pages or verify external content.
+            </p>
+            <h3>Library and categories</h3>
+            <p>
+              The eight default resource categories become available automatically through a guarded
+              initialization command. Manage categories creates custom categories, changes names,
+              icons or colors, saves ordering, archives or restores. Default categories cannot be
+              permanently deleted. A custom category can be deleted only after all resources,
+              including archived resources, are reassigned. Initialization preserves customized and
+              archived categories. Other appears last in selectors without changing your saved
+              category order.
+            </p>
+            <p>
+              Add resource accepts a title, genuine URL and active category, with optional
+              description. Provider detection uses the URL's hostname; you can override it. Search
+              and filter by category, exact provider name and archive status, or sort and browse
+              backend pages. Open details for Overview, Linked tasks and Linked goals. External
+              links open in a separate tab.
+            </p>
+            <p>
+              Duplicate URLs are detected across the whole workspace, including archived entries.
+              Reuse preserves saved metadata. Reusing an archived resource or restoring it requires
+              an explicit choice. Archiving preserves all links; permanent deletion previews the
+              number of affected associations and requires confirmation. Activities, XP, streaks and
+              progress are not deleted with a resource.
+            </p>
+            <h3>Link references to research</h3>
+            <p>
+              Expand the independent Resources section in a saved weekly task, or open a goal's
+              Resources tab. Link resources opens the shared searchable, paginated selection dialog.
+              Selections persist across pages and filters. Save links adds associations without
+              removing existing links; archived selections require explicit consent. Create and link
+              saves both atomically. Unlink removes just the association. One resource may support
+              many tasks and goals; these references do not change goal contribution progress or
+              completion.
+            </p>
+            <h3>Optional weekly JSON extension</h3>
+            <p>
+              Existing files remain valid. Add resourceImport only when genuine resource URLs have
+              been supplied. Its resources array contains temporary document IDs, title, url,
+              category and optional provider/description. Optional links.tasks entries use taskId
+              and resourceIds; links.goals use goalId and resourceIds. A local task ID resolves
+              within the imported week, or use an existing weekId:taskId. Use a real existing goal
+              ID or objective:N for an imported objective's zero-based verified mapping. Unknown
+              aliases need explicit mapping to an existing goal. Linking never creates or resurrects
+              a task or goal.
+            </p>
+            <p>
+              The Select file → Review &amp; resolve → Confirm workflow shows new/reused resources,
+              proposed categories, new/existing associations and conflicts. Conflicts appear first,
+              expanded in orange, with applicable controls beside the affected entity. Explicitly
+              Create or Map an unknown category and resolve archived resources or category
+              conflicts, then select Review resolutions. A choice is not validated until that
+              backend review succeeds; only then can you Continue to confirm. Green validated
+              details appear below. Existing URL metadata wins and associations are additive.
+              Resolutions belong to the app confirmation, not the JSON file. In metadata-only mode
+              existing activities stay unchanged; optional resource additions are still reviewed.
+            </p>
+            <p>
+              AI agents must never invent article URLs, DOI links, document locations or
+              conversation links. Supply exact URLs yourself, or omit resources. The downloadable
+              resource-format example deliberately contains an empty optional extension; it does not
+              fabricate references.
+            </p>
+            <h3>Backup compatibility</h3>
+            <p>
+              Resources also links and unlinks tasks or goals from the details drawer's
+              corresponding tabs, using searchable paginated selection. Double-click an associated
+              resource, task or goal to open its internal details; the named title or View details
+              button is the keyboard/touch alternative. Only the explicit external-link icon opens
+              the original URL.
+            </p>
+            <p>
+              For JSON goal references, use objective:N (zero-based index in this file's
+              objectives), or open an existing goal and choose Copy goal reference. Paste that exact
+              ID into resourceImport.links.goals[].goalId. A verified legacy objective source ID is
+              also supported. A document alias such as G1 requires an explicit mapping to an
+              existing goal during review; never invent database IDs or match titles.
+            </p>
+            <p>
+              Full-workspace backups include categories, resources and links. Restore remaps owned
+              references and preserves metadata and archive states. Old backups restore an empty
+              resource library and categories, replacing any current library too. Export before
+              replacement. Extended backups require the updated reader; older backend versions
+              cannot safely preserve new links or new Focus/roadmap data. Production deployment
+              remains separately controlled.
+            </p>
+          </pq-card>
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
       id="examples"
       [hidden]="!visible('examples')"
       aria-labelledby="examples-title"
@@ -1111,6 +1220,18 @@
                   download="weekly-plan.v1.example.json"
                   ><pq-icon name="download" />Download weekly example</a
                 >
+                <a
+                  class="button"
+                  href="/help/examples/weekly-plan.resources.v1.example.json"
+                  download="weekly-plan.resources.v1.example.json"
+                  ><pq-icon name="download" />Download optional resource-format example</a
+                >
+                <p class="muted small">
+                  Complete resource example: supplied public Google Scholar and OpenAlex URLs, task
+                  associations and an objective:0 goal association. Every task includes priority,
+                  isOptional and deliverable. Keep the separate weekly example for legacy imports.
+                  AI agents must use only genuine URLs you supply, never invent links.
+                </p>
               </div>
             </div>
             <p class="muted small">

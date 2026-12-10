@@ -1,4 +1,5 @@
 import type { TaskStatus } from '../../../shared/models/domain.enums';
+import type { ResourceImport } from '../../resources/resource.models';
 // Wire format: backend docs/contracts/weekly-plan.v1.schema.json. No progress fields in imports.
 import type { GamificationSummary } from '../../../core/services/gamification.service';
 export interface PlanTaskInput {
@@ -21,6 +22,7 @@ export interface WeeklyPlanInput {
   objectives: string[];
   tasks: PlanTaskInput[];
   notes?: string;
+  resourceImport?: ResourceImport;
 }
 export interface SavedTask extends PlanTaskInput {
   hasFocusHistory?: boolean;
@@ -53,7 +55,7 @@ export interface TaskAction {
   action: 'complete' | 'reopen';
   actualMinutes?: number;
 }
-export interface SavedWeeklyPlan extends Omit<WeeklyPlanInput, 'tasks'> {
+export interface SavedWeeklyPlan extends Omit<WeeklyPlanInput, 'tasks' | 'resourceImport'> {
   editVersion: string;
   capacityMinutes: number;
   phase: string;

@@ -12,6 +12,7 @@ import type { Roadmap } from './features/roadmap/roadmap';
 import type { SupervisorMeetings } from './features/supervisor-meetings/supervisor-meetings';
 import type { Focus } from './features/focus/focus';
 import type { Account } from './features/account/account';
+import type { Resources } from './features/resources/resources';
 const leaveSupervision = (component: SupervisorMeetings) => {
   const auth = inject(AuthSession);
   return (
@@ -125,6 +126,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/roadmap/roadmap').then((m) => m.Roadmap),
       },
       { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
+      {
+        path: 'resources',
+        title: 'Resources — PhD Quest',
+        canDeactivate: [
+          (component: Resources) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              auth.generation() !== component.accountGeneration ||
+              component.canLeave()
+            );
+          },
+        ],
+        loadComponent: () => import('./features/resources/resources').then((m) => m.Resources),
+      },
       {
         path: 'skills',
         canDeactivate: [
