@@ -15,6 +15,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { timeout } from 'rxjs';
 import { API_WAIT_MS } from './api-timeout';
+import { SyncRecovery } from './sync-recovery';
 export interface GoalProgress {
   mode: 'linked' | 'manual';
   completed: number;
@@ -104,6 +105,7 @@ export interface Achievement {
 @Injectable({ providedIn: 'root' })
 export class ResearchApi {
   private readonly http = inject(HttpClient);
+  private readonly recovery = inject(SyncRecovery);
   skills() {
     return this.get<SkillTree>('research-skills');
   }
@@ -125,7 +127,10 @@ export class ResearchApi {
     );
   }
   get<T>(path: string) {
-    return this.http.get<T>('/api/' + path).pipe(timeout(API_WAIT_MS));
+    const url = '/api/' + path;
+    return this.recovery.read(url, this.recovery.scopes(url, false), () =>
+      this.http.get<T>(url).pipe(timeout(API_WAIT_MS)),
+    );
   }
   change<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: unknown, version?: string) {
     return this.http

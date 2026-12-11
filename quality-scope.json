@@ -26,7 +26,8 @@
     "src/app/core/services/research-api.ts",
     "src/app/features/weekly-plan/**/*.ts",
     "src/app/features/goals/{goals,goal-card,goal-details,goal-fields,goal-picker,goal.models,weekly-goals}.ts",
-    "src/app/shared/components/action-menu.ts"
+    "src/app/shared/components/action-menu.ts",
+    "src/app/core/services/sync-*.ts"
   ],
   "templates": [
     "src/app/features/settings/settings.html",
@@ -40,7 +41,8 @@
     "src/app/features/supervisor-meetings/{supervisor-meetings,meeting-detail,meeting-editors}.html",
     "src/app/features/weekly-plan/**/*.html",
     "src/app/features/goals/goals.html",
-    "src/app/features/settings/backup-panel.html"
+    "src/app/features/settings/backup-panel.html",
+    "src/app/features/help/help.html"
   ],
   "javascript": [
     "hosting/cloudflare/*.mjs",
@@ -53,7 +55,8 @@
     "test/stage3/*.test.cjs",
     "eslint.config.mjs",
     "scripts/verify.mjs",
-    "scripts/runtime.cjs"
+    "scripts/runtime.cjs",
+    "test/auth/sync-hotfix.test.cjs"
   ],
   "format": [
     "hosting/**/*.{mjs,js,json}",
@@ -65,6 +68,9 @@
     "public/**/*.{json,html,css}",
     "*.{ts,js,cjs,mjs,json,md,yml,yaml}",
     ".prettierrc.json",
-    ".github/workflows/*.{yml,yaml}"
+    ".github/workflows/*.{yml,yaml}",
+    "src/app/core/services/sync-*.ts",
+    "test/auth/sync-hotfix.test.cjs",
+    "docs/feature-4.1/*.md"
   ]
 }

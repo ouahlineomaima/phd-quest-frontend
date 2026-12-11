@@ -11,11 +11,13 @@ import {
   authError,
 } from './auth-session';
 import { ToastService } from '../services/toast.service';
+import { SyncRecovery } from '../services/sync-recovery';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/')) return next(request);
   const auth = inject(AuthSession),
-    toasts = inject(ToastService);
+    toasts = inject(ToastService),
+    recovery = inject(SyncRecovery);
   const generation = auth.generation();
   const owner = request.context.get(PRIVATE_GENERATION);
   if (owner !== null && (owner !== generation || auth.state().kind !== 'authenticated'))
@@ -33,7 +35,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (generation !== auth.generation()) throw new StaleAuthentication();
     }),
     catchError((error: unknown) => {
-      if (generation === auth.generation() && !request.context.get(AUTH_LOCAL_ERROR)) {
+      if (generation === auth.generation())
+        recovery.failed(error, recovery.scopes(request.url, mutation));
+      if (
+        generation === auth.generation() &&
+        (!request.context.get(AUTH_LOCAL_ERROR) || owner !== null)
+      ) {
         if (error instanceof HttpErrorResponse && error.status === 401) auth.invalidate();
         else if (error instanceof HttpErrorResponse && error.status === 403) {
           const body: unknown = error.error;
@@ -46,7 +53,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
           )
             auth.denied();
         }
-        toasts.show(authError(error), 'error');
+        if (!request.context.get(AUTH_LOCAL_ERROR)) toasts.show(authError(error), 'error');
       }
       return throwError(() => error);
     }),

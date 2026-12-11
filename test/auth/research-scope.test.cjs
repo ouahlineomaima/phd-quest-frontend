@@ -33,6 +33,7 @@ const { ResearchScope, PRIVATE_RESEARCH_PROVIDERS, privateCallbackActive } = loa
   'app/core/auth/research-scope.ts',
 );
 const { ToastService } = load('app/core/services/toast.service.ts');
+const { SyncRecovery } = load('app/core/services/sync-recovery.ts');
 const { PlanningApi } = load('app/features/weekly-plan/services/planning-api.ts');
 const { TaskCardDetailsState } = load('app/features/weekly-plan/components/plan-task.ts');
 const stateFor = (name) => ({
@@ -73,6 +74,7 @@ function fixture(t) {
   const parent = createEnvironmentInjector(
     [
       { provide: AuthSession, useValue: auth },
+      SyncRecovery,
       { provide: HttpClient, useValue: client },
       { provide: ToastService, useValue: rootToast },
     ],

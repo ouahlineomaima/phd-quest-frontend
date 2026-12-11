@@ -465,6 +465,27 @@
       >
     </section>
     <section tabindex="-1" id="troubleshooting" aria-labelledby="troubleshooting-title">
+      <pq-card>
+        <h2>Temporary connection or request limits</h2>
+        <p>
+          Background synchronization waits during a temporary request limit or service interruption
+          and resumes automatically. A request limit does not sign you out. Keep your current work
+          visible and wait before checking access again.
+        </p>
+        <p>
+          Rapidly switching tabs reuses a recent access check rather than checking sign-in on every
+          return. Reloading still confirms your account and workspace before opening private pages.
+        </p>
+        <p>
+          Timers keep their server-recorded state while a tab is hidden or disconnected. Returning
+          to the tab refreshes the display; an idle visible tab discovers timers started on another
+          device within about two minutes. Pausing and stopping always require your explicit action.
+        </p>
+        <p>
+          If a save or other action loses its response, inspect the latest record before retrying
+          it. The application never automatically repeats a research change.
+        </p>
+      </pq-card>
       <pq-card
         ><h2 id="troubleshooting-title">Troubleshooting</h2>
         <details>
