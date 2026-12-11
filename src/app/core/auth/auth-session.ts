@@ -1,9 +1,10 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { Subject, firstValueFrom, takeUntil, timeout } from 'rxjs';
 import { API_WAIT_MS } from '../services/api-timeout';
 import type { Observable } from 'rxjs';
 import type { AuthState, AuthUser, InitializationStatus, PersonalWorkspace } from './auth.models';
+import { SyncDeferred, SyncRecovery } from '../services/sync-recovery';
 
 export const AUTH_CSRF = new HttpContextToken<'none' | 'flow' | 'session'>(() => 'session');
 export const AUTH_LOCAL_ERROR = new HttpContextToken<boolean>(() => false);
@@ -22,7 +23,8 @@ export function authError(error: unknown): string {
     return 'The service could not be reached. Check the current state before retrying an action.';
   if (error.status === 0)
     return 'The connection was interrupted. Check the current state before retrying an action.';
-  if (error.status === 429) return 'Too many attempts. Please wait before trying again.';
+  if (error.status === 429)
+    return 'Requests are temporarily limited. Background synchronization will wait before checking access again. Your session has not been signed out.';
   const body: unknown = error.error;
   const code = body && typeof body === 'object' && 'code' in body ? body.code : '';
   if (code === 'INVALID_CREDENTIALS') return 'The email or password is incorrect.';
@@ -64,11 +66,28 @@ export class AuthSession {
   private bootstrapPending: Promise<void> | null = null;
   private flowCsrf: string | null = null;
   private sessionCsrf: string | null = null;
+  readonly recovery = inject(SyncRecovery);
+  private lastProbeAt = 0;
+  private bootstrapRecovery = false;
+  private probeRecovery = false;
+  constructor() {
+    const sub = this.recovery.ready$.subscribe(() => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+      if (this.bootstrapRecovery) void this.bootstrap(true);
+      else if (this.probeRecovery && this.state().kind === 'authenticated')
+        void this.checkSession();
+    });
+    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+  }
 
   csrf(mode: 'none' | 'flow' | 'session') {
     return mode === 'flow' ? this.flowCsrf : mode === 'session' ? this.sessionCsrf : null;
   }
   private begin() {
+    this.recovery.reset();
+    this.bootstrapRecovery = false;
+    this.probeRecovery = false;
+    this.lastProbeAt = 0;
     this.currentGeneration.update((n) => n + 1);
     this.value.set({ kind: 'bootstrapping' });
     this.presentation.next({ generation: this.generation(), ready: false });
@@ -108,15 +127,27 @@ export class AuthSession {
     this.flowCsrf = result.csrfToken;
   }
   private async sessionToken(generation: number) {
-    const result = await this.request(
-      this.http.get<{ csrfToken: string }>('/api/auth/csrf', { context: this.context('none') }),
-      generation,
+    const result = await this.readToken(generation);
+    this.sessionCsrf = result.body.csrfToken;
+  }
+  private readToken(generation: number) {
+    return this.recovery.run('csrf:' + generation, ['identity'], () =>
+      this.contextRead<{ csrfToken: string }>('/api/auth/csrf', generation),
     );
-    this.sessionCsrf = result.csrfToken;
   }
   bootstrap(force = false): Promise<void> {
-    if (!force && this.bootstrapPending) return this.bootstrapPending;
+    if (this.bootstrapPending) return this.bootstrapPending;
     if (!force && this.state().kind !== 'unknown') return Promise.resolve();
+    if (this.recovery.delay(['identity'])) {
+      this.bootstrapRecovery = true;
+      if (this.state().kind !== 'authenticated')
+        this.value.set({
+          kind: 'error',
+          message:
+            'Access checks are waiting for the temporary service cooldown. They will resume automatically.',
+        });
+      return Promise.resolve();
+    }
     const generation = this.begin();
     const pending = this.resolve(generation);
     this.bootstrapPending = pending;
@@ -179,25 +210,21 @@ export class AuthSession {
         ).body;
       } catch (error) {
         if (!(error instanceof HttpErrorResponse) || error.status !== 403) throw error;
-        this.sessionCsrf = (
-          await this.contextRead<{ csrfToken: string }>(
-            '/api/auth/csrf',
-            generation,
-            me.user,
-            me.session,
-          )
-        ).body.csrfToken;
+        const token = await this.readToken(generation);
+        if (token.user !== me.user || token.session !== me.session)
+          throw new Error('Account context changed during confirmation', { cause: error });
+        this.sessionCsrf = token.body.csrfToken;
         this.value.set({ kind: 'workspace-denied', user });
         return;
       }
-      this.sessionCsrf = (
-        await this.contextRead<{ csrfToken: string }>(
-          '/api/auth/csrf',
-          generation,
-          me.user,
-          me.session,
-        )
-      ).body.csrfToken;
+      const token = await this.readToken(generation);
+      if (token.user !== me.user || token.session !== me.session)
+        throw new Error('Account context changed during confirmation');
+      this.sessionCsrf = token.body.csrfToken;
+      this.lastProbeAt = Date.now();
+      this.probeRecovery = false;
+      this.recovery.setContext(user.id);
+      this.bootstrapRecovery = false;
       this.value.set({
         kind: 'authenticated',
         user,
@@ -210,6 +237,12 @@ export class AuthSession {
     } catch (error) {
       if (error instanceof StaleAuthentication) return;
       this.check(generation);
+      this.bootstrapRecovery =
+        error instanceof SyncDeferred ||
+        (error instanceof HttpErrorResponse &&
+          (error.status === 0 || error.status === 429 || error.status >= 500)) ||
+        (error instanceof Error && error.name === 'TimeoutError');
+      this.recovery.failed(error, ['identity']);
       this.value.set(
         error instanceof HttpErrorResponse && error.status === 401
           ? { kind: 'unauthenticated' }
@@ -331,15 +364,39 @@ export class AuthSession {
     this.begin();
   }
   async checkSession() {
+    if (this.bootstrapRecovery) {
+      await this.bootstrap(true);
+      return;
+    }
     if (this.state().kind !== 'authenticated') return;
+    // Coalescing protects simultaneous events; freshness also bounds successive returns.
+    // Only confirmed identity reads advance this clock. Context changes reset it.
+    if (!this.probeRecovery && Date.now() - this.lastProbeAt < 60000) return;
+    if (this.recovery.delay(['identity'])) {
+      this.probeRecovery = true;
+      return;
+    }
     const generation = this.generation();
     try {
-      const token = await this.request(
-        this.http.get<{ csrfToken: string }>('/api/auth/csrf', { context: this.context('none') }),
-        generation,
-      );
-      if (token.csrfToken !== this.sessionCsrf) await this.bootstrap(true);
+      const before = this.state();
+      const token = await this.readToken(generation);
+      this.check(generation);
+      this.lastProbeAt = Date.now();
+      this.probeRecovery = false;
+      if (
+        before.kind === 'authenticated' &&
+        (token.user !== before.user.id ||
+          token.session !== before.sessionId ||
+          token.body.csrfToken !== this.sessionCsrf)
+      )
+        await this.bootstrap(true);
     } catch (error) {
+      if (error instanceof SyncDeferred) return;
+      if (generation === this.generation())
+        this.probeRecovery =
+          (error instanceof HttpErrorResponse &&
+            (error.status === 0 || error.status === 429 || error.status >= 500)) ||
+          (error instanceof Error && error.name === 'TimeoutError');
       if (
         !(error instanceof StaleAuthentication) &&
         generation === this.generation() &&
@@ -370,10 +427,12 @@ export class AuthSession {
     return this.request(this.http.post<T>('/api/auth/' + path, body), generation);
   }
   async externalSettled() {
+    this.suspend();
     await this.bootstrap(true);
     this.announcements.next('changed');
   }
   async researchReset() {
+    this.suspend();
     await this.bootstrap(true);
     this.announcements.next('research-reset');
   }

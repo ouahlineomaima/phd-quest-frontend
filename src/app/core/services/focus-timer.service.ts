@@ -3,6 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import type { ActiveFocusSession, FocusSession } from './focus-api';
 import { FocusApi } from './focus-api';
 import { researchError } from './research-api';
+import { SyncDeferred, SyncRecovery } from './sync-recovery';
+import { backgroundChannel, visibleSyncLeader } from './sync-leader';
 import type { TimerSnapshot } from './focus-timer-engine';
 import { parseTimer, timerText } from './focus-timer-engine';
 import { displayedSeconds, elapsedSinceResponse } from './focus-timer-state';
@@ -28,14 +30,17 @@ export class FocusTimer {
   readonly error = signal('');
   readonly busy = signal(false);
   readonly ready = signal(false);
-  readonly supported = true; // Persistence and If-Match enforce concurrency without browser locks.
+  readonly supported = true; // Server persistence enforces timer concurrency; browser locks coordinate reads only.
   readonly now = signal(performance.now());
   readonly wallNow = signal(Date.now());
   private receivedAt = performance.now();
   private receivedWall = Date.now();
   private syncing = false;
-  private readonly channel =
-    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('phd-quest.focus');
+  private readonly recovery = inject(SyncRecovery);
+  private leader = false;
+  private lastSync = 0;
+  private syncError = false;
+  private readonly channel = backgroundChannel('phd-quest.focus');
   readonly seconds = computed(() => {
     const row = this.snapshot();
     return row
@@ -63,7 +68,7 @@ export class FocusTimer {
     }
     const returned = () => {
       this.updateClocks();
-      void this.refresh();
+      if (document.visibilityState === 'visible') void this.refresh();
     };
     const visibility = () => {
       if (document.visibilityState === 'visible') returned();
@@ -72,13 +77,40 @@ export class FocusTimer {
     window.addEventListener('focus', returned);
     window.addEventListener('online', returned);
     document.addEventListener('visibilitychange', visibility);
-    this.channel?.addEventListener('message', () => {
-      void this.refresh();
+    const changed = (event: MessageEvent<unknown>) => {
+      const state = this.auth?.state();
+      const scope =
+        state?.kind === 'authenticated' ? state.user.id + ':' + state.workspace.id : 'local';
+      if (event.data === 'changed' || event.data === 'sync:' + scope) {
+        this.lastSync = 0;
+        if (document.visibilityState === 'visible') void this.refresh();
+      }
+    };
+    this.channel?.addEventListener('message', changed);
+    const state = this.auth?.state();
+    const scope =
+      state?.kind === 'authenticated' ? state.user.id + ':' + state.workspace.id : 'local';
+    const stopLeader = visibleSyncLeader('focus:' + scope, (leader) => {
+      this.leader = leader;
+      if (leader) void this.refresh();
+    });
+    const recovery = this.recovery.ready$.subscribe(() => {
+      if (this.leader && document.visibilityState === 'visible') void this.refresh();
     });
     const display = setInterval(() => this.updateClocks(), 500);
     const sync = setInterval(() => {
-      void this.refresh();
-    }, 15000);
+      const interval = !this.snapshot()
+        ? 120000
+        : this.snapshot()?.state === 'running'
+          ? 15000
+          : 60000;
+      if (
+        this.leader &&
+        document.visibilityState === 'visible' &&
+        Date.now() - this.lastSync >= interval
+      )
+        void this.refresh();
+    }, 5000);
     void this.refresh();
     this.destroy.onDestroy(() => {
       this.snapshot.set(null);
@@ -89,6 +121,8 @@ export class FocusTimer {
       this.ready.set(false);
       clearInterval(display);
       clearInterval(sync);
+      recovery.unsubscribe();
+      stopLeader();
       this.channel?.close();
       window.removeEventListener('pageshow', returned);
       window.removeEventListener('focus', returned);
@@ -112,13 +146,43 @@ export class FocusTimer {
     this.snapshot.set(row);
   }
   async refresh() {
-    if (!this.current() || this.syncing || this.busy()) return;
+    if (
+      !this.current() ||
+      this.syncing ||
+      this.busy() ||
+      document.visibilityState !== 'visible' ||
+      Date.now() - this.lastSync < 1000 ||
+      this.recovery.delay(['read'])
+    )
+      return;
     this.syncing = true;
     try {
-      this.accept(await firstValueFrom(this.api.current()));
+      const before = this.snapshot();
+      const row = await this.recovery.run('focus:' + this.accountGeneration, ['read'], () =>
+        firstValueFrom(this.api.current()),
+      );
+      if (!this.current()) return;
+      this.accept(row);
+      this.lastSync = Date.now();
+      if (this.syncError) {
+        this.error.set('');
+        this.syncError = false;
+      }
+      if (
+        this.leader &&
+        this.ready() &&
+        (before?.sessionId !== row?.sessionId ||
+          before?.editVersion !== row?.editVersion ||
+          before?.state !== row?.state)
+      ) {
+        const state = this.auth?.state();
+        if (state?.kind === 'authenticated')
+          this.channel?.postMessage('sync:' + state.user.id + ':' + state.workspace.id);
+      }
       this.ready.set(true);
     } catch (error) {
-      if (!this.current()) return;
+      if (!this.current() || error instanceof SyncDeferred) return;
+      this.syncError = true;
       this.error.set(
         researchError(error) + ' Running time continues. Reconnect to synchronize with the server.',
       );
@@ -128,6 +192,13 @@ export class FocusTimer {
   }
   private async action(work: () => Promise<void>) {
     if (!this.current() || this.busy()) return;
+    if (this.recovery.delay(['write'])) {
+      this.error.set(
+        'Please wait for the request cooldown, then explicitly retry this action. It has not been retried.',
+      );
+      return;
+    }
+    this.syncError = false;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -141,7 +212,13 @@ export class FocusTimer {
       this.error.set(
         error instanceof Error && !('status' in error) ? error.message : researchError(error),
       );
-      this.accept(await firstValueFrom(this.api.current()).catch(() => this.snapshot()));
+      this.accept(
+        await this.recovery
+          .run('focus:' + this.accountGeneration, ['read'], () =>
+            firstValueFrom(this.api.current()),
+          )
+          .catch(() => this.snapshot()),
+      );
     } finally {
       this.busy.set(false);
     }
