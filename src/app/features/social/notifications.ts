@@ -75,27 +75,40 @@ export class Notifications {
   constructor() {
     effect((cleanup) => {
       this.state.stamp();
-      const page = this.page();
       this.state.data.revision();
-      this.state.data.noticeRevision();
+      const page = this.page();
       const epoch = this.state.data.epoch;
-      const initial = this.snapshot.begin(JSON.stringify([page, this.status()]));
+      let initial = this.snapshot.begin(JSON.stringify([page, this.status()]));
       this.loading.set(initial);
-      const sub = this.state.data.notices(page, this.status()).subscribe({
-        next: (r) => {
+      const status = this.status();
+      if (page === 1 && status === 'all') {
+        const value = this.state.page();
+        if (value) {
+          this.snapshot.accept();
+          setChanged(this.result, value);
+        }
+        this.loading.set(this.state.loading() && !value);
+        this.error.set(this.state.error());
+        return;
+      }
+      const polling = this.state.data.watch(
+        'notification-history:' + JSON.stringify([page, status]),
+        () => this.state.data.notices(page, status),
+        (r) => {
           if (epoch !== this.state.data.epoch) return;
           this.snapshot.accept();
+          initial = false;
           setChanged(this.result, r);
           this.loading.set(false);
           this.error.set('');
           if (!r.items.length && page > 1) this.page.set(Math.max(1, r.pagination.totalPages));
         },
-        error: (e: unknown) => {
+        (e: unknown) => {
           this.loading.set(false);
           if (initial) this.error.set(researchError(e));
         },
-      });
-      cleanup(() => sub.unsubscribe());
+      );
+      cleanup(() => polling.destroy());
     });
   }
   readAll() {

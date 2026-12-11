@@ -3,7 +3,6 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { SocialData } from './social-data';
-import { NotificationsState } from './notifications-state';
 import { CompetitionEditor } from './competition-editor';
 import { CompetitionDrawer } from './competition-drawer';
 import type { Competition } from './social.models';
@@ -36,7 +35,7 @@ import { challengeComparison, remainingTime } from './social.models';
 export class Competitions {
   readonly data = inject(SocialData);
   readonly accountGeneration = this.data.auth.generation();
-  private notices = inject(NotificationsState);
+  private readonly clock = signal(0);
   readonly tab = signal('active');
   readonly page = signal(1);
   readonly search = signal('');
@@ -54,7 +53,7 @@ export class Competitions {
   readonly reason = reasonLabel;
   readonly compare = challengeComparison;
   remaining(c: Competition) {
-    this.notices.stamp();
+    this.clock();
     return remainingTime(c);
   }
   private snapshot = new RefreshSnapshot();
@@ -75,23 +74,27 @@ export class Competitions {
       });
     effect((cleanup) => {
       this.data.revision();
-      this.notices.stamp();
       const tab = this.tab(),
         page = this.page(),
         search = this.search();
       const epoch = this.data.epoch;
-      const initial = this.snapshot.begin(JSON.stringify([tab, page, search]));
+      let initial = this.snapshot.begin(JSON.stringify([tab, page, search]));
       this.loading.set(initial);
-      let sub: { unsubscribe(): void } | undefined;
+      let polling: { destroy(): void } | undefined;
       const timer = setTimeout(
         () => {
-          sub = forkJoin({
-            summary: this.data.competitionSummary(),
-            rows: this.data.competitions(tab, page, search),
-          }).subscribe({
-            next: (r) => {
+          polling = this.data.watch(
+            'competitions:' + JSON.stringify([tab, page, search]),
+            () =>
+              forkJoin({
+                summary: this.data.competitionSummary(),
+                rows: this.data.competitions(tab, page, search),
+              }),
+            (r) => {
               if (epoch !== this.data.epoch) return;
               this.snapshot.accept();
+              initial = false;
+              this.clock.set(Date.now());
               setChanged(this.summary, r.summary);
               setChanged(this.result, r.rows);
               this.error.set('');
@@ -99,17 +102,17 @@ export class Competitions {
               if (!r.rows.items.length && page > 1)
                 this.page.set(Math.max(1, r.rows.pagination.totalPages));
             },
-            error: (e: unknown) => {
+            (e: unknown) => {
               if (initial) this.error.set(researchErrorDetails(e));
               this.loading.set(false);
             },
-          });
+          );
         },
         search ? 180 : 0,
       );
       cleanup(() => {
         clearTimeout(timer);
-        sub?.unsubscribe();
+        polling?.destroy();
       });
     });
   }

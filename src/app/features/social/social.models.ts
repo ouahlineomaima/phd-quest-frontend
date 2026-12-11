@@ -130,6 +130,7 @@ export interface Notice {
 export interface NoticePage extends Page<Notice> {
   unread: number;
   pollAfterSeconds: 30;
+  victoryPending?: boolean;
 }
 export interface NoticeContext {
   id: string;

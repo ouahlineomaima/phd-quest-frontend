@@ -5,7 +5,6 @@ import type { Profile } from './social.models';
 import { METRICS, metricValue } from './social.models';
 import { Loading } from '../../shared/components/ui';
 import { researchError } from '../../core/services/research-api';
-import { NotificationsState } from './notifications-state';
 import { RefreshSnapshot, setChanged, accessRevoked } from './silent-refresh';
 @Component({
   selector: 'pq-researcher-drawer',
@@ -64,7 +63,6 @@ export class ResearcherDrawer {
   readonly userId = input.required<string>();
   readonly closed = output<void>();
   readonly data = inject(SocialData);
-  private notices = inject(NotificationsState);
   readonly profile = signal<Profile | null>(null);
   readonly error = signal('');
   readonly loading = signal(true);
@@ -74,25 +72,28 @@ export class ResearcherDrawer {
   constructor() {
     effect((cleanup) => {
       this.data.revision();
-      this.notices.stamp();
       const epoch = this.data.epoch;
-      const initial = this.snapshot.begin(this.userId());
+      let initial = this.snapshot.begin(this.userId());
       this.loading.set(initial);
-      const sub = this.data.profile(this.userId()).subscribe({
-        next: (r) => {
+      const userId = this.userId();
+      const polling = this.data.watch(
+        'researcher:' + userId,
+        () => this.data.profile(userId),
+        (r) => {
           if (epoch !== this.data.epoch) return;
           this.snapshot.accept();
+          initial = false;
           setChanged(this.profile, r);
           this.error.set('');
           this.loading.set(false);
         },
-        error: (e: unknown) => {
+        (e: unknown) => {
           if (accessRevoked(e)) this.profile.set(null);
           if (initial || accessRevoked(e)) this.error.set(researchError(e));
           this.loading.set(false);
         },
-      });
-      cleanup(() => sub.unsubscribe());
+      );
+      cleanup(() => polling.destroy());
     });
   }
 }

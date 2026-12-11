@@ -21,7 +21,7 @@ import { AuthSession, authError } from '../../core/auth/auth-session';
       </p>
     } @else if (auth.state().kind === 'error') {
       <h1>Connection interrupted.</h1>
-      <p>We couldn’t confirm your current account access. Check your connection and retry.</p>
+      <p>{{ problem() }}</p>
     } @else {
       <h1>Checking your account…</h1>
       <p role="status">Please wait while we confirm access.</p>
@@ -69,6 +69,10 @@ export class AuthTransition {
   private readonly router = inject(Router);
   readonly busy = signal(false);
   readonly error = signal('');
+  problem() {
+    const state = this.auth.state();
+    return state.kind === 'error' ? state.message : '';
+  }
   private active = true;
   constructor() {
     inject(DestroyRef).onDestroy(() => {

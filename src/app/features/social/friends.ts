@@ -19,7 +19,6 @@ import { Tooltip } from '../../shared/components/tooltip';
 import { ToastService } from '../../core/services/toast.service';
 import { researchErrorDetails } from '../../core/services/research-api';
 import { researchDate } from '../../shared/formatting/research-format';
-import { NotificationsState } from './notifications-state';
 @Component({
   selector: 'pq-friends',
   imports: [
@@ -44,7 +43,6 @@ export class Friends {
   readonly accountGeneration = this.data.auth.generation();
   private destroy = inject(DestroyRef);
   private toast = inject(ToastService);
-  private notices = inject(NotificationsState);
   readonly dialog = viewChild<SocialDialog>('addDialog');
   readonly summary = signal({ friends: 0, incoming: 0, outgoing: 0 });
   readonly tab = signal('friends');
@@ -90,7 +88,6 @@ export class Friends {
       .subscribe({ error: (e: unknown) => this.error.set(researchErrorDetails(e)) });
     effect((cleanup) => {
       this.data.revision();
-      this.notices.stamp();
       const tab = this.tab(),
         direction = this.direction(),
         page = this.page(),
@@ -98,23 +95,27 @@ export class Friends {
         metric = this.metric(),
         period = this.period();
       const epoch = this.data.epoch;
-      const initial = this.snapshot.begin(
+      let initial = this.snapshot.begin(
         JSON.stringify([tab, direction, page, search, metric, period]),
       );
       this.loading.set(initial);
-      let sub: { unsubscribe(): void } | undefined;
+      let polling: { destroy(): void } | undefined;
       const timer = setTimeout(
         () => {
-          sub = forkJoin({
-            summary: this.data.friendSummary(),
-            rows:
-              tab === 'leaderboard'
-                ? this.data.leaderboard(metric, period, page, search)
-                : this.data.friends(tab === 'friends' ? 'friends' : direction, page, search),
-          }).subscribe({
-            next: (r) => {
+          polling = this.data.watch(
+            'friends:' + JSON.stringify([tab, direction, page, search, metric, period]),
+            () =>
+              forkJoin({
+                summary: this.data.friendSummary(),
+                rows:
+                  tab === 'leaderboard'
+                    ? this.data.leaderboard(metric, period, page, search)
+                    : this.data.friends(tab === 'friends' ? 'friends' : direction, page, search),
+              }),
+            (r) => {
               if (epoch !== this.data.epoch) return;
               this.snapshot.accept();
+              initial = false;
               setChanged(this.summary, r.summary);
               if (tab === 'leaderboard') setChanged(this.league, r.rows as Leaderboard);
               else setChanged(this.result, r.rows as ReturnType<typeof emptyPage<Friend>>);
@@ -123,17 +124,17 @@ export class Friends {
               if (!r.rows.items.length && page > 1)
                 this.page.set(Math.max(1, r.rows.pagination.totalPages));
             },
-            error: (e: unknown) => {
+            (e: unknown) => {
               if (initial) this.error.set(researchErrorDetails(e));
               this.loading.set(false);
             },
-          });
+          );
         },
         search ? 180 : 0,
       );
       cleanup(() => {
         clearTimeout(timer);
-        sub?.unsubscribe();
+        polling?.destroy();
       });
     });
   }

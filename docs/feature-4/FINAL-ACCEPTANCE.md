@@ -1,5 +1,7 @@
 # Feature 4 — Friends & Competitions: closed locally
 
+Final release closure: B4 and B5 are owner approved, including all 9 final manual checks and Privacy/Terms wording. See [RELEASE-CLOSURE.md](RELEASE-CLOSURE.md) for current status, the fresh production-backup blocker and exact release/rollback instructions. Original runtime and release-prerequisite notes below are historical; no production release has occurred.
+
 **11 December 2026: PASS — user validated all 43 original checks, all 14 refinements and all 22 final manual checks.** Friend-code sending is confirmed; no blocking issue remains. This record supersedes earlier pending manual-acceptance statements. Do not sum these overlapping check groups as distinct automated cases.
 
 Accepted scope: Social navigation, direct email/code requests, researcher privacy, five-metric/three-period leaderboards, target races/score challenges, invitations/rule renewal/leave/cancel, immutable server results, named persistent notifications, branded local emails, silent background refresh, authoritative queued victory celebrations and unchanged research/security behavior. All F4-01 through F4-14 are user approved; the detailed matrix is in the sibling backend `docs/feature-4/FINAL-ACCEPTANCE.md`.

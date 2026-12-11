@@ -13,7 +13,6 @@ import { SocialData } from './social-data';
 import { SocialDialog } from './social-dialog';
 import { SocialConfirm } from './social-confirm';
 import { CompetitionEditor } from './competition-editor';
-import { NotificationsState } from './notifications-state';
 import type { Competition } from './social.models';
 import { objective, scoreValue, competitionDates, reasonLabel } from './social.models';
 import { SectionTabs } from '../../shared/components/section-tabs';
@@ -41,7 +40,6 @@ export class CompetitionDrawer {
   readonly id = input.required<string>();
   readonly closed = output<void>();
   readonly data = inject(SocialData);
-  private notices = inject(NotificationsState);
   private destroy = inject(DestroyRef);
   private toast = inject(ToastService);
   readonly record = signal<Competition | null>(null);
@@ -66,25 +64,28 @@ export class CompetitionDrawer {
   constructor() {
     effect((cleanup) => {
       this.data.revision();
-      this.notices.stamp();
       const epoch = this.data.epoch;
-      const initial = this.snapshot.begin(this.id());
+      let initial = this.snapshot.begin(this.id());
       this.loading.set(initial);
-      const sub = this.data.competition(this.id()).subscribe({
-        next: (r) => {
+      const id = this.id();
+      const polling = this.data.watch(
+        'competition:' + id,
+        () => this.data.competition(id),
+        (r) => {
           if (epoch !== this.data.epoch) return;
           this.snapshot.accept();
+          initial = false;
           setChanged(this.record, r);
           this.error.set('');
           this.loading.set(false);
         },
-        error: (e: unknown) => {
+        (e: unknown) => {
           if (accessRevoked(e)) this.record.set(null);
           if (initial || accessRevoked(e)) this.error.set(researchErrorDetails(e));
           this.loading.set(false);
         },
-      });
-      cleanup(() => sub.unsubscribe());
+      );
+      cleanup(() => polling.destroy());
     });
   }
   me() {

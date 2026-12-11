@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
 import { timeout } from 'rxjs';
 import { calendarDate, nextDateBoundary } from './gamification-calendar';
+import { SyncRecovery } from './sync-recovery';
 export interface GamificationSummary {
   totalXp: number;
   playerLevel: number;
@@ -35,6 +36,7 @@ export function streakStatus(summary: GamificationSummary): string {
 export class GamificationState {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly recovery = inject(SyncRecovery);
   private request?: Subscription;
   private confirmedAt = 0;
   readonly summary = signal<GamificationSummary | null>(null);
@@ -95,9 +97,11 @@ export class GamificationState {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set(false);
-    this.request = this.http
-      .get<GamificationSummary>('/api/gamification/summary')
-      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef))
+    this.request = this.recovery
+      .read('/api/gamification/summary', ['read'], () =>
+        this.http.get<GamificationSummary>('/api/gamification/summary').pipe(timeout(15000)),
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (summary) => {
           this.summary.set(summary);

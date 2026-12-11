@@ -41,6 +41,7 @@ const { safeReturnUrl, newPasswordProblem } = load('app/core/auth/auth.models.ts
 const { authInterceptor } = load('app/core/auth/auth.interceptor.ts');
 const { authenticatedGuard, publicOnlyGuard } = load('app/core/auth/auth.guards.ts');
 const { ToastService } = load('app/core/services/toast.service.ts');
+const { SyncRecovery } = load('app/core/services/sync-recovery.ts');
 const user = {
   id: 'synthetic',
   displayName: 'Researcher',
@@ -102,6 +103,7 @@ function fixture(t, respond) {
     [
       { provide: HttpClient, useValue: http },
       AuthSession,
+      SyncRecovery,
       { provide: ToastService, useValue: { show: (message) => messages.push(message) } },
       { provide: Router, useValue: router },
     ],
@@ -154,6 +156,31 @@ test('unknown bootstrap is coalesced for simultaneous guards', async (t) => {
   pending.complete();
   await Promise.all([a, b]);
   assert.equal(auth.state().kind, 'authenticated');
+});
+
+test('private endpoint-local presentation cannot suppress revocation or permission enforcement; 429 preserves access', async (t) => {
+  for (const [status, code, expected] of [
+    [401, 'AUTH_REQUIRED', 'unauthenticated'],
+    [403, 'WORKSPACE_PERMISSION_DENIED', 'workspace-denied'],
+    [429, 'AUTH_RATE_LIMITED', 'authenticated'],
+  ]) {
+    const { auth, injector, messages } = fixture(t);
+    await auth.bootstrap();
+    const context = new HttpContext()
+      .set(AUTH_LOCAL_ERROR, true)
+      .set(PRIVATE_GENERATION, auth.generation());
+    await assert.rejects(
+      runInInjectionContext(injector, () =>
+        firstValueFrom(
+          authInterceptor(new HttpRequest('GET', '/api/goals', { context }), () =>
+            failure(status, code),
+          ),
+        ),
+      ),
+    );
+    assert.equal(auth.state().kind, expected);
+    assert.equal(messages.length, 0);
+  }
 });
 test('bootstrap 401 is unauthenticated; network and server errors remain recoverable', async (t) => {
   for (const status of [401, 0, 503]) {
@@ -419,4 +446,112 @@ test('central errors distinguish CSRF, workspace denial and expired sessions wit
     );
     assert.equal(auth.state().kind, state);
   }
+});
+
+test('visibility check recovers a bootstrap whose cooldown expired while the tab was away', async (t) => {
+  let unavailable = true,
+    now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const { auth, calls } = fixture(t, (_method, url) =>
+    url.endsWith('/me') && unavailable ? failure(429, 'AUTH_RATE_LIMITED') : undefined,
+  );
+  await auth.bootstrap();
+  assert.equal(auth.state().kind, 'error');
+  unavailable = false;
+  now += 61000;
+  await auth.checkSession();
+  assert.equal(auth.state().kind, 'authenticated');
+  assert.equal(calls.filter((c) => c.url.endsWith('/me')).length, 2);
+});
+
+test('success freshness bounds successive return probes without extending the server session', async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const { auth, calls } = fixture(t);
+  await auth.bootstrap();
+  const generation = auth.generation();
+  for (let i = 0; i < 59; i++) {
+    now += 1000;
+    await Promise.all(Array.from({ length: 4 }, () => auth.checkSession()));
+  }
+  assert.equal(calls.filter((c) => c.url.endsWith('/csrf')).length, 1);
+  now += 1000;
+  await Promise.all(Array.from({ length: 4 }, () => auth.checkSession()));
+  assert.equal(calls.filter((c) => c.url.endsWith('/csrf')).length, 2);
+  assert.equal(auth.generation(), generation);
+  assert.equal(auth.state().kind, 'authenticated');
+  assert.ok(calls.every((c) => c.method === 'get'));
+});
+
+test('limited background identity probes retain access, honor cooldown and recover without bootstrap', async (t) => {
+  let now = Date.now(),
+    limited = false;
+  t.mock.method(Date, 'now', () => now);
+  const { auth, calls } = fixture(t, (_method, url) =>
+    limited && url.endsWith('/csrf')
+      ? throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 429,
+              headers: new HttpHeaders({ 'Retry-After': '60' }),
+              error: {
+                code: 'AUTH_RATE_LIMITED',
+                details: {
+                  retryAfterSeconds: 60,
+                  rateLimitScope: 'identity',
+                  limitedBy: 'account',
+                },
+              },
+            }),
+        )
+      : undefined,
+  );
+  await auth.bootstrap();
+  const generation = auth.generation();
+  now += 60000;
+  limited = true;
+  await auth.checkSession();
+  const count = calls.length;
+  for (let i = 0; i < 20; i++) {
+    now += 1000;
+    await auth.checkSession();
+  }
+  assert.equal(calls.length, count);
+  assert.equal(auth.state().kind, 'authenticated');
+  assert.equal(auth.generation(), generation);
+  assert.equal(auth.csrf('session'), 'synthetic-csrf');
+  limited = false;
+  now += 41000;
+  await auth.checkSession();
+  assert.equal(calls.filter((c) => c.url.endsWith('/me')).length, 1);
+  assert.equal(calls.filter((c) => c.url.endsWith('/csrf')).length, 3);
+  assert.equal(auth.state().kind, 'authenticated');
+});
+
+test('a due return probe still detects revoked or expired sessions and clears private context', async (t) => {
+  let now = Date.now(),
+    expired = false;
+  t.mock.method(Date, 'now', () => now);
+  const { auth } = fixture(t, (_method, url) =>
+    expired && url.endsWith('/csrf') ? failure(401, 'AUTH_REQUIRED') : undefined,
+  );
+  await auth.bootstrap();
+  expired = true;
+  now += 60000;
+  await auth.checkSession();
+  assert.equal(auth.state().kind, 'unauthenticated');
+  assert.equal(auth.csrf('session'), null);
+});
+
+test('explicit account-change suspension bypasses probe freshness and confirms a new context', async (t) => {
+  const { auth, calls } = fixture(t);
+  await auth.bootstrap();
+  const generation = auth.generation();
+  auth.suspend();
+  assert.equal(auth.csrf('session'), null);
+  assert.notEqual(auth.state().kind, 'authenticated');
+  await auth.bootstrap(true);
+  assert.ok(auth.generation() > generation);
+  assert.equal(calls.filter((c) => c.url.endsWith('/me')).length, 2);
+  assert.equal(auth.state().kind, 'authenticated');
 });

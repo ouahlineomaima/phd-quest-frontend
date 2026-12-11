@@ -26,6 +26,18 @@ const leaveSupervision = (component: SupervisorMeetings) => {
 const page = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 export const routes: Routes = [
   {
+    path: 'privacy',
+    title: 'Privacy policy — PhD Quest',
+    data: { legal: 'privacy' },
+    loadComponent: () => import('./features/legal/legal').then((m) => m.Legal),
+  },
+  {
+    path: 'terms',
+    title: 'Terms of use — PhD Quest',
+    data: { legal: 'terms' },
+    loadComponent: () => import('./features/legal/legal').then((m) => m.Legal),
+  },
+  {
     path: '',
     pathMatch: 'full',
     title: 'PhD Quest — Make your research journey extraordinary',

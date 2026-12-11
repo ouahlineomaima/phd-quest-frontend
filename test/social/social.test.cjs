@@ -169,11 +169,17 @@ test('social presentation preserves unavailable values, exact units and challeng
 test('social facade preserves database pagination, versions and account-scoped contracts', () => {
   const Auth = class {},
     Api = class {},
+    Recovery = class {},
+    gate = { wait: 0 },
     Destroy = class {},
     calls = [],
     cleanup = [],
     changed = new rx.Subject(),
-    auth = { researchChanged: changed },
+    auth = {
+      researchChanged: changed,
+      generation: () => 0,
+      state: () => ({ kind: 'authenticated', user: { id: 'a' }, workspace: { id: 'w' } }),
+    },
     api = {
       get: (url) => {
         calls.push(['GET', url]);
@@ -184,18 +190,38 @@ test('social facade preserves database pagination, versions and account-scoped c
         return rx.of({ friendCode: 'SYNTHETIC' });
       },
     };
-  const { SocialData } = load('src/app/features/social/social-data.ts', {
-    '@angular/core': {
-      Injectable: () => (c) => c,
-      DestroyRef: Destroy,
-      inject: (key) =>
-        key === Api ? api : key === Auth ? auth : { onDestroy: (fn) => cleanup.push(fn) },
-      signal,
+  const { SocialData } = load(
+    'src/app/features/social/social-data.ts',
+    {
+      '@angular/core': {
+        Injectable: () => (c) => c,
+        DestroyRef: Destroy,
+        inject: (key) =>
+          key === Api
+            ? api
+            : key === Auth
+              ? auth
+              : key === Recovery
+                ? { delay: () => gate.wait, scopes: () => ['write'] }
+                : { onDestroy: (fn) => cleanup.push(fn) },
+        signal,
+      },
+      rxjs: rx,
+      '../../core/auth/auth-session': { AuthSession: Auth },
+      '../../core/services/research-api': { ResearchApi: Api },
+      '../../core/services/sync-recovery': { SyncRecovery: Recovery },
+      '@angular/common/http': {
+        HttpErrorResponse: class extends Error {
+          constructor(options) {
+            super();
+            Object.assign(this, options);
+          }
+        },
+      },
+      '../../core/services/sync-leader': { backgroundChannel: () => null },
     },
-    rxjs: rx,
-    '../../core/auth/auth-session': { AuthSession: Auth },
-    '../../core/services/research-api': { ResearchApi: Api },
-  });
+    { crypto: { randomUUID: () => 'synthetic-tab' } },
+  );
   const data = new SocialData();
   data.friends('incoming', 2, 'a & b').subscribe();
   assert.match(calls[0][1], /pageSize=5/);
@@ -214,117 +240,307 @@ test('social facade preserves database pagination, versions and account-scoped c
   assert.equal(data.code(), 'SYNTHETIC');
   changed.next();
   assert.equal(data.revision(), 3);
+  const contextAt = calls.length;
+  data.context('owned-notice').subscribe();
+  data.context('owned-notice').subscribe();
+  assert.equal(calls.length, contextAt + 1, 'unchanged context is reused');
+  data.context('owned-notice', true).subscribe();
+  assert.equal(calls.length, contextAt + 2, 'explicit action revalidates authority');
+  data.invalidateContexts();
+  data.context('owned-notice').subscribe();
+  assert.equal(calls.length, contextAt + 3);
+  gate.wait = 1000;
+  const beforeBlocked = calls.length;
+  data.friendAction({ id: 'pair', version: 4 }, 'accept').subscribe({
+    error: (error) => assert.equal(error.status, 429),
+  });
+  assert.equal(calls.length, beforeBlocked, 'known cooldown does not send or queue a command');
   cleanup.forEach((f) => f());
   assert.equal(data.code(), '');
 });
-test('notification polling is visible-only, non-overlapping, queues immediate refresh and disposes listeners', () => {
+test('notification synchronization skips empty claims and unchanged-data stamps, preserving visible state on failure', () => {
   const Data = class {},
     Destroy = class {},
-    cleanup = [],
-    ended = new rx.Subject(),
-    requests = [],
-    microtasks = [],
-    listeners = new Map(),
-    document = {
-      visibilityState: 'visible',
-      addEventListener: (n, f) => listeners.set(n, f),
-      removeEventListener: (n) => listeners.delete(n),
+    Recovery = class {},
+    Toast = class {};
+  const cleanup = [],
+    pending = [],
+    wins = [];
+  let poll,
+    claims = 0,
+    invalidations = 0;
+  const data = {
+    revision: signal(0),
+    noticeRevision: signal(0),
+    epoch: 0,
+    victoryBoundary: () => rx.of({ since: '2026-12-11T12:00:00.000Z' }),
+    notices: () => {
+      const reply = new rx.Subject();
+      pending.push(reply);
+      return reply;
     },
-    data = {
-      revision: signal(0),
-      noticeRevision: signal(0),
-      epoch: 0,
-      victoryBoundary: () => rx.of({ since: new Date().toISOString() }),
-      claimVictories: () => rx.of({ items: [] }),
-      notices: () => {
-        const request = new rx.Subject();
-        requests.push(request);
-        return request;
-      },
-    };
-  let tick,
-    cleared = false,
-    effect;
-  const destroy = { destroyed: false, onDestroy: (f) => cleanup.push(f) };
+    claimVictories: () => {
+      claims++;
+      return rx.of({ items: [{ id: 'win', metric: 'tasks', target: 1 }] });
+    },
+    invalidateContexts: () => {
+      invalidations++;
+    },
+    watch: (_key, load, next, error) => {
+      const refresh = () => load().subscribe({ next, error });
+      poll = { refresh, destroy() {} };
+      cleanup.push(poll.destroy);
+      refresh();
+      return poll;
+    },
+  };
   const { setChanged } = load('src/app/features/social/silent-refresh.ts', {
     '@angular/core': { untracked: (f) => f() },
   });
-  const { NotificationsState } = load(
-    'src/app/features/social/notifications-state.ts',
+  const { NotificationsState } = load('src/app/features/social/notifications-state.ts', {
+    '@angular/core': {
+      Injectable: () => (c) => c,
+      DestroyRef: Destroy,
+      signal,
+      inject: (key) =>
+        key === Data
+          ? data
+          : key === Recovery
+            ? { delay: () => 0 }
+            : key === Toast
+              ? { showAchievement: (win) => wins.push(win) }
+              : { destroyed: false, onDestroy: (f) => cleanup.push(f) },
+      effect: (f) => f((fn) => cleanup.push(fn)),
+    },
+    './social-data': { SocialData: Data },
+    './silent-refresh': { setChanged },
+    './social-sync': { socialFingerprint: JSON.stringify },
+    '../../core/services/sync-recovery': { SyncRecovery: Recovery },
+    '../../core/services/toast.service': { ToastService: Toast },
+    '../../core/services/research-api': { researchError: () => 'Unavailable' },
+    './social.models': { metricLabel: () => 'Tasks', metricValue: () => '1' },
+    rxjs: rx,
+  });
+  const state = new NotificationsState();
+  const page = {
+    items: [],
+    unread: 0,
+    pagination: { total: 0 },
+    pollAfterSeconds: 30,
+    victoryPending: false,
+  };
+  pending.shift().next(page);
+  assert.equal(claims, 0);
+  assert.equal(state.stamp(), 1);
+  const reference = state.recent();
+  poll.refresh();
+  pending.shift().next({ ...page });
+  assert.equal(state.stamp(), 1);
+  assert.equal(state.recent(), reference);
+  assert.equal(invalidations, 1);
+  poll.refresh();
+  pending.shift().next({ ...page, victoryPending: true });
+  assert.equal(claims, 1);
+  assert.equal(wins.length, 1);
+  pending.shift().next(page);
+  poll.refresh();
+  pending.shift().error(new Error('temporary failure'));
+  assert.equal(state.error(), '');
+  assert.equal(state.recent(), reference);
+  assert.equal(claims, 1);
+  cleanup.forEach((f) => f());
+});
+
+test('social watcher coordinates visible polling, coalesces events and honors scoped recovery without replaying work', () => {
+  let leader,
+    tick,
+    now = 100000,
+    blocked = false,
+    alive = true,
+    readCount = 0;
+  const timers = new Map(),
+    listeners = new Map(),
+    requests = [],
+    sent = [];
+  const ready = new rx.Subject(),
+    channel = { postMessage: (m) => sent.push(m), close() {} };
+  const document = {
+    visibilityState: 'visible',
+    addEventListener: (k, f) => listeners.set(k, f),
+    removeEventListener: (k) => listeners.delete(k),
+  };
+  const { watchSocial } = load(
+    'src/app/features/social/social-sync.ts',
     {
-      '@angular/core': {
-        Injectable: () => (c) => c,
-        DestroyRef: Destroy,
-        inject: (k) => (k === Data ? data : destroy),
-        signal,
-        untracked: (f) => f(),
-        effect: (f) => {
-          effect = f;
-          f();
+      '../../core/services/sync-leader': {
+        backgroundChannel: () => channel,
+        visibleSyncLeader: (_key, changed) => {
+          leader = changed;
+          changed(true);
+          return () => changed(false);
         },
       },
-      '@angular/core/rxjs-interop': { takeUntilDestroyed: () => rx.takeUntil(ended) },
-      './social-data': { SocialData: Data },
-      './silent-refresh': { setChanged },
-      rxjs: rx,
-      '../../core/services/research-api': { researchError: () => 'Unavailable' },
     },
     {
       document,
+      window: { addEventListener() {}, removeEventListener() {} },
+      Date: class extends Date {
+        static now() {
+          return now;
+        }
+      },
+      crypto: { randomUUID: () => 'this-tab' },
+      setTimeout: (f) => {
+        const id = {};
+        timers.set(id, f);
+        return id;
+      },
+      clearTimeout: (id) => timers.delete(id),
       setInterval: (f, ms) => {
         assert.equal(ms, 30000);
         tick = f;
         return 1;
       },
-      clearInterval: () => {
-        cleared = true;
-      },
-      queueMicrotask: (f) => microtasks.push(f),
+      clearInterval() {},
     },
   );
-  const state = new NotificationsState();
-  assert.equal(requests.length, 1);
-  state.refresh();
+  const flush = () => {
+    const tasks = [...timers.values()];
+    timers.clear();
+    tasks.forEach((f) => f());
+  };
+  const accepted = [];
+  const watcher = watchSocial(
+    'friends:1',
+    'a:w',
+    { delay: () => (blocked ? 1000 : 0), ready$: ready },
+    () => alive,
+    () => {
+      readCount++;
+      const r = new rx.Subject();
+      requests.push(r);
+      return r;
+    },
+    (value) => accepted.push(value),
+    () => {},
+  );
+  flush();
+  watcher.refresh();
+  watcher.refresh();
   tick();
-  assert.equal(requests.length, 1);
-  requests[0].next({ items: [], unread: 2 });
+  flush();
+  assert.equal(readCount, 1);
+  requests[0].next({ score: 1, asOf: 'first' });
   requests[0].complete();
-  assert.equal(state.unread(), 2);
-  microtasks.shift()();
-  assert.equal(requests.length, 2);
-  requests[1].next({ items: [], unread: 1 });
+  flush();
+  assert.equal(readCount, 2, 'one explicit refresh is coalesced, not each missed tick');
+  requests[1].next({ score: 1, asOf: 'second' });
   requests[1].complete();
+  assert.equal(sent.length, 1, 'unchanged values do not broadcast refresh cascades');
   document.visibilityState = 'hidden';
+  now += 30000;
   tick();
-  state.refresh();
-  assert.equal(requests.length, 2);
+  flush();
+  assert.equal(readCount, 2);
   document.visibilityState = 'visible';
-  listeners.get('visibilitychange')();
-  assert.equal(requests.length, 3);
-  requests[2].next({ items: [], unread: 0 });
+  blocked = true;
+  tick();
+  flush();
+  assert.equal(readCount, 2);
+  blocked = false;
+  ready.next();
+  flush();
+  assert.equal(readCount, 3);
+  requests[2].next({ score: 2 });
   requests[2].complete();
-  data.revision.update((n) => n + 1);
-  effect();
-  assert.equal(requests.length, 4);
-  const retained = state.recent();
-  data.epoch++;
-  requests[3].next({ items: [{ _id: 'stale' }], unread: 999 });
+  leader(false);
+  now += 30000;
+  tick();
+  flush();
+  assert.equal(readCount, 3, 'a coordinated follower does not periodically poll');
+  channel.onmessage({ data: { ...sent[0], scope: 'other:workspace', source: 'other-tab' } });
+  flush();
+  assert.equal(readCount, 3, 'another account cannot invalidate this snapshot');
+  channel.onmessage({ data: { ...sent[0], source: 'other-tab' } });
+  flush();
+  assert.equal(readCount, 4, 'changed data immediately invalidates a follower');
+  alive = false;
+  requests[3].next({ score: 999 });
   requests[3].complete();
-  assert.equal(state.unread(), 0);
-  assert.equal(state.recent(), retained);
-  microtasks.shift()();
-  assert.equal(requests.length, 5);
-  requests[4].error(new Error('Transient background failure'));
-  assert.equal(state.recent(), retained);
-  assert.equal(state.error(), '');
-  assert.equal(state.loading(), false);
-  destroy.destroyed = true;
-  ended.next();
-  cleanup.forEach((f) => f());
-  assert.equal(cleared, true);
+  assert.equal(accepted.length, 3, 'late private data is ignored');
+  watcher.refresh();
+  flush();
+  assert.equal(readCount, 4);
+  watcher.destroy();
   assert.equal(listeners.size, 0);
-  assert.equal(state.unread(), 0);
 });
+test('social watcher keeps bounded visible per-tab polling when invalidation delivery is unavailable', () => {
+  let now = 100000,
+    tick,
+    reads = 0;
+  const tasks = [],
+    ready = new rx.Subject();
+  const document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
+  const { watchSocial } = load(
+    'src/app/features/social/social-sync.ts',
+    {
+      '../../core/services/sync-leader': {
+        backgroundChannel: () => null,
+        visibleSyncLeader: () => {
+          throw Error('Do not elect a leader without a follower invalidation channel');
+        },
+      },
+    },
+    {
+      document,
+      window: { addEventListener() {}, removeEventListener() {} },
+      Date: class extends Date {
+        static now() {
+          return now;
+        }
+      },
+      crypto: { randomUUID: () => 'fallback' },
+      setTimeout: (f) => {
+        tasks.push(f);
+        return 1;
+      },
+      clearTimeout() {},
+      setInterval: (f) => {
+        tick = f;
+        return 1;
+      },
+      clearInterval() {},
+    },
+  );
+  const flush = () => {
+    while (tasks.length) tasks.shift()();
+  };
+  const watcher = watchSocial(
+    'notices',
+    'a:w',
+    { delay: () => 0, ready$: ready },
+    () => true,
+    () => {
+      reads++;
+      return rx.of({ unread: 0 });
+    },
+    () => {},
+    () => {},
+  );
+  flush();
+  assert.equal(reads, 1);
+  document.visibilityState = 'hidden';
+  now += 30000;
+  tick();
+  flush();
+  assert.equal(reads, 1);
+  document.visibilityState = 'visible';
+  tick();
+  flush();
+  assert.equal(reads, 2);
+  watcher.destroy();
+});
+
 test('silent snapshots retain unchanged references and distinguish query changes from background ticks', () => {
   const { RefreshSnapshot, setChanged } = load('src/app/features/social/silent-refresh.ts', {
     '@angular/core': { untracked: (f) => f() },

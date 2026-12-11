@@ -48,17 +48,74 @@ async function main() {
     const rows = await db.collection(name).find().toArray();
     if (rows.length) await target.collection(name).insertMany(rows);
   }
+  if (process.argv[2] === '--b4') {
+    // The retained manual race may already have another winner. Create fresh eligibility
+    // through normal commands in the disposable clone, never reset the source fixture.
+    const now = Date.now(),
+      day = new Date(now).toISOString().slice(0, 10);
+    let instant = Date.parse(day + 'T00:00:00Z') - 86400000;
+    h.clock.now = () => new Date(instant);
+    const actors = [];
+    const call = async (client, url, body) => {
+      const r = await client.request(url, body);
+      assert.ok(r.status >= 200 && r.status < 300, 'Synthetic B4 setup: ' + r.status);
+      return r.body;
+    };
+    for (const alias of ['alex', 'sam']) {
+      const client = h.client();
+      await client.flow();
+      await call(client, '/auth/login', {
+        email: manifest.accounts.find((a) => a.alias === alias).email,
+        password: config.password,
+      });
+      actors.push(client);
+    }
+    const competition = await call(actors[0], '/competitions', {
+      title: 'B4 isolated victory',
+      type: 'race',
+      metric: 'tasks',
+      target: 1,
+      startDate: day,
+      endDate: day,
+      timezone: 'Africa/Casablanca',
+    });
+    await call(actors[0], '/competitions/' + competition.id + '/invitations', {
+      userId: manifest.accounts.find((a) => a.alias === 'sam').userId,
+      version: competition.version,
+    });
+    await call(actors[1], '/competitions/' + competition.id + '/accept', {
+      version: competition.version,
+    });
+    manifest.competitions.b4Race = competition.id;
+    h.clock.now = () => new Date();
+  }
   const screenshots = path.resolve(__dirname, '../../.artifacts/feature-4/screenshots');
   fs.mkdirSync(screenshots, { recursive: true });
   const browser = await launchBrowser(),
     errors = [],
     requests = [];
+  const b4Traffic = [];
   const forward = async (route, url) => {
     try {
       const response = await route.fetch({
         url: h.base + url.pathname + url.search,
         timeout: 20000,
       });
+      if (
+        process.argv[2] === '--b4' &&
+        (/notifications/.test(url.pathname) || /\/complete$/.test(url.pathname))
+      ) {
+        const body = await response.json().catch(() => ({}));
+        b4Traffic.push({
+          endpoint: url.pathname.includes('/complete')
+            ? 'complete'
+            : url.pathname.split('/').slice(2, 4).join('/'),
+          status: response.status(),
+          pending: body.victoryPending,
+          count: body.items?.length,
+          code: body.code,
+        });
+      }
       await route.fulfill({ response });
     } catch {
       errors.push('Synthetic API forwarding interrupted');
@@ -128,7 +185,124 @@ async function main() {
     async function refresh(p) {
       await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     }
-    if (process.argv[2] === '--victory-refinement-only') {
+    if (process.argv[2] === '--b4') {
+      // One short integrated-main pass; the existing source fixture remains read-only.
+      stage = 'B4 public routes';
+      const publicStart = requests.length;
+      await page.goto('http://localhost:4200/privacy');
+      await page.getByRole('heading', { name: 'Privacy policy', exact: true }).waitFor();
+      await page
+        .getByRole('navigation', { name: 'Public navigation', exact: true })
+        .getByRole('link', { name: 'Terms', exact: true })
+        .click();
+      await page.getByRole('heading', { name: 'Terms of use', exact: true }).waitFor();
+      assert.equal(requests.length, publicStart, 'legal pages must not bootstrap private data');
+      await page.getByRole('switch', { name: 'Dark theme', exact: true }).click();
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.setViewportSize({ width: 1366, height: 650 });
+
+      stage = 'B4 two tabs and account isolation';
+      await login(page, 'alex');
+      const twin = await primary.newPage();
+      twin.setDefaultTimeout(18000);
+      await twin.route('**/api/**', (route) => {
+        const url = new URL(route.request().url());
+        assert.equal(url.origin, 'http://localhost:4200');
+        requests.push({ path: url.pathname, method: route.request().method() });
+        return forward(route, url);
+      });
+      await twin.goto('http://localhost:4200/app/friends');
+      await twin.getByRole('heading', { name: 'Friends', exact: true }).waitFor();
+      await login(other, 'rio');
+      assert.equal(
+        await other.evaluate(
+          async (id) => (await fetch('/api/friends/' + id + '/profile')).status,
+          account('alex').userId,
+        ),
+        404,
+      );
+      await page.bringToFront();
+      await page.getByRole('button', { name: 'Add friend', exact: true }).click();
+      const dialog = page.locator('pq-friends pq-social-dialog');
+      await dialog.getByLabel('Friend email address', { exact: true }).fill(account('rio').email);
+      await dialog.getByRole('button', { name: 'Send request', exact: true }).click();
+      await dialog.waitFor({ state: 'detached' });
+      await twin.bringToFront();
+      await twin.getByRole('tab', { name: 'Requests', exact: true }).click();
+      await twin.getByRole('button', { name: 'Outgoing', exact: true }).click();
+      const sent = twin
+        .locator('article')
+        .filter({ has: twin.getByRole('heading', { name: 'Rio Kim', exact: true }) });
+      await sent.getByRole('button', { name: 'Cancel request', exact: true }).click();
+      await confirm(twin, 'Cancel request');
+      await sent.waitFor({ state: 'detached' });
+
+      stage = 'B4 scoped rate recovery';
+      let faults = 0;
+      await twin.route('**/api/friends?**', async (route) => {
+        if (!faults++)
+          return route.fulfill({
+            status: 429,
+            contentType: 'application/json',
+            headers: { 'Retry-After': '1' },
+            body: JSON.stringify({
+              code: 'AUTH_RATE_LIMITED',
+              details: [{ retryAfterSeconds: 1, rateScope: 'read', limitedBy: 'account' }],
+            }),
+          });
+        return forward(route, new URL(route.request().url()));
+      });
+      await twin.getByRole('tab', { name: 'My friends', exact: true }).click();
+      await twin.getByRole('heading', { name: account('sam').name, exact: true }).waitFor();
+      assert.ok(faults >= 2, 'one limited read must recover through an authoritative GET');
+      assert.ok(twin.url().includes('/app/friends'), 'background limiting must preserve access');
+
+      stage = 'B4 victory discovery';
+      await page.bringToFront();
+      await page.goto(
+        'http://localhost:4200/app/weekly-plan?week=' +
+          manifest.victoryTask.planId +
+          '&task=' +
+          manifest.victoryTask.taskId,
+      );
+      const task = page.locator('[id="weekly-task-' + manifest.victoryTask.taskId + '"]');
+      const completed = page.waitForResponse(
+        (r) => r.url().endsWith('/complete') && r.request().method() === 'PATCH',
+      );
+      await task.getByRole('button', { name: 'Complete task', exact: true }).click();
+      assert.equal((await completed).status(), 200);
+      // Durable claims are shared: either same-account tab may win the claim.
+      await Promise.any(
+        [page, twin].map((p) =>
+          p.locator('.achievement-toast').filter({ hasText: 'Competition won' }).first().waitFor(),
+        ),
+      );
+      await page.goto(
+        'http://localhost:4200/app/competitions?competition=' + manifest.competitions.b4Race,
+      );
+      await page
+        .locator('pq-competition-drawer')
+        .getByText('Winner: Alex Morgan', { exact: true })
+        .waitFor();
+      assert.ok(requests.some((r) => r.path.endsWith('/victories/claim')));
+      assert.deepEqual(errors, []);
+      assert.equal((await demoFingerprint(mongo)).digest, config.uxBaseline.digest);
+      report = {
+        status: 'PASS',
+        checks: [
+          'public legal pages without private requests',
+          'dark/light and narrow legal layout',
+          'same-account two-tab synchronization',
+          'independent-account isolation',
+          'friend request and cross-tab cancellation',
+          'scoped 429 recovery without access interruption',
+          'task-driven victory discovery',
+          'protected UX fixture unchanged',
+        ],
+        apiRequests: requests.length,
+      };
+    } else if (process.argv[2] === '--victory-refinement-only') {
       stage = 'refined goal victory and actionable toast';
       const additions = privateFiles.read(path.join(directory, 'refinements.private.ejson'));
       await login(page, 'alex');
@@ -582,6 +756,8 @@ async function main() {
       await closeContext(primary);
     }
   } catch (e) {
+    if (process.argv[2] === '--b4')
+      console.error('B4 sanitized request evidence: ' + JSON.stringify(b4Traffic));
     e.message = 'Stage ' + stage + ': ' + e.message;
     e.stack = (e.stack ?? e.message).replaceAll(config.password, '[redacted]');
     console.error('Browser stage: ' + stage);

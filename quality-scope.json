@@ -1,5 +1,6 @@
 {
   "typescript": [
+    "src/app/features/legal/*.ts",
     "src/app/features/social/**/*.ts",
     "src/app/core/navigation/entity-navigation.ts",
     "src/app/shared/components/select.ts",
@@ -49,9 +50,11 @@
     "src/app/features/achievements/*.ts",
     "src/app/core/services/achievements.service.ts",
     "src/app/shared/components/timer-dial.ts",
-    "src/app/features/help/*.ts"
+    "src/app/features/help/*.ts",
+    "src/app/core/services/sync-*.ts"
   ],
   "templates": [
+    "src/app/features/legal/*.html",
     "src/app/features/social/**/*.html",
     "src/app/features/resources/**/*.html",
     "src/app/features/activity/**/*.html",
@@ -89,7 +92,8 @@
     "test/stage3/*.test.cjs",
     "eslint.config.mjs",
     "scripts/verify.mjs",
-    "scripts/runtime.cjs"
+    "scripts/runtime.cjs",
+    "test/auth/sync-hotfix.test.cjs"
   ],
   "format": [
     "hosting/**/*.{mjs,js,json}",
@@ -101,6 +105,9 @@
     "public/**/*.{json,html,css}",
     "*.{ts,js,cjs,mjs,json,md,yml,yaml}",
     ".prettierrc.json",
-    ".github/workflows/*.{yml,yaml}"
+    ".github/workflows/*.{yml,yaml}",
+    "src/app/core/services/sync-*.ts",
+    "test/auth/sync-hotfix.test.cjs",
+    "docs/feature-4.1/*.md"
   ]
 }

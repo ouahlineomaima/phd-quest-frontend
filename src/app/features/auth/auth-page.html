@@ -43,6 +43,15 @@
                 : 'Complete the secure Google sign-in in its popup, then return here.'
     }}
   </p>
+  @if (screen === 'register' || screen === 'login') {
+    <p class="fine-print legal-notice">
+      @if (screen === 'login') {
+        New Google users can create an account.
+      }
+      By creating an account, you agree to the <a routerLink="/terms">Terms of use</a> and
+      acknowledge the <a routerLink="/privacy">Privacy policy</a>.
+    </p>
+  }
   @if (error()) {
     <p class="feedback error" role="alert">{{ error() }}</p>
   }

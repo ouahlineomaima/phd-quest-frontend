@@ -1,6 +1,6 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SocialData } from './social-data';
 import type { Notice, NoticeContext } from './social.models';
@@ -9,8 +9,8 @@ import { Tooltip } from '../../shared/components/tooltip';
 import { ToastService } from '../../core/services/toast.service';
 import { researchError } from '../../core/services/research-api';
 import { researchTimestamp } from '../../shared/formatting/research-format';
-import { NotificationsState } from './notifications-state';
 import { setChanged } from './silent-refresh';
+import { socialFingerprint } from './social-sync';
 @Component({
   selector: 'pq-notification-list',
   imports: [RouterLink, Icon, Tooltip],
@@ -81,19 +81,25 @@ export class NotificationList {
   private data = inject(SocialData);
   private destroy = inject(DestroyRef);
   private toast = inject(ToastService);
-  private notices = inject(NotificationsState);
   readonly date = researchTimestamp;
+  private readonly contextRows = computed(
+    () => this.items().map((row) => ({ id: row._id, version: row.version })),
+    { equal: (a, b) => socialFingerprint(a) === socialFingerprint(b) },
+  );
+  private contextKey = '';
   constructor() {
     effect((cleanup) => {
-      const rows = this.items();
-      this.notices.stamp();
-      this.data.revision();
+      const rows = this.contextRows();
+      const key = socialFingerprint([this.data.contextRevision(), rows]);
+      if (key === this.contextKey) return;
+      this.contextKey = key;
       const sub = (
-        rows.length ? forkJoin(rows.map((r) => this.data.context(r._id))) : of([])
+        rows.length ? forkJoin(rows.map((r) => this.data.context(r.id))) : of([])
       ).subscribe({
         next: (values) =>
           setChanged(this.contexts, Object.fromEntries(values.map((c) => [c.id, c]))),
         error: () => {
+          this.contextKey = '';
           /* Actions stay hidden until their authority is confirmed. */
         },
       });
@@ -106,7 +112,7 @@ export class NotificationList {
   }
   inspect(row: Notice) {
     this.data
-      .context(row._id)
+      .context(row._id, true)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (c) => this.contexts.update((all) => ({ ...all, [c.id]: c })),
@@ -131,7 +137,22 @@ export class NotificationList {
     if (this.busy()) return;
     this.busy.set(row._id);
     this.data
-      .change('notifications/' + row._id + '/action', { version: row.version, action })
+      .context(row._id, true)
+      .pipe(
+        switchMap((context) => {
+          if (
+            context.version !== row.version ||
+            !context.actions.includes(action as 'accept' | 'decline')
+          )
+            throw new Error(
+              'This invitation no longer offers that action. Check its latest state.',
+            );
+          return this.data.change('notifications/' + row._id + '/action', {
+            version: row.version,
+            action,
+          });
+        }),
+      )
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: () => {

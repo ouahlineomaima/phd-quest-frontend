@@ -11,11 +11,13 @@ import {
   authError,
 } from './auth-session';
 import { ToastService } from '../services/toast.service';
+import { SyncRecovery } from '../services/sync-recovery';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/')) return next(request);
   const auth = inject(AuthSession),
-    toasts = inject(ToastService);
+    toasts = inject(ToastService),
+    recovery = inject(SyncRecovery);
   const generation = auth.generation();
   const owner = request.context.get(PRIVATE_GENERATION);
   if (owner !== null && (owner !== generation || auth.state().kind !== 'authenticated'))
@@ -33,6 +35,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (generation !== auth.generation()) throw new StaleAuthentication();
     }),
     catchError((error: unknown) => {
+      if (generation === auth.generation())
+        recovery.failed(error, recovery.scopes(request.url, mutation));
       if (
         generation === auth.generation() &&
         (!request.context.get(AUTH_LOCAL_ERROR) || owner !== null)
