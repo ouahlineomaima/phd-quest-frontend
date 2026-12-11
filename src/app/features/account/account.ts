@@ -1,132 +1,161 @@
-import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthSession, StaleAuthentication, authError } from '../../core/auth/auth-session';
 import { GooglePopup } from '../../core/auth/google-popup';
 import { ResearchScope } from '../../core/auth/research-scope';
-import { PageHeader, Card } from '../../shared/components/ui';
-interface AccountSession {
-  id: string;
-  current: boolean;
-  createdAt: string;
-  lastActivityAt: string;
-  idleExpiresAt: string;
-  absoluteExpiresAt: string;
-}
+import { ToastService } from '../../core/services/toast.service';
+import { PageHeader, Card, Badge } from '../../shared/components/ui';
+import { Icon } from '../../shared/components/icon/icon';
+import { Tooltip } from '../../shared/components/tooltip';
+import { FormValidation } from '../../shared/components/form-validation';
+import { Pagination } from '../../shared/components/pagination';
+import { researchTimestamp } from '../../shared/formatting/research-format';
+import { orderedSessions } from './account.models';
+import type { AccountSession } from './account.models';
 @Component({
   selector: 'pq-account',
   standalone: true,
-  imports: [DatePipe, RouterLink, PageHeader, Card],
-  templateUrl: './account.html',
-  styles: [
-    `
-      :host {
-        display: block;
-      }
-      .account-grid {
-        display: grid;
-        gap: 22px;
-        max-width: 960px;
-      }
-      dl {
-        display: grid;
-        grid-template-columns: minmax(100px, 1fr) 3fr;
-        gap: 12px;
-      }
-      dt {
-        color: var(--muted);
-      }
-      dd {
-        margin: 0;
-        overflow-wrap: anywhere;
-      }
-      .session {
-        padding: 16px 0;
-        border-bottom: 1px solid var(--border);
-      }
-      .session p {
-        margin: 6px 0;
-        color: var(--muted);
-        font-size: 12px;
-      }
-      .actions {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin: 16px 0;
-      }
-      label {
-        display: block;
-        margin: 16px 0 6px;
-      }
-      input {
-        width: min(100%, 420px);
-        padding: 12px;
-        background: var(--surface);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-      .feedback {
-        padding: 12px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-      .methods {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-      .method {
-        border: 1px solid var(--border);
-        padding: 8px 12px;
-        border-radius: 8px;
-      }
-    `,
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    PageHeader,
+    Card,
+    Badge,
+    Icon,
+    Tooltip,
+    FormValidation,
+    Pagination,
   ],
+  templateUrl: './account.html',
+  styleUrl: './account.scss',
 })
 export class Account {
   private readonly scope = inject(ResearchScope);
+  readonly accountGeneration = this.scope.generation;
   readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
   private readonly popup = inject(GooglePopup);
-  private readonly destroy = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
   readonly sessions = signal<AccountSession[]>([]);
+  readonly currentSession = computed(() => this.sessions().find((s) => s.current));
+  readonly otherSessions = computed(() =>
+    orderedSessions(this.sessions().filter((s) => !s.current)),
+  );
+  readonly page = signal(1);
+  readonly currentPage = computed(() =>
+    Math.max(1, Math.min(this.page(), Math.ceil(this.otherSessions().length / 5) || 1)),
+  );
+  readonly visibleSessions = computed(() =>
+    this.otherSessions().slice((this.currentPage() - 1) * 5, this.currentPage() * 5),
+  );
   readonly busy = signal(false);
-  readonly message = signal('');
   readonly error = signal('');
   readonly password = signal('');
+  readonly editor = signal<'profile' | 'workspace' | null>(null);
+  readonly name = signal('');
+  private original = '';
+  readonly pending = signal<AccountSession | 'all' | null>(null);
+  readonly securityLabel = computed(() => {
+    const action = this.pending();
+    return action === 'all'
+      ? 'Sign out everywhere'
+      : action?.current
+        ? 'Sign out this session'
+        : 'Revoke session';
+  });
   constructor() {
     void this.load();
-    this.destroy.onDestroy(() => {
+    inject(DestroyRef).onDestroy(() => {
       this.sessions.set([]);
       this.password.set('');
-      this.message.set('');
-      this.error.set('');
+      this.name.set('');
     });
   }
+  date(value: string) {
+    const state = this.auth.state();
+    return researchTimestamp(value, state.kind === 'authenticated' ? state.user.timezone : 'UTC');
+  }
   private async run(work: () => Promise<void>) {
-    if (!this.scope.active() || this.busy()) return;
+    if (!this.scope.active() || this.busy()) return false;
     this.busy.set(true);
     this.error.set('');
-    this.message.set('');
     try {
       await work();
+      return true;
     } catch (error) {
       if (this.scope.active() && !(error instanceof StaleAuthentication))
-        this.error.set(authError(error));
+        this.error.set(
+          error instanceof HttpErrorResponse && error.status === 409
+            ? 'This name changed elsewhere. Your draft is retained. Cancel and reload the account before saving again.'
+            : authError(error),
+        );
+      return false;
     } finally {
       if (this.scope.active()) this.busy.set(false);
     }
   }
   async load() {
     await this.run(async () => {
-      const sessions = await this.auth.accountRead<AccountSession[]>(
-        'sessions',
-        this.scope.generation,
-      );
-      if (this.scope.active()) this.sessions.set(sessions);
+      const rows = await this.auth.accountRead<AccountSession[]>('sessions', this.scope.generation);
+      if (this.scope.active()) this.sessions.set(orderedSessions(rows));
     });
+  }
+  openEditor(kind: 'profile' | 'workspace', dialog: HTMLDialogElement) {
+    const state = this.auth.state();
+    if (state.kind !== 'authenticated' || this.busy()) return;
+    this.original = kind === 'profile' ? state.user.displayName : state.workspace.name;
+    this.name.set(this.original);
+    this.editor.set(kind);
+    this.error.set('');
+    dialog.showModal();
+    dialog.querySelector<HTMLInputElement>('input')?.focus();
+  }
+  dirty() {
+    return !!this.editor() && this.name().trim() !== this.original;
+  }
+  canLeave() {
+    return !this.busy() && (!this.dirty() || globalThis.confirm('Discard unsaved name changes?'));
+  }
+  @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
+    if (this.scope.active() && (this.busy() || this.dirty())) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+  closeEditor(dialog: HTMLDialogElement) {
+    if (this.canLeave()) {
+      this.editor.set(null);
+      this.name.set('');
+      this.error.set('');
+      dialog.close();
+    }
+  }
+  async saveName(dialog: HTMLDialogElement) {
+    const kind = this.editor();
+    if (!kind) return;
+    const name = this.name().trim();
+    if (!name || name.length > (kind === 'profile' ? 100 : 110)) return;
+    const saved = await this.run(async () => {
+      await this.auth.accountAction(
+        kind === 'profile' ? 'profile' : 'workspace',
+        kind === 'profile'
+          ? { displayName: name, expectedDisplayName: this.original }
+          : { name, expectedName: this.original },
+        this.scope.generation,
+        true,
+      );
+      await this.auth.refreshAccount(this.scope.generation);
+    });
+    if (saved && this.scope.active()) {
+      this.editor.set(null);
+      dialog.close();
+      this.toasts.show(
+        kind === 'profile' ? 'Display name updated.' : 'Workspace name updated.',
+        'success',
+      );
+    }
   }
   async reauthenticate(event: Event) {
     event.preventDefault();
@@ -138,47 +167,47 @@ export class Account {
       );
       if (this.scope.active()) {
         this.password.set('');
-        this.message.set(
-          'Credentials confirmed. You can now explicitly retry your security action.',
+        this.toasts.show(
+          'Credentials confirmed. Retry your security action explicitly.',
+          'success',
         );
       }
     });
   }
-  async revoke(session: AccountSession) {
-    if (
-      !this.scope.active() ||
-      !globalThis.confirm(
-        session.current ? 'Sign out of this browser session?' : 'Revoke this session?',
-      )
-    )
-      return;
+  confirmSession(session: AccountSession | 'all', dialog: HTMLDialogElement) {
+    this.pending.set(session);
+    this.error.set('');
+    dialog.showModal();
+  }
+  closeSecurity(dialog: HTMLDialogElement) {
+    if (!this.busy()) {
+      this.pending.set(null);
+      this.error.set('');
+      dialog.close();
+    }
+  }
+  async confirmSecurity(dialog: HTMLDialogElement) {
+    const action = this.pending();
+    if (!action) return;
     await this.run(async () => {
       await this.auth.accountAction(
-        'sessions/' + encodeURIComponent(session.id) + '/revoke',
+        action === 'all' ? 'logout-all' : 'sessions/' + encodeURIComponent(action.id) + '/revoke',
         {},
         this.scope.generation,
       );
-      if (session.current) {
+      dialog.close();
+      this.pending.set(null);
+      if (action === 'all' || action.current) {
         this.auth.invalidate();
         await this.router.navigateByUrl('/login');
       } else if (this.scope.active()) {
         this.sessions.set(
-          await this.auth.accountRead<AccountSession[]>('sessions', this.scope.generation),
+          orderedSessions(
+            await this.auth.accountRead<AccountSession[]>('sessions', this.scope.generation),
+          ),
         );
-        this.message.set('Session revoked.');
+        this.toasts.show('Session revoked.', 'success');
       }
-    });
-  }
-  async logoutAll() {
-    if (
-      !this.scope.active() ||
-      !globalThis.confirm('Sign out of all sessions? Running timers will continue.')
-    )
-      return;
-    await this.run(async () => {
-      await this.auth.accountAction('logout-all', {}, this.scope.generation);
-      this.auth.invalidate();
-      await this.router.navigateByUrl('/login');
     });
   }
   async linkGoogle() {

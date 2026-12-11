@@ -3,7 +3,7 @@ import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import type { ElementRef } from '@angular/core';
 import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { Card, EmptyState, Loading, PageHeader, Badge } from '../../shared/components/ui';
+import { Card, EmptyState, Loading, Badge } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
 import { StaleConflict } from '../../shared/components/stale-conflict';
 import { EditorFeedback } from '../../shared/state/editor-feedback';
@@ -16,6 +16,9 @@ import type { ResearchSkill } from './skill.models';
 import { SKILL_LEVEL_VALUES } from '../../shared/models/domain.enums';
 import type { SkillDetailTab } from './skill-detail-tabs';
 import { AuthSession } from '../../core/auth/auth-session';
+import { Proficiency } from '../../shared/components/proficiency';
+import { Pagination } from '../../shared/components/pagination';
+import { Tooltip } from '../../shared/components/tooltip';
 @Component({
   selector: 'pq-skills',
   standalone: true,
@@ -25,12 +28,14 @@ import { AuthSession } from '../../core/auth/auth-session';
     Card,
     EmptyState,
     Loading,
-    PageHeader,
     Badge,
     Icon,
     StaleConflict,
     SkillEditors,
     SkillDetail,
+    Proficiency,
+    Pagination,
+    Tooltip,
   ],
   templateUrl: './skills.html',
   styleUrl: './skills.scss',
@@ -38,6 +43,7 @@ import { AuthSession } from '../../core/auth/auth-session';
     '[class.drawer-open]': '!!current()',
     '[class.drawer-expanded]': 'expanded()',
     '(window:beforeunload)': 'beforeUnload($event)',
+    '(window:focus)': 'synchronize()',
   },
 })
 export class Skills {
@@ -72,6 +78,17 @@ export class Skills {
   readonly archived = signal('active');
   readonly sort = signal('custom');
   readonly view = signal('tree');
+  readonly pageSize = signal(10);
+  readonly page = signal(1);
+  readonly currentPage = computed(() =>
+    Math.min(this.page(), Math.max(1, Math.ceil(this.filtered().length / this.pageSize()))),
+  );
+  readonly paged = computed(() =>
+    this.filtered().slice(
+      (this.currentPage() - 1) * this.pageSize(),
+      this.currentPage() * this.pageSize(),
+    ),
+  );
   readonly filtered = computed(() =>
     this.tree()
       .skills.filter((s) => {
@@ -120,6 +137,9 @@ export class Skills {
   categoryName(id: string) {
     return this.tree().categories.find((c) => c.id === id)?.name ?? 'Unavailable category';
   }
+  categoryColor(id: string) {
+    return this.tree().categories.find((c) => c.id === id)?.color ?? 'purple';
+  }
   editable(skill: ResearchSkill) {
     const category = this.tree().categories.find((c) => c.id === skill.categoryId);
     return !skill.archivedAt && !!category && !category.archivedAt;
@@ -128,6 +148,15 @@ export class Skills {
     return skill.targeted?.some((g) => g.ready && g.targetLevel > skill.proficiency);
   }
   constructor() {
+    effect(() => {
+      this.search();
+      this.categoryFilter();
+      this.proficiencyFilter();
+      this.archived();
+      this.sort();
+      this.pageSize();
+      this.page.set(1);
+    });
     watchPlanningChanges(() => this.state.load());
     this.state.load();
     this.destroy.onDestroy(() => cancelAnimationFrame(this.focusFrame));
@@ -150,10 +179,18 @@ export class Skills {
   load(): void {
     this.state.load();
   }
+  synchronize(): void {
+    if (!this.busy() && !this.editors()?.dialogOpen() && !this.detail()?.hasUnsavedChanges())
+      this.state.load();
+  }
   select(id: string): void {
     if (this.busy() || this.editors()?.dialogOpen() || !this.tree().skills.some((s) => s.id === id))
       return;
-    if (id !== this.selectedId() && !this.discardRetainedDraft()) return;
+    if (
+      id !== this.selectedId() &&
+      (!(this.detail()?.canLeave() ?? true) || !this.discardRetainedDraft())
+    )
+      return;
     const position = this.capturePosition();
     const opening = !this.current();
     this.detail()?.rememberScroll();
@@ -166,7 +203,7 @@ export class Skills {
   }
   closeDetails(): void {
     if (this.busy() || this.editors()?.dialogOpen()) return;
-    if (!this.discardRetainedDraft()) return;
+    if (!(this.detail()?.canLeave() ?? true) || !this.discardRetainedDraft()) return;
     const id = this.selectedId(),
       position = this.capturePosition();
     this.selectedId.set('');
@@ -195,10 +232,15 @@ export class Skills {
     );
   }
   canLeave(): boolean {
-    return this.editors()?.canLeave() ?? true;
+    return (this.detail()?.canLeave() ?? true) && (this.editors()?.canLeave() ?? true);
   }
   beforeUnload(event: BeforeUnloadEvent): void {
-    if (this.feedback.busy() || this.conflictDraft() || this.editors()?.hasUnsavedChanges()) {
+    if (
+      this.feedback.busy() ||
+      this.conflictDraft() ||
+      this.editors()?.hasUnsavedChanges() ||
+      this.detail()?.hasUnsavedChanges()
+    ) {
       event.preventDefault();
       event.returnValue = '';
     }

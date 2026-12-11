@@ -1,0 +1,243 @@
+<div class="goal-view">
+  <div class="view-actions">
+    <button
+      class="icon-button"
+      aria-label="Copy goal reference"
+      pqTooltip="Copy goal reference for imports"
+      (click)="copyReference()"
+    >
+      <pq-icon name="copy" />
+    </button>
+    <span class="scope-label" [attr.data-scope]="scope()">{{ typeLabel(scope()) }}</span>
+    @if (editingActivities()) {
+      <span class="muted small">Editing activity links</span>
+    } @else if (goal().status !== 'archived') {
+      <button class="button small" (click)="edit.emit()"><pq-icon name="edit" />Edit</button
+      ><button class="button small outline" (click)="link.emit()">Link activities</button
+      ><pq-action-menu
+        label="Goal secondary actions"
+        [actions]="menu()"
+        (chosen)="chosen($event)"
+      />
+    } @else {
+      <span class="muted small">Archived · read-only</span>
+    }
+  </div>
+  <div class="detail-tabs" role="tablist" aria-label="Goal detail sections">
+    @for (section of tabs; track section) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'goal-tab-' + section"
+        [attr.aria-selected]="tab() === section"
+        [attr.tabindex]="tab() === section ? 0 : -1"
+        [attr.aria-controls]="'goal-panel-' + section"
+        (click)="tabChanged.emit(section)"
+        (keydown)="tabKey($event, section)"
+      >
+        {{
+          section === 'overview'
+            ? 'Overview'
+            : section === 'activities'
+              ? 'Activities'
+              : section === 'resources'
+                ? 'Resources'
+                : 'Relationships'
+        }}
+      </button>
+    }
+  </div>
+  <section
+    class="tab-panel stack"
+    role="tabpanel"
+    id="goal-panel-overview"
+    aria-labelledby="goal-tab-overview"
+    tabindex="0"
+    [hidden]="tab() !== 'overview'"
+  >
+    <p class="description">{{ goal().description || 'No description added.' }}</p>
+    <dl class="metadata">
+      <div>
+        <dt>Period</dt>
+        <dd>{{ period(goal()) }}</dd>
+      </div>
+      <div>
+        <dt>Deadline</dt>
+        <dd>{{ goal().targetDate ? date(goal().targetDate!) : 'No deadline' }}</dd>
+      </div>
+    </dl>
+    <div class="detail-card">
+      <h3>Expected deliverable</h3>
+      <p>{{ goal().deliverable || 'No deliverable added.' }}</p>
+    </div>
+    <div class="detail-card">
+      <h3>Task completion</h3>
+      @if (goal().progress?.mode === 'linked') {
+        <div class="progress-label">
+          <span
+            >{{ goal().progress!.completed }}/{{ goal().progress!.total }} linked tasks
+            completed</span
+          ><strong>{{ goal().progress!.percentage }}%</strong>
+        </div>
+        <pq-progress
+          tone="success"
+          [value]="goal().progress!.percentage ?? 0"
+          label="Linked task completion"
+        />
+      } @else {
+        <p class="muted">Manual goal · no task-derived percentage</p>
+      }
+    </div>
+    <div class="detail-card">
+      <h3>Manual goal validation</h3>
+      <p [class.validated]="!!goal().completedAt">
+        {{ goal().completedAt ? 'Goal validated' : 'Goal not yet validated' }}
+      </p>
+      <p class="muted small">Task completion and manual validation are independent.</p>
+      @if (goal().completedAt) {
+        <p class="small">
+          Validated {{ timestamp(goal().completedAt!, timezone()) }} · {{ timezone() }}
+        </p>
+      }
+    </div>
+    @if (goal().migrationSources?.length) {
+      <details pqDisclosure>
+        <summary>Preserved legacy history</summary>
+        <div class="pq-disclosure-body">
+          @for (source of goal().migrationSources; track source.planId + ':' + source.objectiveId) {
+            <p>
+              {{ source.title }} · Week {{ date(source.weekId) }} ·
+              {{ source.validatedAt ? 'Previously validated' : 'Not previously validated' }}
+            </p>
+          }
+        </div>
+      </details>
+    }
+  </section>
+  <section
+    class="tab-panel stack"
+    role="tabpanel"
+    id="goal-panel-activities"
+    aria-labelledby="goal-tab-activities"
+    tabindex="0"
+    [hidden]="tab() !== 'activities'"
+  >
+    @if (editingActivities()) {
+      <ng-content select="[goalActivitiesEditor]" />
+    } @else {
+      <p class="muted small">
+        {{ goal().progress?.completed || 0 }}/{{ goal().linkedTaskIds?.length || 0 }} linked tasks
+        completed. Goal validation remains manual.
+      </p>
+      <div class="filter-chips" role="group" aria-label="Goal activity status filters">
+        @for (
+          option of [
+            { value: '', label: 'All' },
+            { value: 'completed', label: 'Completed' },
+            { value: 'pending', label: 'Pending' },
+          ];
+          track option.value
+        ) {
+          <button
+            type="button"
+            [attr.aria-pressed]="status() === option.value"
+            (click)="statusChanged.emit(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      @for (group of groups(); track group.week) {
+        <section class="activity-week">
+          <h3>Week of {{ date(group.week) }}</h3>
+          @for (day of group.days; track day.date) {
+            <div class="activity-day">
+              <h4>{{ date(day.date, true) }}</h4>
+              @for (task of day.tasks; track task.sourceId) {
+                <article
+                  class="activity-task"
+                  (dblclick)="navigation.open({ targetType: 'task', targetRef: task.sourceId })"
+                >
+                  <pq-icon [name]="task.status === 'completed' ? 'check' : 'clock'" />
+                  <div>
+                    <strong>{{ task.title }}</strong><span
+                      [class.validated]="task.status === 'completed'"
+                      >{{ task.status === 'completed' ? 'Completed' : 'Pending' }}</span
+                    >
+                  </div>
+                  <button
+                    class="icon-button"
+                    [attr.aria-label]="'View task ' + task.title"
+                    pqTooltip="View task in weekly plan"
+                    (click)="navigation.open({ targetType: 'task', targetRef: task.sourceId })"
+                  >
+                    <pq-icon name="chevron-right" />
+                  </button>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      } @empty {
+        <p class="muted small">
+          {{
+            goal().linkedTaskIds?.length
+              ? 'No linked activities match this filter.'
+              : 'No activities linked. This goal is managed manually.'
+          }}
+        </p>
+      }
+    }
+  </section>
+  <section
+    class="tab-panel stack"
+    role="tabpanel"
+    id="goal-panel-relationships"
+    aria-labelledby="goal-tab-relationships"
+    tabindex="0"
+    [hidden]="tab() !== 'relationships'"
+  >
+    <dl class="metadata">
+      <div>
+        <dt>Related plan week</dt>
+        <dd>{{ goal().relatedWeekId ? date(goal().relatedWeekId!) : 'No related plan week' }}</dd>
+      </div>
+      <div>
+        <dt>Related roadmap level (metadata)</dt>
+        <dd>
+          {{
+            goal().relatedRoadmapLevel !== null && goal().relatedRoadmapLevel !== undefined
+              ? relatedLevel()?.title || 'Current level reference unavailable'
+              : 'No related level'
+          }}
+        </dd>
+      </div>
+    </dl>
+    <h3>Linked roadmap checkpoints</h3>
+    @if (!relationshipsReady()) {
+      <p class="muted small">
+        Roadmap references are loading or unavailable. Existing associations are preserved.
+      </p>
+    } @else {
+      @for (checkpoint of checkpointLinks(); track checkpoint.key) {
+        <p class="detail-card">Level {{ checkpoint.level }} · {{ checkpoint.title }}</p>
+      } @empty {
+        <p class="muted small">No current roadmap checkpoints reference this goal.</p>
+      }
+    }
+    <p class="muted small">
+      A related level is context metadata. It does not create or validate checkpoint links.
+    </p>
+  </section>
+  @if (tab() === 'resources') {
+    <section
+      role="tabpanel"
+      id="goal-panel-resources"
+      aria-labelledby="goal-tab-resources"
+      class="tab-panel stack"
+      tabindex="0"
+    >
+      <pq-activity-resources [target]="{ targetType: 'goal', targetRef: goal().id }" />
+    </section>
+  }
+</div>

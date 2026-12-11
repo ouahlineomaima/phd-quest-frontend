@@ -29,6 +29,12 @@ export default defineConfig([
   {
     files: [...scope.templates, ...scope.typescript.map((pattern) => pattern + '/**/*.html')],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    rules: {
+      '@angular-eslint/template/label-has-associated-control': [
+        'error',
+        { controlComponents: ['pq-select'] },
+      ],
+    },
   },
   {
     files: scope.javascript,

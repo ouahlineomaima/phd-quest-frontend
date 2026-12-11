@@ -1,6 +1,8 @@
 # Feature 4.1 Phase A — frontend hotfix
 
-Phase A is accepted locally: **25/25 manual checks passed**, including C3, with no outstanding observations. One local commit per repository is approved on `hotfix/4.1-auth-sync`, based on deployed `a161741`. Main `f34f776` and Feature 4 are preserved. No main features were imported. Push, PR, merge and deployment require separate approval.
+Phase A is deployed and accepted: **25/25 local and 13/13 production manual checks passed**, user validated, including C3, with no outstanding blockers. Frontend hotfix `cb37eb74440c1c09a45bd749d08a708f599adae0` is contained in production merge `236cfbfdb6c9ce9e1cc4458a310c936b3278a182`; backend hotfix `e7afa9bd936c17d870e0d3d49892d5b457d235da` is contained in production merge `f13bc71b1829e51edc0e7205b0cc5f1b7f563d31`. This records user production acceptance and inspected Git ancestry, not a new live verification.
+
+The remaining implementation/release text is the retained Phase A record. Phase B1 integrates its approved commits into unreleased main without committing; [PHASE-B1.md](PHASE-B1.md) records conflict resolutions and pending verification. No B1 tests, builds, lint or browser scenarios ran. Further commits, publication and deployment require approval. Focus current-state requests on repeated tab returns are an accepted deferred observation; further optimization waits until after Feature 4 publication.
 
 ## Behavior
 

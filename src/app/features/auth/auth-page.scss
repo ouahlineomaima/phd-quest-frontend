@@ -170,3 +170,9 @@ a {
   gap: 12px;
   margin-top: 34px;
 }
+.fine-print.legal-notice {
+  font-size: var(--text-caption);
+  line-height: 1.65;
+  text-align: left;
+  margin-block: var(--space-16);
+}

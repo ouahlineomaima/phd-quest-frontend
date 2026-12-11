@@ -5,6 +5,19 @@ article {
   background: var(--background);
   min-width: 0;
 }
+.task-resources {
+  margin-top: var(--space-8);
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.task-resources > summary {
+  padding: var(--space-8) 0;
+  font-size: var(--text-caption);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .task-header {
   display: flex;
   align-items: start;
@@ -176,7 +189,39 @@ h3 {
 .completed {
   border-color: color-mix(in srgb, var(--success) 30%, var(--border));
 }
+.compact {
+  padding: var(--space-12);
+}
+.compact h3 {
+  margin: var(--space-8) 0 var(--space-4);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+.compact .description {
+  line-height: 1.6;
+}
+.compact .task-meta {
+  margin: var(--space-8) 0;
+  gap: var(--space-8) var(--space-12);
+}
+.compact .details-toggle {
+  padding: var(--space-8) 0;
+  min-height: var(--control-sm);
+}
+.compact .details-body {
+  gap: var(--space-8);
+  padding-bottom: var(--space-8);
+}
+.compact .execution-row {
+  padding-top: var(--space-8);
+  gap: var(--space-8);
+}
 @media (max-width: 600px) {
+  .compact .execution-row .button,
+  .compact .execution-row input,
+  .compact .details-toggle {
+    min-height: var(--control-touch);
+  }
   article {
     padding: 14px;
   }

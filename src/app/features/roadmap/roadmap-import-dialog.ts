@@ -21,13 +21,14 @@ interface PlannedLevel {
   checkpoints: PlannedCheckpoint[];
 }
 interface PlannedRoadmap {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   roadmapId: string;
   title: string;
-  durationYears: 3;
+  durationYears: number;
   levels: PlannedLevel[];
 }
 interface RoadmapPreview {
+  blockers?: string[];
   roadmap: PlannedRoadmap;
   digest: string;
   revision: number;
@@ -142,7 +143,13 @@ export class RoadmapImportDialog implements AfterViewInit {
   }
   confirm() {
     const preview = this.preview();
-    if (this.stage() !== 'preview' || !preview || this.confirmation !== 'REPLACE ROADMAP') return;
+    if (
+      this.stage() !== 'preview' ||
+      !preview ||
+      preview.blockers?.length ||
+      this.confirmation !== 'REPLACE ROADMAP'
+    )
+      return;
     this.stage.set('saving');
     this.error.set('');
     this.api

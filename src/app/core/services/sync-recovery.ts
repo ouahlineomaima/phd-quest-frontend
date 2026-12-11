@@ -57,7 +57,7 @@ export class SyncRecovery {
         )
           return;
         if (
-          !/^(ip|local):(identity|session_management|read|write|heavy_read|heavy_write|authenticated|transport)$/.test(
+          !/^(ip|local):(identity|session_management|read|write|heavy_read|heavy_write|social_discovery|social_request|social_competition_invite|authenticated|transport)$/.test(
             m.key,
           )
         )
@@ -99,6 +99,10 @@ export class SyncRecovery {
       return ['read', 'heavy_read'];
     if (/^\/api\/(backup\/import|(?:roadmap|weekly-plans)\/import\/confirm)$/.test(path))
       return ['write', 'heavy_write'];
+    if (mutation && path === '/api/friends/discover') return ['write', 'social_discovery'];
+    if (mutation && path === '/api/friends/requests') return ['write', 'social_request'];
+    if (mutation && /^\/api\/competitions\/[^/]+\/invitations$/.test(path))
+      return ['write', 'social_competition_invite'];
     return [mutation ? 'write' : 'read'];
   }
   reset() {

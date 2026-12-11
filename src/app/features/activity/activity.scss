@@ -1,0 +1,298 @@
+:host {
+  display: block;
+  min-width: 0;
+  line-height: 1.55;
+}
+.activity-header {
+  margin-bottom: var(--space-24);
+}
+.activity-header h1 {
+  font-size: clamp(1.5rem, 2vw, 1.875rem);
+  margin-bottom: var(--space-4);
+}
+.activity-header .eyebrow {
+  margin-bottom: var(--space-8);
+}
+.activity-header .caption {
+  margin-top: var(--space-8);
+  line-height: 1.6;
+}
+.activity-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+}
+.activity-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12);
+  line-height: 1.6;
+}
+.period-control,
+.calendar-toolbar,
+.events-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+.period-control select {
+  width: auto;
+  min-width: 5rem;
+  min-height: var(--control-sm);
+  padding-block: var(--space-4);
+}
+.calendar-toolbar {
+  justify-content: space-between;
+  margin-bottom: var(--space-16);
+}
+.metric-tabs {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border: 0;
+  border-radius: var(--radius-8);
+  padding: 2px;
+  margin-bottom: var(--space-12);
+  gap: 2px;
+}
+.metric-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-6);
+  padding: var(--space-4) var(--space-8);
+  min-height: 28px;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.metric-tabs button[aria-pressed='true'] {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.unavailable-indicator {
+  display: inline-block;
+  margin-top: var(--space-8);
+  color: var(--muted);
+}
+.day-details {
+  margin-top: var(--space-24);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--border);
+}
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  margin-top: var(--space-12);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.calendar-legend pq-icon {
+  width: 12px;
+  height: 12px;
+}
+.calendar-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+.streak-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-4);
+  font: inherit;
+  font-size: var(--text-caption);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-raised);
+  color: var(--muted);
+  cursor: pointer;
+}
+.week-day pq-icon {
+  width: 20px;
+  height: 20px;
+}
+.week-day.qualifying {
+  color: var(--xp-gold);
+  background: var(--gold-soft);
+}
+.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.month-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.weekday-label {
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  padding-bottom: var(--space-8);
+}
+.calendar-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 3px;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-caption);
+  color: var(--muted);
+  cursor: pointer;
+}
+.calendar-day pq-icon {
+  width: 13px;
+  height: 13px;
+  opacity: 0.4;
+}
+.calendar-day.qualifying {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.calendar-day.qualifying pq-icon {
+  opacity: 1;
+}
+.calendar-day.today {
+  border-color: var(--primary);
+}
+[data-period='before-history'],
+[data-period='no-history'] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 5px,
+    var(--border) 6px,
+    transparent 7px
+  );
+  border-style: dashed;
+}
+[data-period='future'] {
+  border-style: dotted;
+  opacity: 0.65;
+}
+.daily-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12) var(--space-16);
+  padding-bottom: var(--space-12);
+}
+.daily-totals dt {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  margin-bottom: var(--space-4);
+}
+.daily-totals dd {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.events-heading {
+  justify-content: space-between;
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+}
+.events-heading h3 {
+  font-size: var(--text-body);
+}
+.events-heading select {
+  width: auto;
+  max-width: 100%;
+  font-size: var(--text-caption);
+}
+.event-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-12) 0 0;
+}
+.event-list li {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-caption);
+}
+.event-list li > div {
+  min-width: 0;
+  flex: 1;
+}
+.event-list strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.event-list time {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: var(--space-4);
+  line-height: 1.5;
+}
+.event-icon {
+  color: var(--primary-text);
+}
+.event-icon pq-icon {
+  width: 18px;
+  height: 18px;
+}
+.event-value {
+  color: var(--muted);
+  text-align: right;
+}
+.feedback {
+  font-size: var(--text-caption);
+  color: var(--warning);
+  padding: var(--space-12) 0;
+}
+.history-unavailable {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+@media (max-width: 1100px) {
+  .activity-stats,
+  .daily-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .month-calendar {
+    gap: var(--space-4);
+  }
+  .calendar-day {
+    flex-direction: column;
+    padding: var(--space-8) 2px;
+  }
+  .streak-week {
+    gap: var(--space-4);
+  }
+  .event-list li {
+    flex-wrap: wrap;
+  }
+  .event-value {
+    margin-left: 30px;
+  }
+}

@@ -1,61 +1,44 @@
-import { Notification } from '../../shared/components/notification';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Badge, Card, EmptyState, Loading, PageHeader, Progress } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
-import { Achievement, ResearchApi, researchError } from '../../core/services/research-api';
+import { StatusChips } from '../../shared/components/status-chips';
+import { AchievementsState } from '../../core/services/achievements.service';
+import { researchTimestamp } from '../../shared/formatting/research-format';
 import { GamificationState } from '../../core/services/gamification.service';
 @Component({
   selector: 'pq-achievements',
   standalone: true,
-  imports: [Notification, Badge, Card, EmptyState, Loading, PageHeader, Progress, Icon, DatePipe],
+  imports: [Badge, Card, EmptyState, Loading, PageHeader, Progress, Icon, StatusChips],
   templateUrl: './achievements.html',
   styleUrl: './achievements.scss',
 })
 export class Achievements {
-  private readonly api = inject(ResearchApi);
-  private readonly destroy = inject(DestroyRef);
+  readonly state = inject(AchievementsState);
   readonly gamification = inject(GamificationState);
-  readonly achievements = signal<Achievement[]>([]);
-  readonly loading = signal(true);
-  readonly error = signal('');
-  readonly unlocked = computed(() => this.achievements().filter((a) => a.unlockedAt).length);
+  readonly filter = signal('all');
+  readonly filters = [
+    { value: 'all', label: 'All' },
+    { value: 'unlocked', label: 'Unlocked' },
+    { value: 'locked', label: 'Locked' },
+  ];
+  readonly unlocked = computed(() => this.state.items().filter((a) => a.unlockedAt).length);
+  readonly visible = computed(() =>
+    this.state
+      .items()
+      .filter(
+        (a) =>
+          this.filter() === 'all' ||
+          (this.filter() === 'unlocked' ? !!a.unlockedAt : !a.unlockedAt),
+      )
+      .sort(
+        (a, b) =>
+          (b.unlockedAt ? Date.parse(b.unlockedAt) : -Infinity) -
+            (a.unlockedAt ? Date.parse(a.unlockedAt) : -Infinity) || a.code.localeCompare(b.code),
+      ),
+  );
+  readonly timestamp = researchTimestamp;
+  readonly timezone = computed(() => this.gamification.summary()?.timezone ?? 'UTC');
   constructor() {
-    this.load();
-  }
-  evaluate() {
-    this.loading.set(true);
-    this.error.set('');
-    this.api
-      .change<Achievement[]>('POST', 'achievements/evaluate', {})
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (items) => {
-          this.achievements.set(items);
-          this.loading.set(false);
-        },
-        error: (e) => {
-          this.error.set(researchError(e));
-          this.loading.set(false);
-        },
-      });
-  }
-  load() {
-    this.loading.set(true);
-    this.error.set('');
-    this.api
-      .get<Achievement[]>('achievements')
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (items) => {
-          this.achievements.set(items);
-          this.loading.set(false);
-        },
-        error: (e) => {
-          this.error.set(researchError(e));
-          this.loading.set(false);
-        },
-      });
+    this.state.load();
   }
 }

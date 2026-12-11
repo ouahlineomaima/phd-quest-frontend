@@ -1,0 +1,155 @@
+@if (mode() === 'conflicts') {
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+  @for (name of categories(); track name) {
+    <details pqDisclosure class="review-section conflict-section" open>
+      <summary>
+        <span class="review-state warning">!</span> Category: {{ name }}
+        <pq-badge tone="gold">{{
+          pending() && categoryValue(name) ? 'Selected · review required' : 'Needs attention'
+        }}</pq-badge>
+      </summary>
+      <div class="stack">
+        @for (issue of categoryIssues(name); track $index) {
+          <div>
+            <strong>{{ issue.resourceTitle || name }}</strong>
+            <p class="small">{{ issue.message }}</p>
+            @if (issue.existingCategory) {
+              <dl class="conflict-values">
+                <div>
+                  <dt>Existing category</dt>
+                  <dd>{{ issue.existingCategory }}</dd>
+                </div>
+                <div>
+                  <dt>Imported category</dt>
+                  <dd>{{ issue.importedCategory }}</dd>
+                </div>
+              </dl>
+            }
+          </div>
+        }
+        <label
+          >Resolution<pq-select
+            [label]="'Category resolution: ' + name"
+            [disabled]="disabled()"
+            [value]="categoryValue(name)"
+            [options]="categoryOptions(name)"
+            (changed)="category(name, $event)"
+        /></label>
+      </div>
+    </details>
+  }
+  @for (row of archivedResources(); track row.id) {
+    <details pqDisclosure class="review-section conflict-section" open>
+      <summary>
+        <span class="review-state warning">!</span> {{ row.title }} · Archived resource
+      </summary>
+      <div class="stack">
+        <p class="small">
+          This URL is already saved and archived. Saved metadata will be preserved.
+        </p>
+        <label
+          >Resolution<pq-select
+            [label]="'Archived resource: ' + row.title"
+            [disabled]="disabled()"
+            [value]="archivedValue(row.id)"
+            [options]="[
+              { value: '', label: 'Choose a resolution' },
+              { value: 'reuse', label: 'Reuse while archived' },
+              { value: 'restore', label: 'Restore and reuse' },
+            ]"
+            (changed)="archived(row.id, $event)"
+        /></label>
+        @if (pending() && archivedValue(row.id)) {
+          <p class="small warning">Selected · Review resolutions to validate.</p>
+        }
+      </div>
+    </details>
+  }
+  @for (row of aliases(); track row.goalId) {
+    <details pqDisclosure class="review-section conflict-section" open>
+      <summary>
+        <span class="review-state warning">!</span> Goal reference: {{ row.goalId }}
+      </summary>
+      <div class="stack">
+        <p class="small">
+          Choose one existing goal. Mapping cannot create a goal. Use Copy goal reference in its
+          drawer for future imports.
+        </p>
+        <pq-goal-picker
+          context="resource"
+          [single]="true"
+          [radioName]="'resource-goal-' + row.goalId"
+          [embedded]="true"
+          [scrollable]="false"
+          [disabled]="disabled()"
+          [goals]="goals()"
+          [selected]="selectedGoal(row.goalId)"
+          (changed)="mapGoal(row.goalId, $event)"
+        />
+        @if (pending() && selectedGoal(row.goalId).length) {
+          <p class="small warning">Selected · Review resolutions to validate.</p>
+        }
+      </div>
+    </details>
+  }
+  @for (issue of unhandledIssues(); track $index) {
+    <details pqDisclosure class="review-section conflict-section" open>
+      <summary><span class="review-state warning">!</span> {{ issue.id }}</summary>
+      <p>{{ issue.message }}</p>
+    </details>
+  }
+} @else if (preview(); as review) {
+  <details pqDisclosure class="review-section">
+    <summary>
+      <span class="review-state success">✓</span> Resources ·
+      {{ review.resources.length }} references · {{ review.links.length }} associations
+    </summary>
+    <div class="stack">
+      <p class="muted small">
+        Backend validated · links are additive. Saved metadata and omitted associations stay
+        unchanged.
+      </p>
+      @for (category of review.categories; track category.category.id) {
+        <p class="small">
+          <strong>{{ category.category.name }}</strong> ·
+          {{
+            category.action === 'reuse'
+              ? 'Matched · unchanged'
+              : category.action === 'restore'
+                ? 'Restore category'
+                : 'Create category'
+          }}
+        </p>
+      }
+      @for (entry of review.resources; track entry.sourceId) {
+        <div class="resource-row">
+          <div class="resource-copy">
+            <strong>{{ entry.resource.title }}</strong>
+            <p class="muted small">
+              {{
+                entry.action === 'create'
+                  ? 'New resource'
+                  : entry.action === 'restore'
+                    ? 'Restore existing resource'
+                    : 'Reuse · saved metadata unchanged'
+              }}
+              · {{ entry.resource.provider }}
+            </p>
+          </div>
+        </div>
+      }
+      @for (link of review.links; track $index) {
+        <p class="small">
+          <strong>{{ resourceTitle(link.resourceId) }}</strong> →
+          {{ targetTitle(link.target.targetType, link.target.targetRef) }} ·
+          {{ link.exists ? 'Unchanged association' : 'New association' }}
+        </p>
+      }
+      @if (!review.links.length) {
+        <p class="muted small">No resource associations requested.</p>
+      }
+    </div>
+  </details>
+}

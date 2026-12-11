@@ -24,6 +24,7 @@ export class MeetingsFacade {
       this.error.set('');
       this.summaryError.set('');
       this.actionsError.set('');
+      this.today.set('');
       this.loaded.set(false);
       this.loading.set(false);
       this.actionsLoading.set(false);
@@ -48,6 +49,7 @@ export class MeetingsFacade {
   readonly actions = signal<MeetingAction[]>([]);
   readonly actionsLoading = signal(false);
   readonly actionsError = signal('');
+  readonly today = signal('');
   readonly profiles = new ReferenceOptions<Supervisor>(
     () => this.api.supervisors('?archived=all'),
     this.destroy,
@@ -129,6 +131,7 @@ export class MeetingsFacade {
       .subscribe({
         next: (data) => {
           this.actions.set(data.items);
+          this.today.set(data.today);
           this.actionsLoading.set(false);
           this.timezone.set(data.timezone);
         },

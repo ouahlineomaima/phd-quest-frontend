@@ -39,12 +39,181 @@ const { GamificationState, streakStatus } = load('app/core/services/gamification
 const { signal } = require('@angular/core');
 const { skillTabForKey } = load('app/features/skills/skill-detail-tabs.ts');
 const { SkillEditors } = load('app/features/skills/skill-editors.ts');
+const { SkillActivities } = load('app/features/skills/skill-activities.ts');
 const { ToastService } = load('app/core/services/toast.service.ts');
-const { suggestedXp, objectiveCommand, rebaseTaskDraft } = load(
+const { suggestedXp, objectiveCommand, rebaseTaskDraft, planningLabels } = load(
   'app/features/weekly-plan/models/planning.models.ts',
 );
 const { TaskFields } = load('app/features/weekly-plan/components/task-fields.ts');
 const { PlanningEditor } = load('app/features/weekly-plan/components/planning-editor.ts');
+const { goalDraft, goalFitsDate } = load('app/features/goals/goal.models.ts');
+const { Switch } = load('app/shared/components/switch.ts');
+const { fieldMessage } = load('app/shared/components/form-validation.ts');
+const { Roadmap, chapterReady, sameGoalIds } = load('app/features/roadmap/roadmap.ts');
+
+test('roadmap readiness depends on manual required validation, independently of derived progress', () => {
+  const required = {
+    id: 'required',
+    mandatory: true,
+    completed: false,
+    progress: { percentage: 100 },
+  };
+  const optional = { id: 'optional', mandatory: false, completed: false };
+  assert.equal(chapterReady({ checkpoints: [required, optional] }), false);
+  assert.equal(chapterReady({ checkpoints: [{ ...required, completed: true }, optional] }), true);
+});
+
+test('roadmap goal-link dirty comparison ignores order and preserves reference arrays', () => {
+  const left = ['goal-b', 'goal-a'],
+    right = ['goal-a', 'goal-b'];
+  assert.equal(sameGoalIds(left, right), true);
+  assert.deepEqual(left, ['goal-b', 'goal-a']);
+  assert.equal(sameGoalIds(left, ['goal-a']), false);
+  assert.equal(sameGoalIds(undefined, []), true);
+});
+
+test('roadmap completion requires current chapter, required validation, confirmation and saved drafts', () => {
+  const editor = Object.create(Roadmap.prototype),
+    calls = [];
+  Object.assign(editor, {
+    confirm: () => true,
+    draftDirty: () => false,
+    save: (...args) => calls.push(args),
+  });
+  const current = {
+    id: 'stable-level',
+    levelNumber: 0,
+    status: 'current',
+    checkpoints: [{ mandatory: true, completed: false }],
+  };
+  editor.complete(current);
+  assert.equal(calls.length, 0);
+  const ready = { ...current, checkpoints: [{ mandatory: true, completed: true }] };
+  editor.complete({ ...ready, status: 'locked' });
+  assert.equal(calls.length, 0);
+  editor.confirm = () => false;
+  editor.complete(ready);
+  assert.equal(calls.length, 0);
+  editor.confirm = () => true;
+  editor.draftDirty = () => true;
+  editor.complete(ready);
+  assert.equal(calls.length, 0);
+  editor.draftDirty = () => false;
+  editor.complete(ready);
+  assert.deepEqual(calls, [[{ type: 'complete-level', levelId: 'stable-level', confirm: true }]]);
+});
+
+test('roadmap evidence saves preserve validation and checkpoint link edits omit unrelated fields', () => {
+  const editor = Object.create(Roadmap.prototype),
+    calls = [];
+  Object.assign(editor, {
+    evidence: () => ({ checkpoint: 'Draft evidence' }),
+    save: (...args) => calls.push(args),
+    goalsLoaded: () => true,
+    goalLoading: () => false,
+    goalError: () => '',
+    goalIds: () => ({ checkpoint: ['existing-goal'] }),
+  });
+  const level = { id: 'stable-level', levelNumber: 3, status: 'current' },
+    checkpoint = {
+      id: 'checkpoint',
+      checkpointIdentity: 'immutable-uuid',
+      completed: true,
+      evidence: 'Saved evidence',
+    };
+  editor.checkpoint(level, checkpoint, true);
+  assert.deepEqual(calls[0][0], {
+    type: 'validate-checkpoint',
+    levelId: 'stable-level',
+    checkpointIdentity: 'immutable-uuid',
+    completed: true,
+    evidence: 'Draft evidence',
+  });
+  editor.saveGoalLinks(level, checkpoint);
+  assert.deepEqual(calls[1][0], {
+    type: 'link-goals',
+    levelId: 'stable-level',
+    checkpointIdentity: 'immutable-uuid',
+    goalIds: ['existing-goal'],
+  });
+  editor.checkpoint({ ...level, status: 'completed' }, checkpoint);
+  editor.saveGoalLinks({ ...level, status: 'completed' }, checkpoint);
+  assert.equal(calls.length, 2);
+  editor.checkpoint({ ...level, status: 'locked' }, checkpoint);
+  assert.equal(calls.length, 2, 'future levels cannot validate checkpoints');
+  editor.saveGoalLinks({ ...level, status: 'locked' }, checkpoint);
+  assert.equal(calls.length, 3, 'future-level planning supports goal links');
+});
+test('intent action labels retain explicit subsequent confirmation for every planning command', () => {
+  for (const [request, intent, confirm] of [
+    [{ kind: 'create-goal' }, 'Create goal', 'Confirm goal creation'],
+    [{ kind: 'create-task' }, 'Create task', 'Confirm task creation'],
+    [{ kind: 'edit-goal' }, 'Save changes', 'Confirm changes'],
+    [{ kind: 'edit-goal', linksOnly: true }, 'Save links', 'Confirm links'],
+    [{ kind: 'edit-task', taskLinksOnly: true }, 'Save links', 'Confirm links'],
+    [{ kind: 'goal-action', goalAction: 'complete' }, 'Validate goal', 'Confirm validation'],
+    [{ kind: 'goal-action', goalAction: 'archive' }, 'Archive goal', 'Confirm archive'],
+    [{ kind: 'edit-task' }, 'Save changes', 'Confirm changes'],
+    [{ kind: 'move-task' }, 'Reschedule task', 'Confirm reschedule'],
+  ])
+    assert.deepEqual(planningLabels(request), { intent, confirm });
+});
+
+test('field validation uses English messages for required, range and acknowledgement failures', () => {
+  assert.equal(fieldMessage({ valueMissing: true }, 'Goal title'), 'Goal title is required.');
+  assert.equal(
+    fieldMessage({ valueMissing: true }, 'Confirmation'),
+    'Confirm this option to continue.',
+  );
+  assert.equal(
+    fieldMessage({ rangeOverflow: true }, 'XP reward'),
+    'XP reward is outside the allowed range.',
+  );
+});
+test('task relationship-only commands omit protected metadata and retain plan identity/version', () => {
+  const editor = Object.create(PlanningEditor.prototype);
+  Object.assign(editor, {
+    request: () => ({ kind: 'edit-task', requestId: 'request', task: { id: 'protected-task' } }),
+    source: () => ({ id: 'saved-plan', editVersion: 'version' }),
+    date: () => '',
+    adjustments: () => [],
+    goalResolutions: () => [],
+    isPlan: () => false,
+    isTask: () => true,
+    isGoal: () => false,
+    isGoalAction: () => false,
+    isDeletion: () => false,
+    taskLinksOnly: () => true,
+    task: () => ({
+      goalIds: ['saved-goal'],
+      title: 'Protected title',
+      xpReward: 10,
+      actualMinutes: 45,
+    }),
+  });
+  const command = editor.command();
+  assert.deepEqual(command.task, { goalIds: ['saved-goal'] });
+  assert.equal(command.taskId, 'protected-task');
+  assert.equal(command.planId, 'saved-plan');
+  assert.equal(command.editVersion, 'version');
+});
+test('shared switch emits explicit boolean changes and respects disabled state', () => {
+  const control = Object.create(Switch.prototype),
+    values = [];
+  Object.assign(control, {
+    checked: () => false,
+    disabled: () => false,
+    changed: { emit: (value) => values.push(value) },
+  });
+  control.toggle();
+  assert.deepEqual(values, [true]);
+  control.checked = () => true;
+  control.toggle();
+  assert.deepEqual(values, [true, false]);
+  control.disabled = () => true;
+  control.toggle();
+  assert.deepEqual(values, [true, false]);
+});
 
 test('goal previews preserve the chosen period when the shell calendar has not loaded', () => {
   const editor = Object.create(PlanningEditor.prototype);
@@ -60,6 +229,7 @@ test('goal previews preserve the chosen period when the shell calendar has not l
     isTask: () => false,
     isGoal: () => true,
     isGoalAction: () => false,
+    linksOnly: () => false,
     isDeletion: () => false,
     goal: () => draft,
     sourceGoal: () => null,
@@ -70,6 +240,64 @@ test('goal previews preserve the chosen period when the shell calendar has not l
   date.set('2026-11-30');
   assert.equal(editor.command().date, '2026-11-30');
   assert.equal(editor.command().goal.weekId, '2026-11-22');
+});
+
+test('link-only planning preserves saved goal metadata, identity/version and manual validation', () => {
+  const source = {
+    id: 'saved-goal',
+    title: 'Saved title',
+    description: 'Context',
+    deliverable: 'Brief',
+    scope: 'research',
+    weekId: null,
+    month: null,
+    targetDate: '2027-04-12',
+    relatedWeekId: '2026-11-29',
+    relatedRoadmapLevel: 2,
+    editVersion: 'saved-version',
+    completedAt: '2026-12-01T12:00:00Z',
+    linkedTaskIds: ['2026-11-29:original'],
+  };
+  const editor = Object.create(PlanningEditor.prototype);
+  Object.assign(editor, {
+    request: () => ({ kind: 'edit-goal', requestId: 'request', linksOnly: true }),
+    source: () => null,
+    date: () => '',
+    adjustments: () => [],
+    goalResolutions: () => [],
+    isPlan: () => false,
+    isTask: () => false,
+    isGoal: () => true,
+    isGoalAction: () => false,
+    isDeletion: () => false,
+    linksOnly: () => true,
+    sourceGoal: () => source,
+    goal: () => ({
+      ...goalDraft(source),
+      title: 'Unrelated draft metadata',
+      linkedTaskIds: ['2026-11-29:original', '2026-12-06:other'],
+    }),
+  });
+  const command = editor.command();
+  assert.deepEqual(command.goal, {
+    title: source.title,
+    linkedTaskIds: ['2026-11-29:original', '2026-12-06:other'],
+  });
+  assert.equal(command.goalId, source.id);
+  assert.equal(command.goalVersion, source.editVersion);
+  assert.equal(command.goalAction, undefined);
+  assert.equal(source.completedAt, '2026-12-01T12:00:00Z');
+  editor.linksOnly = () => false;
+  editor.goal = () => ({ ...goalDraft(source), title: 'Edited metadata' });
+  assert.deepEqual(editor.command().goal.linkedTaskIds, source.linkedTaskIds);
+});
+
+test('goal activity eligibility respects weekly/monthly boundaries and research scope', () => {
+  assert.equal(goalFitsDate({ scope: 'weekly', weekId: '2026-11-29' }, '2026-12-05'), true);
+  assert.equal(goalFitsDate({ scope: 'weekly', weekId: '2026-11-29' }, '2026-12-06'), false);
+  assert.equal(goalFitsDate({ scope: 'monthly', month: '2026-12' }, '2026-11-30'), false);
+  assert.equal(goalFitsDate({ scope: 'monthly', month: '2026-12' }, '2026-12-01'), true);
+  assert.equal(goalFitsDate({ scope: 'research' }, '2027-01-01'), true);
 });
 
 test('planning XP suggestions follow every duration boundary', () => {
@@ -221,10 +449,12 @@ test('skill editor cancellation preserves a changed draft until explicit discard
   const dialog = { open: true, getAttribute: () => 'skill-editor-title' };
   editor.activeDialog = dialog;
   editor.skillForm = { name: 'Original', description: '' };
-  editor.initialDraft = JSON.stringify(editor.skillForm);
+  editor.order = ['opened-skill'];
+  editor.initialDraft = JSON.stringify({ form: editor.skillForm, order: editor.order });
   editor.busy = signal(false);
   editor.conflictDraft = signal('');
   editor.pickerOpen = signal(true);
+  editor.partialOrder = signal(false);
   let closed = 0;
   editor.closeDialog = () => closed++;
   editor.feedback = { reset: () => {} };
@@ -252,7 +482,7 @@ test('skill editor cancellation preserves a changed draft until explicit discard
   }
 });
 
-test('proficiency and association saves keep the captured skill identity after current selection changes', () => {
+test('proficiency and activity saves retain captured skill identity/version and reject stale drafts', () => {
   const editor = Object.create(SkillEditors.prototype),
     calls = [];
   editor.actionSkill = { id: 'opened-skill', editVersion: 'captured-version' };
@@ -263,20 +493,51 @@ test('proficiency and association saves keep the captured skill identity after c
   editor.mutate = (...args) => calls.push(args);
   editor.saveProficiency({ preventDefault() {} }, {});
   assert.equal(calls[0][1], 'opened-skill/proficiency');
-  editor.saveAssociations(
-    [
-      {
-        sourceType: 'roadmap_checkpoint',
-        sourceId: '1:same-id',
-        targetLevel: null,
-        checkpointIdentity: 'immutable-uuid',
+  const associations = [
+    {
+      sourceType: 'roadmap_checkpoint',
+      sourceId: '1:same-id',
+      targetLevel: null,
+      checkpointIdentity: 'immutable-uuid',
+      levelId: 'stable-level',
+    },
+  ];
+  const activities = Object.create(SkillActivities.prototype),
+    inspected = [];
+  let stale = true;
+  Object.assign(activities, {
+    skillId: editor.actionSkill.id,
+    version: signal(editor.actionSkill.editVersion),
+    rows: signal(associations),
+    baseline: signal(''),
+    saving: signal(false),
+    error: signal(''),
+    dirty: () => true,
+    stale: () => stale,
+    destroy: { onDestroy: () => () => {} },
+    toasts: { show: () => {} },
+    state: {
+      change: (...args) => {
+        calls.push(args);
+        return of({});
       },
-    ],
-    {},
-    editor.actionSkill,
-  );
+      inspect: (id) => {
+        inspected.push(id);
+        return of({ id, editVersion: 'saved-version', associations });
+      },
+      tree: signal({ skills: [{ id: 'opened-skill' }] }),
+    },
+  });
+  activities.save();
+  assert.equal(calls.length, 1, 'stale activity drafts must not dispatch');
+  stale = false;
+  activities.save();
   assert.equal(calls[1][1], 'opened-skill');
   assert.equal(calls[1][2].associations[0].checkpointIdentity, 'immutable-uuid');
+  assert.equal(calls[1][2].associations[0].levelId, 'stable-level');
+  assert.equal(calls[1][3], 'captured-version');
+  assert.deepEqual(inspected, ['opened-skill']);
+  assert.equal(activities.saving(), false);
 });
 
 test('gamification refresh boundary follows local midnight through short and long DST dates', () => {
@@ -311,6 +572,7 @@ test('gamification keeps unknown and last-confirmed values distinct and accepts 
   state.error = signal(false);
   state.destroyRef = { onDestroy: () => () => {} };
   state.http = { get: () => pending };
+  state.recovery = { read: (_key, _scopes, load) => load() };
   state.refresh();
   assert.equal(state.loading(), true);
   assert.equal(state.summary(), null);

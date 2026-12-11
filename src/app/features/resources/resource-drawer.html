@@ -1,0 +1,184 @@
+<dialog
+  tabindex="-1"
+  #dialog
+  class="pq-modal pq-drawer"
+  [class.drawer-expanded]="expanded()"
+  aria-labelledby="resource-drawer-title"
+  (cancel)="cancel($event)"
+  (keydown.escape)="escape($event)"
+>
+  <header class="pq-modal-header">
+    <div>
+      <p class="muted small">Resource details</p>
+      <h2 id="resource-drawer-title">{{ resource()?.title || 'Resource' }}</h2>
+    </div>
+    <div class="drawer-controls">
+      <button
+        class="icon-button width-control"
+        [attr.aria-expanded]="expanded()"
+        aria-label="Expand or collapse resource details"
+        pqTooltip="Expand or collapse details"
+        (click)="expanded.set(!expanded())"
+      >
+        <pq-icon name="collapse" /></button
+      ><button
+        class="icon-button"
+        aria-label="Close resource drawer"
+        [disabled]="busy()"
+        (click)="close()"
+      >
+        <pq-icon name="close" />
+      </button>
+    </div>
+  </header>
+  <div class="pq-modal-body stack">
+    @if (loading()) {
+      <pq-loading label="Loading resource details" />
+    }
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+      <button class="button small" (click)="reload()">Reload resource</button>
+    }
+    @if (resource(); as row) {
+      <div class="resource-actions">
+        <pq-badge class="resource-status" [tone]="row.archivedAt ? 'muted' : 'success'">{{
+          row.archivedAt ? 'Archived' : 'Active'
+        }}</pq-badge><button class="button small" (click)="editor.set(true)">
+          <pq-icon name="edit" />Edit</button
+        ><pq-action-menu
+          label="Resource actions"
+          [actions]="[
+            {
+              id: 'archive',
+              label: row.archivedAt ? 'Restore resource' : 'Archive resource',
+              icon: 'archive',
+            },
+            { id: 'delete', label: 'Delete resource', icon: 'trash', danger: true },
+          ]"
+          (chosen)="action.set($event === 'delete' ? 'delete' : 'archive')"
+        />
+      </div>
+      <pq-section-tabs
+        prefix="resource-details"
+        label="Resource detail sections"
+        [tabs]="tabs"
+        [selected]="tab()"
+        (chosen)="choose($event)"
+      />
+      <section
+        [id]="'resource-details-panel-' + tab()"
+        role="tabpanel"
+        [attr.aria-labelledby]="'resource-details-tab-' + tab()"
+        tabindex="0"
+        class="stack"
+      >
+        @if (tab() === 'overview') {
+          <div>
+            <p class="muted small">Category</p>
+            <strong>{{ data.category(row.categoryId)?.name || 'Category unavailable' }}</strong>
+          </div>
+          <div>
+            <p class="muted small">Provider</p>
+            <strong>{{ row.provider }}</strong>
+          </div>
+          @if (safeUrl(row.url); as url) {
+            <a class="button small" [href]="url" target="_blank" rel="noopener noreferrer"
+              ><pq-icon name="external" />Open resource in a new tab</a
+            >
+          }
+          <p class="muted small" style="overflow-wrap: anywhere">{{ row.url }}</p>
+          <div>
+            <h3 class="small">Description</h3>
+            <p class="resource-description">{{ row.description || 'No description added.' }}</p>
+          </div>
+          <p class="muted small">
+            {{ row.linkCounts?.tasks || 0 }} linked tasks · {{ row.linkCounts?.goals || 0 }} linked
+            goals
+          </p>
+          <p class="muted small">
+            Added {{ timestamp(row.createdAt, 'UTC') }} · Updated
+            {{ timestamp(row.updatedAt, 'UTC') }} · UTC
+          </p>
+        } @else {
+          <div class="resource-actions">
+            <button
+              class="button small"
+              (click)="activityPicker.set(tab() === 'task' ? 'task' : 'goal')"
+            >
+              <pq-icon name="link" />Link {{ tab() === 'task' ? 'tasks' : 'goals' }}
+            </button>
+          </div>
+          @if (linksLoading()) {
+            <pq-loading label="Loading linked activities" />
+          }
+          @for (link of links().items; track link.id) {
+            <div class="resource-row" (dblclick)="navigation.open(link)">
+              <span class="resource-icon"
+                ><pq-icon [name]="tab() === 'task' ? 'check' : 'target'"
+              /></span>
+              <div class="resource-copy">
+                <strong>{{ link.target?.title || 'Activity unavailable' }}</strong>
+                <p class="muted small">
+                  {{ link.target?.status }}{{ link.target?.date ? ' · ' + link.target.date : '' }}
+                </p>
+              </div>
+              <button
+                class="icon-button"
+                [attr.aria-label]="'View details for ' + link.target?.title"
+                pqTooltip="View details"
+                (click)="navigation.open(link)"
+              >
+                <pq-icon name="chevron-right" />
+              </button>
+              <button
+                class="icon-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Unlink ' + (link.target?.title || 'activity')"
+                pqTooltip="Unlink activity"
+                (click)="unlink(link)"
+              >
+                <pq-icon name="unlink" />
+              </button>
+            </div>
+          } @empty {
+            @if (!linksLoading()) {
+              <p class="muted small">No linked {{ tab() === 'task' ? 'tasks' : 'goals' }}.</p>
+            }
+          }
+          @if (links().pagination.total > 0) {
+            <pq-pagination
+              [entity]="tab() === 'task' ? 'tasks' : 'goals'"
+              [page]="page()"
+              [size]="5"
+              [sizes]="[5]"
+              [total]="links().pagination.total"
+              [disabled]="linksLoading() || busy()"
+              (pageChanged)="page.set($event)"
+            />
+          }
+        }
+      </section>
+    }
+  </div>
+  <footer class="pq-modal-footer">
+    <button class="button" [disabled]="busy()" (click)="close()">Close</button>
+  </footer>
+  @if (editor() && resource(); as row) {
+    <pq-resource-editor [resource]="row" (closed)="editor.set(false); present()" />
+  }
+  @if (action() && resource(); as row) {
+    <pq-resource-lifecycle
+      [resource]="row"
+      [action]="action()!"
+      (closed)="action.set(null); present()"
+      (deleted)="closed.emit()"
+    />
+  }
+  @if (activityPicker() && resource(); as row) {
+    <pq-resource-activity-picker
+      [resource]="row"
+      [type]="activityPicker()!"
+      (closed)="activityPicker.set(null); present()"
+    />
+  }
+</dialog>

@@ -1,168 +1,117 @@
+import { Component, computed, inject, input, output } from '@angular/core';
 import { ToastService } from '../../core/services/toast.service';
-import { Component, DestroyRef, effect, inject, untracked, viewChild } from '@angular/core';
-import type { ElementRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ResearchApi } from '../../core/services/research-api';
-import type { Goal } from '../../core/services/research-api';
-import { PlanningApi, watchPlanningChanges } from '../weekly-plan/services/planning-api';
-import { goalPeriod } from './goal.models';
+import type { Goal, ResearchLevel } from '../../core/services/research-api';
+import { ActionMenu } from '../../shared/components/action-menu';
+import { Icon } from '../../shared/components/icon/icon';
+import { Progress } from '../../shared/components/ui';
+import { Disclosure } from '../../shared/components/disclosure';
+import { ActivityResources } from '../resources/activity-resources';
+import { Tooltip } from '../../shared/components/tooltip';
+import { EntityNavigation } from '../../core/navigation/entity-navigation';
+import { GoalStatus } from '../../shared/models/domain.enums';
+import { goalPeriod, goalTypeLabel, scopeOf } from './goal.models';
+import { researchDate, researchTimestamp } from '../../shared/formatting/research-format';
+export type GoalTab = 'overview' | 'activities' | 'relationships' | 'resources';
 @Component({
   selector: 'pq-goal-details',
   standalone: true,
-  imports: [],
-  template: `<dialog #dialog aria-labelledby="goal-detail-title" (cancel)="close($event)">
-    @if (planning.details(); as goal) {
-      <div class="stack">
-        <header class="row spread">
-          <h2 id="goal-detail-title">Goal details</h2>
-          <button type="button" class="button" (click)="close()">Close</button>
-        </header>
-        <h3>{{ goal.title }}</h3>
-        <p class="muted small">{{ period(goal) }}</p>
-        <p class="description">{{ goal.description || 'No description added.' }}</p>
-        @if (goal.deliverable) {
-          <section>
-            <h4>Expected deliverable</h4>
-            <p>{{ goal.deliverable }}</p>
-          </section>
-        }
-        <p class="muted small">
-          {{ goal.completedAt ? 'Validated ' + goal.completedAt : 'Not yet validated'
-          }}{{ goal.firstCompletedAt ? ' · First validation ' + goal.firstCompletedAt : '' }}
-        </p>
-        <section>
-          <h4>Contributing tasks</h4>
-          @for (task of goal.linkedTasks || []; track task.sourceId) {
-            <p class="small">{{ task.title }} · {{ task.date }} · {{ task.status }}</p>
-          } @empty {
-            <p class="muted small">No task contributions. This goal is managed manually.</p>
-          }
-        </section>
-        @if (goal.migrationSources?.length) {
-          <details>
-            <summary>Preserved legacy history</summary>
-            @for (source of goal.migrationSources; track source.planId + ':' + source.objectiveId) {
-              <p class="small">
-                {{ source.title }} · Week {{ source.weekId }} ·
-                {{
-                  source.validatedAt
-                    ? 'Validated ' + source.validatedAt
-                    : 'Not validated at migration'
-                }}
-              </p>
-              @if (source.description) {
-                <p>{{ source.description }}</p>
-              }
-              @if (source.deliverable) {
-                <p>{{ source.deliverable }}</p>
-              }
-            }
-          </details>
-        }
-        @if (goal.status !== 'archived') {
-          <div class="actions">
-            <button class="button" (click)="edit(goal)">Edit goal and activities</button
-            ><button
-              class="button primary"
-              (click)="action(goal, goal.completedAt ? 'reopen' : 'complete')"
-            >
-              {{ goal.completedAt ? 'Reopen goal' : 'Validate goal' }}</button
-            ><button class="button" (click)="action(goal, 'archive')">Archive goal</button>
-          </div>
-        }
-      </div>
-    }
-  </dialog>`,
-  styles: [
-    `
-      :host {
-        display: contents;
-      }
-      dialog {
-        width: min(680px, calc(100vw - 32px));
-        max-height: calc(100dvh - 32px);
-        padding: 24px;
-        overflow: auto;
-      }
-      h2 {
-        font-size: 21px;
-      }
-      h3 {
-        font-size: 17px;
-        overflow-wrap: anywhere;
-      }
-      h4,
-      summary {
-        font-size: 12px;
-        margin-bottom: 10px;
-      }
-      p {
-        font-size: 12px;
-        line-height: 1.7;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-      section,
-      details {
-        border-top: 1px solid var(--border);
-        padding-top: 14px;
-      }
-      .description {
-        color: var(--muted);
-      }
-    `,
-  ],
+  imports: [ActionMenu, Icon, Progress, Disclosure, ActivityResources, Tooltip],
+  templateUrl: './goal-details.html',
+  styleUrl: './goal-details.scss',
 })
 export class GoalDetails {
-  readonly planning = inject(PlanningApi);
-  private readonly api = inject(ResearchApi);
-  private readonly toasts = inject(ToastService);
-  private readonly destroy = inject(DestroyRef);
-  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  readonly navigation = inject(EntityNavigation);
+  private readonly toast = inject(ToastService);
+  async copyReference() {
+    try {
+      await navigator.clipboard.writeText(this.goal().id);
+      this.toast.show('Goal reference copied.', 'success');
+    } catch {
+      this.toast.show(
+        'Clipboard unavailable. Copy the goal reference from its internal details URL.',
+        'error',
+      );
+    }
+  }
+  readonly goal = input.required<Goal>();
+  readonly editingActivities = input(false);
+  readonly levels = input<ResearchLevel[]>([]);
+  readonly relationshipsReady = input(false);
+  readonly timezone = input('UTC');
+  readonly timestamp = researchTimestamp;
+  readonly tab = input<GoalTab>('overview');
+  readonly tabChanged = output<GoalTab>();
+  readonly edit = output<void>();
+  readonly link = output<void>();
+  readonly action = output<'complete' | 'reopen' | 'archive'>();
+  readonly status = input('');
+  readonly statusChanged = output<string>();
+  readonly tabs: GoalTab[] = ['overview', 'activities', 'relationships', 'resources'];
+  readonly date = researchDate;
   readonly period = goalPeriod;
-  private opener: HTMLElement | null = null;
-  constructor() {
-    effect(() => {
-      const goal = this.planning.details();
-      untracked(() => {
-        const dialog = this.dialog()?.nativeElement;
-        if (!dialog) return;
-        if (goal && !dialog.open) {
-          this.opener =
-            document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          dialog.showModal();
-        } else if (!goal) dialog.close();
-      });
-    });
-    watchPlanningChanges(() => {
-      const id = this.planning.details()?.id;
-      if (id)
-        this.api
-          .get<Goal[]>('goals')
-          .pipe(takeUntilDestroyed(this.destroy))
-          .subscribe({
-            next: (goals) =>
-              this.planning.details.set(goals.find((goal) => goal.id === id) ?? null),
-            error: () =>
-              this.toasts.show(
-                'Goal details could not refresh. Reopen the details to try again.',
-                'error',
-              ),
-          });
-    });
+  readonly scope = computed(() => scopeOf(this.goal()));
+  readonly typeLabel = goalTypeLabel;
+  readonly menu = computed(() =>
+    this.goal().status === GoalStatus.Archived
+      ? []
+      : [
+          {
+            id: this.goal().completedAt ? 'reopen' : 'complete',
+            label: this.goal().completedAt ? 'Reopen goal' : 'Validate goal',
+            icon: 'check',
+          },
+          { id: 'archive', label: 'Archive goal', icon: 'archive', danger: true },
+        ],
+  );
+  readonly groups = computed(() => {
+    const tasks = (this.goal().linkedTasks ?? []).filter(
+      (task) => !this.status() || String(task.status) === this.status(),
+    );
+    return [...new Set(tasks.map((task) => task.weekId))].sort().map((week) => ({
+      week,
+      days: [...new Set(tasks.filter((task) => task.weekId === week).map((task) => task.date))]
+        .sort()
+        .map((date) => ({
+          date,
+          tasks: tasks.filter((task) => task.weekId === week && task.date === date),
+        })),
+    }));
+  });
+  readonly checkpointLinks = computed(() =>
+    this.levels().flatMap((level) =>
+      level.checkpoints
+        .filter((checkpoint) => checkpoint.goalIds?.includes(this.goal().id))
+        .map((checkpoint) => ({
+          key: level.id + ':' + (checkpoint.checkpointIdentity ?? checkpoint.id),
+          level: level.displayNumber,
+          title: checkpoint.title,
+          id: checkpoint.id,
+        })),
+    ),
+  );
+  readonly relatedLevel = computed(() =>
+    this.levels().find((level) =>
+      this.goal().relatedRoadmapLevelId
+        ? level.id === this.goal().relatedRoadmapLevelId
+        : level.levelNumber === this.goal().relatedRoadmapLevel,
+    ),
+  );
+  chosen(action: string) {
+    if (action === 'complete' || action === 'reopen' || action === 'archive')
+      this.action.emit(action);
   }
-  close(event?: Event) {
-    event?.preventDefault();
-    this.dialog()?.nativeElement.close();
-    this.planning.details.set(null);
-    if (this.opener?.isConnected) this.opener.focus();
-  }
-  edit(goal: Goal) {
-    this.close();
-    this.planning.open('edit-goal', { goal });
-  }
-  action(goal: Goal, goalAction: 'complete' | 'reopen' | 'archive') {
-    this.close();
-    this.planning.open('goal-action', { goal, goalAction });
+  tabKey(event: KeyboardEvent, tab: GoalTab) {
+    const index = this.tabs.indexOf(tab);
+    let next: number;
+    if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
+    else if (event.key === 'ArrowLeft') next = (index + this.tabs.length - 1) % this.tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = this.tabs.length - 1;
+    else return;
+    event.preventDefault();
+    this.tabChanged.emit(this.tabs[next]);
+    (event.currentTarget as HTMLElement).parentElement
+      ?.querySelector<HTMLButtonElement>('#goal-tab-' + this.tabs[next])
+      ?.focus();
   }
 }

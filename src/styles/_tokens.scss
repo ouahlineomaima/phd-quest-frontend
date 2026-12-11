@@ -1,0 +1,36 @@
+:root {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  // Nominal 12/14/16px; rem keeps browser text-size preferences effective.
+  --text-caption: 0.75rem;
+  --text-body: 0.875rem;
+  --text-emphasis: 1rem;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-touch: 44px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-pill: 999px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --motion-fast: 160ms;
+  --scrollbar-size: var(--space-8);
+  --error: #fda4af;
+  --error-soft: rgb(253 164 175 / 0.1);
+  --destructive: var(--error);
+  --button-destructive: #be123c;
+  --button-primary-hover: #6032b8;
+  // Compatibility alias until the owning screen is reviewed.
+  --color-warning: var(--warning);
+}
+:root[data-theme='light'] {
+  --error: #be123c;
+  --error-soft: rgb(190 18 60 / 0.07);
+}

@@ -12,6 +12,7 @@ export interface GoalDraft {
   targetDate?: string | null;
   relatedWeekId?: string | null;
   relatedRoadmapLevel?: number | null;
+  relatedRoadmapLevelId?: string | null;
   linkedTaskIds?: string[];
 }
 export type GoalChoice = Pick<Goal, 'id' | 'title'> & Partial<Goal>;
@@ -60,7 +61,10 @@ export function goalPeriod(goal: GoalChoice): string {
       : 'Monthly Goal';
   return goal.targetDate ? 'Research Goal · Due ' + goal.targetDate : 'Research Goal';
 }
-export function goalFitsDate(goal: GoalChoice, date: string): boolean {
+export function goalFitsDate(
+  goal: Pick<GoalChoice, 'scope' | 'weekId' | 'month'>,
+  date: string,
+): boolean {
   const scope = scopeOf(goal);
   return (
     scope === GoalType.Research ||
@@ -79,6 +83,18 @@ export function goalDraft(goal: Goal): GoalDraft {
     targetDate: goal.targetDate,
     relatedWeekId: goal.relatedWeekId,
     relatedRoadmapLevel: goal.relatedRoadmapLevel,
+    relatedRoadmapLevelId: goal.relatedRoadmapLevelId,
     linkedTaskIds: [...(goal.linkedTaskIds ?? [])],
+  };
+}
+// The planning DTO requires title but accepts omitted metadata on edit. Retain the saved
+// title and version; omit all unrelated fields, including API-normalized null period fields.
+export function linkedGoalDraft(
+  goal: Goal,
+  linkedTaskIds: string[],
+): Pick<GoalDraft, 'title' | 'linkedTaskIds'> {
+  return {
+    title: goal.title,
+    linkedTaskIds: [...new Set(linkedTaskIds)],
   };
 }

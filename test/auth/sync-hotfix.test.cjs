@@ -89,6 +89,27 @@ test('overlapping session probes are single-flight; cached token remains stable'
   assert.equal(f.auth.state().kind, 'authenticated');
   assert.equal(f.auth.csrf('session'), 'stable');
 });
+test('social action cooldowns preserve unrelated research writes, reads and identity checks', async (t) => {
+  const f = fixture(t);
+  f.recovery.failed(
+    new HttpErrorResponse({
+      status: 429,
+      error: {
+        details: {
+          retryAfterSeconds: 3000,
+          rateLimitScope: 'social_request',
+          limitedBy: 'account',
+        },
+      },
+    }),
+    ['write', 'social_request'],
+  );
+  assert.ok(f.recovery.delay(f.recovery.scopes('/api/friends/requests', true)) > 2990000);
+  assert.equal(f.recovery.delay(['read', 'identity', 'write']), 0);
+  assert.equal(f.recovery.delay(f.recovery.scopes('/api/competitions/id/invitations', true)), 0);
+  assert.equal(f.recovery.delay(f.recovery.scopes('/api/friends/id/accept', true)), 0);
+});
+
 test('scoped cooldown honors header/body and does not block identity or replay work', async (t) => {
   const f = fixture(t);
   await f.auth.bootstrap();

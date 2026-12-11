@@ -1,113 +1,178 @@
 <pq-notification [message]="error()" />
 <dialog
   #categoriesDialog
+  class="pq-modal"
   aria-labelledby="categories-title"
   (cancel)="cancel($event, categoriesDialog)"
 >
-  <div class="stack">
-    <div class="row spread wrap">
-      <h2 id="categories-title">Skill categories</h2>
-      <button class="button" (click)="requestClose(categoriesDialog)">Close</button>
-    </div>
+  <header class="pq-modal-header">
+    <h2 id="categories-title">Skill categories</h2>
     <button
-      class="button primary"
-      [disabled]="busy()"
-      (click)="requestClose(categoriesDialog) && openCategory(null, categoryEditor)"
+      type="button"
+      class="icon-button"
+      aria-label="Close categories"
+      (click)="requestClose(categoriesDialog)"
     >
-      Add category
+      <pq-icon name="close" />
     </button>
+  </header>
+  <div class="pq-modal-body stack">
     @for (category of tree().categories; track category.id) {
-      <div class="category-row">
+      <div class="category-row" [attr.data-color]="category.color">
+        <span class="category-icon"><pq-icon [name]="category.icon" /></span>
         <div>
           <strong>{{ category.name }}</strong>
           <p class="muted small">
-            Order {{ category.sortOrder }}{{ category.archivedAt ? ' / archived' : '' }}
+            {{ category.archivedAt ? 'Archived history' : category.description }}
           </p>
         </div>
         @if (!category.archivedAt) {
-          <button
-            class="button"
-            [disabled]="busy()"
-            (click)="requestClose(categoriesDialog) && openCategory(category, categoryEditor)"
-          >
-            Edit category</button
-          ><button
-            class="button"
-            [disabled]="busy()"
-            (click)="requestClose(categoriesDialog) && archiveCategory(category, confirmDialog)"
-          >
-            Archive category
-          </button>
+          <div class="actions compact-actions">
+            <button
+              class="icon-button compact"
+              aria-label="Edit category"
+              pqTooltip="Edit category"
+              [disabled]="busy()"
+              (click)="requestClose(categoriesDialog) && openCategory(category, categoryEditor)"
+            >
+              <pq-icon name="edit" /></button
+            ><button
+              class="icon-button compact destructive"
+              aria-label="Archive category"
+              pqTooltip="Archive category"
+              [disabled]="busy()"
+              (click)="requestClose(categoriesDialog) && archiveCategory(category, confirmDialog)"
+            >
+              <pq-icon name="archive" />
+            </button>
+          </div>
         }
       </div>
     } @empty {
       <p class="muted">No categories yet.</p>
     }
   </div>
+  <footer class="pq-modal-footer">
+    <button
+      class="button small primary"
+      [disabled]="busy()"
+      (click)="requestClose(categoriesDialog) && openCategory(null, categoryEditor)"
+    >
+      Create category
+    </button>
+  </footer>
 </dialog>
 <dialog
+  class="pq-modal"
   #categoryEditor
   aria-labelledby="category-editor-title"
   (cancel)="cancel($event, categoryEditor)"
 >
-  <form class="stack" (submit)="saveCategory($event, categoryEditor)">
-    <h2 id="category-editor-title">{{ editingCategory ? 'Edit category' : 'Add category' }}</h2>
-    @if (conflictDraft()) {
-      <pq-stale-conflict
-        [draft]="conflictDraft()"
-        [latest]="latestRecord()"
-        [busy]="busy()"
-        (inspect)="inspectLatest()"
-        (discard)="discardDraft()"
-      />
-    }
-    <fieldset class="stack" [disabled]="busy()">
-      <label
-        >Category name<input
-          required
-          maxlength="160"
-          [value]="categoryForm.name"
-          (input)="categoryForm.name = $any($event.target).value" /></label
-      ><label
-        >Category description<textarea
-          maxlength="5000"
-          [value]="categoryForm.description"
-          (input)="categoryForm.description = $any($event.target).value"
-        ></textarea>
-      </label>
-      <div class="grid-two">
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #categoryEditorValidation="pqFormValidation"
+    (submit)="
+      $event.preventDefault();
+      categoryEditorValidation.validate() && saveCategory($event, categoryEditor)
+    "
+  >
+    <header class="pq-modal-header">
+      <h2 id="category-editor-title">{{ editingCategory ? 'Edit category' : 'Add category' }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close editor"
+        [disabled]="busy()"
+        (click)="requestClose(categoryEditor)"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack compact-form">
+      @if (partialOrder()) {
+        <p class="warning" role="alert">
+          Some ordering changes may have saved. Inspect the latest record or discard this draft and
+          reopen before reviewing the remaining order. No changes will be retried automatically.
+        </p>
+      }
+      @if (error()) {
+        <p class="warning" role="alert">{{ error() }}</p>
+      }
+      @if (conflictDraft()) {
+        <pq-stale-conflict
+          [draft]="conflictDraft()"
+          [latest]="latestRecord()"
+          [busy]="busy()"
+          (inspect)="inspectLatest()"
+          (discard)="discardDraft()"
+        />
+      }
+      <fieldset class="stack" [disabled]="busy()">
         <label
-          >Category icon<select
-            [value]="categoryForm.icon"
-            (change)="categoryForm.icon = $any($event.target).value"
-          >
-            @for (icon of icons; track icon) {
-              <option [value]="icon">{{ icon }}</option>
-            }
-          </select></label
+          >Category name<input
+            name="name"
+            required
+            maxlength="160"
+            [value]="categoryForm.name"
+            (input)="categoryForm.name = $any($event.target).value" /></label
         ><label
-          >Category color<select
+          >Category description<textarea
+            maxlength="5000"
+            [value]="categoryForm.description"
+            (input)="categoryForm.description = $any($event.target).value"
+          ></textarea>
+        </label>
+        <fieldset class="stack">
+          <legend>Category icon</legend>
+          <pq-visual-picker
+            label="Category icon"
+            [options]="icons"
+            [value]="categoryForm.icon"
+            [disabled]="busy()"
+            (changed)="pickIcon($event)"
+          />
+        </fieldset>
+        <fieldset class="stack">
+          <legend>Category color</legend>
+          <pq-visual-picker
+            label="Category color"
+            kind="color"
+            [options]="colors"
             [value]="categoryForm.color"
-            (change)="categoryForm.color = $any($event.target).value"
+            [disabled]="busy()"
+            (changed)="pickColor($event)"
+          />
+        </fieldset>
+        <div class="category-preview row" [attr.data-color]="categoryForm.color">
+          <span class="category-icon"><pq-icon [name]="categoryForm.icon" /></span
+          ><strong>{{ categoryForm.name || 'Category preview' }}</strong>
+        </div>
+        <div class="order-controls" role="group" aria-label="Display position">
+          <span>Position {{ orderPosition() + 1 }} of {{ order.length }}</span
+          ><button
+            type="button"
+            class="icon-button compact"
+            aria-label="Move up"
+            pqTooltip="Move up"
+            [disabled]="busy() || orderPosition() === 0"
+            (click)="moveOrder(-1)"
           >
-            @for (color of colors; track color) {
-              <option [value]="color">{{ color }}</option>
-            }
-          </select></label
-        >
-      </div>
-      <label
-        >Category sort order<input
-          type="number"
-          min="0"
-          max="100000"
-          step="1"
-          [value]="categoryForm.sortOrder"
-          (input)="categoryForm.sortOrder = +$any($event.target).value"
-      /></label>
-      <p class="muted small">Lower numbers appear first. Edit this order to rearrange branches.</p>
-    </fieldset>
-    <div class="actions">
+            <pq-icon name="chevron-down" class="move-up" /></button
+          ><button
+            type="button"
+            class="icon-button compact"
+            aria-label="Move down"
+            pqTooltip="Move down"
+            [disabled]="busy() || orderPosition() === order.length - 1"
+            (click)="moveOrder(1)"
+          >
+            <pq-icon name="chevron-down" /></button
+          ><small class="muted">Saved with this form</small>
+        </div>
+      </fieldset>
+    </div>
+    <footer class="pq-modal-footer">
       <button
         type="button"
         class="button"
@@ -115,155 +180,254 @@
         (click)="requestClose(categoryEditor)"
       >
         Cancel</button
-      ><button class="button primary" [disabled]="busy() || !categoryForm.name.trim()">
-        Save category
+      ><button
+        class="button primary"
+        [disabled]="busy() || partialOrder() || !categoryForm.name.trim()"
+      >
+        {{ editingCategory ? 'Save changes' : 'Create category' }}
       </button>
-    </div>
+    </footer>
   </form>
 </dialog>
 <dialog
   #skillEditor
-  class="wide"
+  class="pq-modal"
   aria-labelledby="skill-editor-title"
   (cancel)="cancel($event, skillEditor)"
 >
-  <form class="stack" (submit)="saveSkill($event, skillEditor)">
-    <h2 id="skill-editor-title">{{ editingSkill ? 'Edit skill' : 'Add skill' }}</h2>
-    @if (conflictDraft()) {
-      <pq-stale-conflict
-        [draft]="conflictDraft()"
-        [latest]="latestRecord()"
-        [busy]="busy()"
-        (inspect)="inspectLatest()"
-        (discard)="discardDraft()"
-      />
-    }
-    <fieldset class="stack" [disabled]="busy()">
-      <label
-        >Skill name<input
-          required
-          maxlength="160"
-          [value]="skillForm.name"
-          (input)="skillForm.name = $any($event.target).value" /></label
-      ><label
-        >Skill description<textarea
-          maxlength="5000"
-          rows="3"
-          [value]="skillForm.description"
-          (input)="skillForm.description = $any($event.target).value"
-        ></textarea></label
-      ><label
-        >Skill category<select
-          required
-          [value]="skillForm.categoryId"
-          (change)="skillForm.categoryId = $any($event.target).value"
-        >
-          <option value="">Choose category</option>
-          @for (category of tree().categories; track category.id) {
-            @if (!category.archivedAt) {
-              <option [value]="category.id">{{ category.name }}</option>
-            }
-          }
-        </select></label
-      ><label
-        >Skill sort order<input
-          type="number"
-          min="0"
-          max="100000"
-          step="1"
-          [value]="skillForm.sortOrder"
-          (input)="skillForm.sortOrder = +$any($event.target).value"
-      /></label>
-      <fieldset>
-        <legend>Recommended prerequisites (optional)</legend>
-        <p class="muted small">No hard locks. Cyclic relationships are rejected when saved.</p>
-        @for (prerequisite of tree().skills; track prerequisite.id) {
-          @if (prerequisite.id !== editingSkill?.id) {
-            <label class="check-option"
-              ><input
-                type="checkbox"
-                [checked]="skillForm.prerequisiteIds.includes(prerequisite.id)"
-                (change)="togglePrerequisite(prerequisite.id, $any($event.target).checked)"
-              />{{ prerequisite.name }} / Level {{ prerequisite.proficiency
-              }}{{
-                prerequisite.archivedAt
-                  ? ' /
-          archived'
-                  : ''
-              }}</label
-            >
-          }
-        }
-        @for (id of unavailablePrerequisites(); track id) {
-          <label class="check-option"
-            ><input
-              type="checkbox"
-              checked
-              (change)="togglePrerequisite(id, $any($event.target).checked)"
-            />Unavailable prerequisite / {{ id }}</label
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #skillEditorValidation="pqFormValidation"
+    (submit)="
+      $event.preventDefault(); skillEditorValidation.validate() && saveSkill($event, skillEditor)
+    "
+  >
+    <header class="pq-modal-header">
+      <h2 id="skill-editor-title">{{ editingSkill ? 'Edit skill' : 'Add skill' }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close editor"
+        [disabled]="busy()"
+        (click)="requestClose(skillEditor)"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack compact-form">
+      @if (partialOrder()) {
+        <p class="warning" role="alert">
+          Some ordering changes may have saved. Inspect the latest record or discard this draft and
+          reopen before reviewing the remaining order. No changes will be retried automatically.
+        </p>
+      }
+      @if (error()) {
+        <p class="warning" role="alert">{{ error() }}</p>
+      }
+      @if (conflictDraft()) {
+        <pq-stale-conflict
+          [draft]="conflictDraft()"
+          [latest]="latestRecord()"
+          [busy]="busy()"
+          (inspect)="inspectLatest()"
+          (discard)="discardDraft()"
+        />
+      }
+      <fieldset class="stack" [disabled]="busy()">
+        <label
+          >Skill name<input
+            name="name"
+            required
+            maxlength="160"
+            [value]="skillForm.name"
+            (input)="skillForm.name = $any($event.target).value" /></label
+        ><label
+          >Skill description<textarea
+            maxlength="5000"
+            rows="3"
+            [value]="skillForm.description"
+            (input)="skillForm.description = $any($event.target).value"
+          ></textarea></label
+        ><label
+          >Skill category<select
+            name="categoryId"
+            required
+            [value]="skillForm.categoryId"
+            (change)="skillForm.categoryId = $any($event.target).value; prepareOrder('skill')"
           >
-        }
+            <option value="">Choose category</option>
+            @for (category of tree().categories; track category.id) {
+              @if (!category.archivedAt) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            }
+          </select></label
+        >
+        <div class="order-controls" role="group" aria-label="Display position">
+          <span>Position {{ orderPosition() + 1 }} of {{ order.length }}</span
+          ><button
+            type="button"
+            class="icon-button compact"
+            aria-label="Move up"
+            pqTooltip="Move up"
+            [disabled]="busy() || orderPosition() === 0"
+            (click)="moveOrder(-1)"
+          >
+            <pq-icon name="chevron-down" class="move-up" /></button
+          ><button
+            type="button"
+            class="icon-button compact"
+            aria-label="Move down"
+            pqTooltip="Move down"
+            [disabled]="busy() || orderPosition() === order.length - 1"
+            (click)="moveOrder(1)"
+          >
+            <pq-icon name="chevron-down" /></button
+          ><small class="muted">Saved with this form</small>
+        </div>
+        <details pqDisclosure>
+          <summary>
+            Recommended prerequisites
+            <span class="disclosure-count">{{ skillForm.prerequisiteIds.length }} selected</span>
+          </summary>
+          <div class="pq-disclosure-body stack">
+            <p class="muted small">
+              Recommended foundations, never locks. Cycles are rejected when saved.
+            </p>
+            <label
+              >Search prerequisites<input
+                type="search"
+                [value]="prerequisiteSearch()"
+                (input)="prerequisiteSearch.set($any($event.target).value)"
+            /></label>
+            @for (prerequisite of tree().skills; track prerequisite.id) {
+              @if (
+                prerequisite.id !== editingSkill?.id &&
+                prerequisite.name.toLowerCase().includes(prerequisiteSearch().toLowerCase())
+              ) {
+                <label class="check-option"
+                  ><input
+                    type="checkbox"
+                    [checked]="skillForm.prerequisiteIds.includes(prerequisite.id)"
+                    (change)="togglePrerequisite(prerequisite.id, $any($event.target).checked)"
+                  /><span
+                    >{{ prerequisite.name
+                    }}<small class="muted"
+                      >Proficiency {{ prerequisite.proficiency }}/4{{
+                        prerequisite.archivedAt ? ' / archived' : ''
+                      }}</small
+                    ></span
+                  ></label
+                >
+              }
+            }
+            @for (id of unavailablePrerequisites(); track id) {
+              <label class="check-option"
+                ><input
+                  type="checkbox"
+                  checked
+                  (change)="togglePrerequisite(id, $any($event.target).checked)"
+                />Unavailable prerequisite</label
+              >
+            }
+          </div>
+        </details>
       </fieldset>
-    </fieldset>
-    <div class="actions">
+    </div>
+    <footer class="pq-modal-footer">
       <button type="button" class="button" [disabled]="busy()" (click)="requestClose(skillEditor)">
         Cancel</button
       ><button
         class="button primary"
-        [disabled]="busy() || !skillForm.name.trim() || !skillForm.categoryId"
+        [disabled]="busy() || partialOrder() || !skillForm.name.trim() || !skillForm.categoryId"
       >
-        Save skill
+        {{ editingSkill ? 'Save changes' : 'Create skill' }}
       </button>
-    </div>
+    </footer>
   </form>
 </dialog>
 <dialog
+  class="pq-modal"
   #proficiencyDialog
   aria-labelledby="proficiency-title"
   (cancel)="cancel($event, proficiencyDialog)"
 >
-  <form class="stack" (submit)="saveProficiency($event, proficiencyDialog)">
-    <h2 id="proficiency-title">Confirm proficiency</h2>
-    <p>
-      Self-assess {{ actionSkill?.name }}. Activities and prerequisites provide context; evidence is
-      optional.
-    </p>
-    @if (conflictDraft()) {
-      <pq-stale-conflict
-        [draft]="conflictDraft()"
-        [latest]="latestRecord()"
-        [busy]="busy()"
-        (inspect)="inspectLatest()"
-        (discard)="discardDraft()"
-      />
-    }
-    <fieldset class="stack" [disabled]="busy()">
-      <label
-        >Confirmed proficiency level<select
-          [value]="proficiency"
-          (change)="proficiency = +$any($event.target).value"
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #proficiencyDialogValidation="pqFormValidation"
+    (submit)="
+      $event.preventDefault();
+      proficiencyDialogValidation.validate() && saveProficiency($event, proficiencyDialog)
+    "
+  >
+    <header class="pq-modal-header">
+      <h2 id="proficiency-title">Confirm proficiency</h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close editor"
+        [disabled]="busy()"
+        (click)="requestClose(proficiencyDialog)"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack compact-form">
+      @if (partialOrder()) {
+        <p class="warning" role="alert">
+          Some ordering changes may have saved. Inspect the latest record or discard this draft and
+          reopen before reviewing the remaining order. No changes will be retried automatically.
+        </p>
+      }
+      @if (error()) {
+        <p class="warning" role="alert">{{ error() }}</p>
+      }
+      <p>
+        Self-assess {{ actionSkill?.name }}. Activities and prerequisites provide context; evidence
+        is optional.
+      </p>
+      @if (conflictDraft()) {
+        <pq-stale-conflict
+          [draft]="conflictDraft()"
+          [latest]="latestRecord()"
+          [busy]="busy()"
+          (inspect)="inspectLatest()"
+          (discard)="discardDraft()"
+        />
+      }
+      <fieldset class="stack" [disabled]="busy()">
+        <label
+          >Confirmed proficiency level<select
+            aria-label="Confirmed proficiency level"
+            [value]="proficiency"
+            (change)="proficiency = +$any($event.target).value"
+          >
+            @for (level of allLevels; track level) {
+              <option [value]="level">
+                Proficiency {{ level }} / {{ proficiencyNames[level] }}
+              </option>
+            }
+          </select></label
         >
-          @for (level of allLevels; track level) {
-            <option [value]="level">Level {{ level }} / {{ proficiencyNames[level] }}</option>
-          }
-        </select></label
-      >
-      <p class="muted small">{{ proficiencyMeanings[proficiency] }}</p>
-      <label
-        >Justification (optional)<textarea
-          maxlength="2000"
-          [value]="justification"
-          (input)="justification = $any($event.target).value"
-        ></textarea></label
-      ><label class="check-option"
-        ><input
-          type="checkbox"
-          [checked]="confirmed"
-          (change)="confirmed = $any($event.target).checked"
-        />I confirm this proficiency assessment manually.</label
-      >
-    </fieldset>
-    <div class="actions">
+        <p class="muted small">{{ proficiencyMeanings[proficiency] }}</p>
+        <label
+          >Justification (optional)<textarea
+            maxlength="2000"
+            [value]="justification"
+            (input)="justification = $any($event.target).value"
+          ></textarea></label
+        ><label class="check-option"
+          ><input
+            type="checkbox"
+            [checked]="confirmed"
+            (change)="confirmed = $any($event.target).checked"
+          />I confirm this proficiency assessment manually.</label
+        >
+      </fieldset>
+    </div>
+    <footer class="pq-modal-footer">
       <button
         type="button"
         class="button"
@@ -271,170 +435,96 @@
         (click)="requestClose(proficiencyDialog)"
       >
         Cancel</button
-      ><button class="button primary" [disabled]="busy() || !confirmed">Save proficiency</button>
-    </div>
+      ><button class="button primary" [disabled]="busy() || !confirmed">Confirm proficiency</button>
+    </footer>
   </form>
 </dialog>
 <dialog
-  #linkDialog
-  class="wide"
-  aria-labelledby="activity-title"
-  (cancel)="cancel($event, linkDialog)"
+  class="pq-modal"
+  #evidenceDialog
+  aria-labelledby="evidence-title"
+  (cancel)="cancel($event, evidenceDialog)"
 >
-  <form class="stack" (submit)="saveLinks($event, linkDialog)">
-    <h2 id="activity-title">Link activity</h2>
-    @if (conflictDraft()) {
-      <pq-stale-conflict
-        [draft]="conflictDraft()"
-        [latest]="latestRecord()"
-        [busy]="busy()"
-        (inspect)="inspectLatest()"
-        (discard)="discardDraft()"
-      />
-    }
-    <fieldset class="stack" [disabled]="busy()">
-      <label
-        >Activity source type<select
-          [value]="sourceType"
-          (change)="changeSource($any($event.target).value)"
-        >
-          <option value="weekly_task">Weekly Task</option>
-          <option value="research_goal">Research Goal</option>
-          <option value="roadmap_checkpoint">Roadmap Checkpoint</option>
-        </select></label
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #evidenceDialogValidation="pqFormValidation"
+    (submit)="
+      $event.preventDefault();
+      evidenceDialogValidation.validate() && saveEvidence($event, evidenceDialog)
+    "
+  >
+    <header class="pq-modal-header">
+      <h2 id="evidence-title">{{ editingEvidence ? 'Edit evidence' : 'Add evidence' }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close editor"
+        [disabled]="busy()"
+        (click)="requestClose(evidenceDialog)"
       >
-      @if (sourceType === 'weekly_task') {
-        <pq-task-links-picker
-          context="skill"
-          [active]="pickerOpen()"
-          [disabled]="busy()"
-          [selected]="taskSelection()"
-          (changed)="taskSelection.set($event)"
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack compact-form">
+      @if (partialOrder()) {
+        <p class="warning" role="alert">
+          Some ordering changes may have saved. Inspect the latest record or discard this draft and
+          reopen before reviewing the remaining order. No changes will be retried automatically.
+        </p>
+      }
+      @if (error()) {
+        <p class="warning" role="alert">{{ error() }}</p>
+      }
+      @if (conflictDraft()) {
+        <pq-stale-conflict
+          [draft]="conflictDraft()"
+          [latest]="latestRecord()"
+          [busy]="busy()"
+          (inspect)="inspectLatest()"
+          (discard)="discardDraft()"
         />
-      } @else if (sourceType === 'research_goal') {
-        <pq-reference-status label="Research goal" [status]="references.goals" /><label
-          >Research goal<select
-            required
-            [disabled]="
-              sourceType === SkillSourceType.ResearchGoal
-                ? !references.goals.ready()
-                : !references.roadmap.ready()
-            "
-            [value]="sourceId"
-            (change)="sourceId = $any($event.target).value"
-          >
-            <option value="">Choose goal</option>
-            @for (goal of goals(); track goal.id) {
-              <option
-                [value]="goal.id"
-                [disabled]="hasSource(SkillSourceType.ResearchGoal, goal.id)"
-              >
-                {{ goal.title }} / {{ goal.status }}
-              </option>
-            }
-          </select></label
-        >
-      } @else {
-        <pq-reference-status label="Roadmap" [status]="references.roadmap" /><label
-          >Roadmap checkpoint<select
-            required
-            [disabled]="!references.roadmap.ready()"
-            [value]="sourceId"
-            (change)="sourceId = $any($event.target).value"
-          >
-            <option value="">Choose checkpoint</option>
-            @for (level of levels(); track level.levelNumber) {
-              <optgroup [label]="'Level ' + level.levelNumber + ' / ' + level.title">
-                @for (checkpoint of level.checkpoints; track checkpoint.id) {
-                  <option
-                    [value]="level.levelNumber + ':' + checkpoint.id"
-                    [disabled]="
-                      hasSource(
-                        SkillSourceType.RoadmapCheckpoint,
-                        level.levelNumber + ':' + checkpoint.id
-                      )
-                    "
-                  >
-                    {{ checkpoint.title }} /
-                    {{ checkpoint.completed ? 'validated' : 'not validated' }}
-                  </option>
-                }
-              </optgroup>
-            }
-          </select></label
-        >
       }
-      <label
-        >Optional target proficiency<select
-          [value]="targetLevel"
-          (change)="targetLevel = $any($event.target).value"
-        >
-          <option value="">General development — no target</option>
-          @for (level of targetLevels; track level) {
-            <option [value]="level">Level {{ level }} / {{ proficiencyNames[level] }}</option>
-          }
-        </select></label
-      >
-      <p class="muted small">
-        A source activity can be linked once per skill. Targets can be changed later without
-        changing the source.
-      </p>
-    </fieldset>
-    <div class="actions">
-      <button type="button" class="button" [disabled]="busy()" (click)="requestClose(linkDialog)">
-        Cancel</button
-      ><button class="button primary" [disabled]="busy()">Save activity links</button>
-    </div>
-  </form>
-</dialog>
-<dialog #evidenceDialog aria-labelledby="evidence-title" (cancel)="cancel($event, evidenceDialog)">
-  <form class="stack" (submit)="saveEvidence($event, evidenceDialog)">
-    <h2 id="evidence-title">{{ editingEvidence ? 'Edit evidence' : 'Add evidence' }}</h2>
-    @if (conflictDraft()) {
-      <pq-stale-conflict
-        [draft]="conflictDraft()"
-        [latest]="latestRecord()"
-        [busy]="busy()"
-        (inspect)="inspectLatest()"
-        (discard)="discardDraft()"
-      />
-    }
-    <fieldset class="stack" [disabled]="busy()">
-      <label
-        >Evidence title<input
-          required
-          maxlength="160"
-          [value]="evidenceForm.title"
-          (input)="evidenceForm.title = $any($event.target).value" /></label
-      ><label
-        >Evidence type<select
-          [value]="evidenceForm.type"
-          (change)="evidenceForm.type = $any($event.target).value"
-        >
-          <option value="note">Note</option>
-          <option value="external_link">External link</option>
-        </select></label
-      ><label
-        >Evidence description<textarea
-          maxlength="5000"
-          rows="3"
-          [value]="evidenceForm.description"
-          (input)="evidenceForm.description = $any($event.target).value"
-        ></textarea>
-      </label>
-      @if (evidenceForm.type === 'external_link') {
+      <fieldset class="stack" [disabled]="busy()">
         <label
-          >Evidence URL<input
+          >Evidence title<input
+            name="title"
             required
-            type="url"
-            pattern="https?://.*"
-            maxlength="2048"
-            [value]="evidenceForm.url"
-            (input)="evidenceForm.url = $any($event.target).value"
-        /></label>
-      }
-    </fieldset>
-    <div class="actions">
+            maxlength="160"
+            [value]="evidenceForm.title"
+            (input)="evidenceForm.title = $any($event.target).value" /></label
+        ><label
+          >Evidence type<select
+            aria-label="Evidence type"
+            [value]="evidenceForm.type"
+            (change)="evidenceForm.type = $any($event.target).value"
+          >
+            <option value="note">Note</option>
+            <option value="external_link">External link</option>
+          </select></label
+        ><label
+          >Evidence description<textarea
+            maxlength="5000"
+            rows="3"
+            [value]="evidenceForm.description"
+            (input)="evidenceForm.description = $any($event.target).value"
+          ></textarea>
+        </label>
+        @if (evidenceForm.type === 'external_link') {
+          <label
+            >Evidence URL<input
+              name="url"
+              required
+              type="url"
+              pattern="https?://.*"
+              maxlength="2048"
+              [value]="evidenceForm.url"
+              (input)="evidenceForm.url = $any($event.target).value"
+          /></label>
+        }
+      </fieldset>
+    </div>
+    <footer class="pq-modal-footer">
       <button
         type="button"
         class="button"
@@ -445,20 +535,31 @@
       ><button class="button primary" [disabled]="busy() || !evidenceForm.title.trim()">
         Save evidence
       </button>
-    </div>
+    </footer>
   </form>
 </dialog>
 <dialog
   #confirmDialog
+  class="pq-modal"
   aria-labelledby="skill-confirm-title"
   (cancel)="cancel($event, confirmDialog)"
 >
-  <div class="stack">
+  <header class="pq-modal-header">
     <h2 id="skill-confirm-title">{{ confirmTitle }}</h2>
+    <button
+      type="button"
+      class="icon-button"
+      aria-label="Close confirmation"
+      (click)="requestClose(confirmDialog)"
+    >
+      <pq-icon name="close" />
+    </button>
+  </header>
+  <div class="pq-modal-body">
     <p>{{ confirmText }}</p>
-    <div class="actions">
-      <button class="button" (click)="requestClose(confirmDialog)">Cancel</button
-      ><button class="button primary" (click)="confirm(confirmDialog)">Confirm</button>
-    </div>
   </div>
+  <footer class="pq-modal-footer">
+    <button class="button small" (click)="requestClose(confirmDialog)">Cancel</button
+    ><button class="button small primary" (click)="confirm(confirmDialog)">Confirm</button>
+  </footer>
 </dialog>

@@ -76,6 +76,7 @@ test('task details expansion is independent for identical task IDs in different 
 });
 const { FocusTimer } = require('../src/app/core/services/focus-timer.service.ts');
 const { FocusApi } = require('../src/app/core/services/focus-api.ts');
+const { SyncRecovery } = require('../src/app/core/services/sync-recovery.ts');
 const { Focus } = require('../src/app/features/focus/focus.ts');
 const { signal } = require('@angular/core');
 const stamp = '2026-11-23T12:00:00.000Z';
@@ -279,11 +280,14 @@ async function fixture(overrides = {}) {
     ...overrides,
   };
   const injector = createEnvironmentInjector(
-    [FocusTimer, { provide: FocusApi, useValue: api }],
+    [FocusTimer, SyncRecovery, { provide: FocusApi, useValue: api }],
     Injector.NULL,
   );
   const timer = injector.get(FocusTimer);
   await new Promise(setImmediate);
+  // These lifecycle cases explicitly request a due read; rapid-return suppression is
+  // covered by the synchronization regressions, rather than real one-second waits.
+  timer.lastSync = 0;
   return {
     timer,
     calls,
@@ -341,6 +345,7 @@ test('a change from another tab is reconciled from the server rather than local 
     assert.equal(f.timer.snapshot().recovered, true);
     assert.equal(f.timer.seconds(), 15);
     f.update(null);
+    f.timer.lastSync = 0;
     await f.timer.refresh();
     assert.equal(f.timer.snapshot(), null);
   } finally {

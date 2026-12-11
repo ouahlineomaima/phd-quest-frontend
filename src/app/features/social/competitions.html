@@ -1,0 +1,182 @@
+<header class="social-heading">
+  <div>
+    <p class="eyebrow">Social</p>
+    <h1>Competitions</h1>
+    <p>A little friendly momentum for your research.</p>
+  </div>
+  <button class="button primary" (click)="creating.set(true)">
+    <pq-icon name="plus" />Create competition
+  </button>
+</header>
+<div class="social-stats">
+  <div class="social-stat">
+    <strong>{{ summary().active }}</strong><span>Active</span>
+  </div>
+  <div class="social-stat">
+    <strong>{{ summary().upcoming }}</strong><span>Upcoming</span>
+  </div>
+  <div class="social-stat">
+    <strong>{{ summary().victories }}</strong><span>Victories</span>
+  </div>
+</div>
+<pq-section-tabs
+  prefix="competitions"
+  label="Competition lists"
+  [tabs]="tabs"
+  [selected]="tab()"
+  (chosen)="choose($event)"
+/>
+<section
+  [id]="'competitions-panel-' + tab()"
+  role="tabpanel"
+  [attr.aria-labelledby]="'competitions-tab-' + tab()"
+  tabindex="0"
+>
+  <div class="social-toolbar">
+    <input
+      type="search"
+      aria-label="Search competitions"
+      placeholder="Search competitions…"
+      [value]="search()"
+      (input)="search.set($any($event.target).value); page.set(1)"
+    />
+  </div>
+  @if (loading()) {
+    <pq-loading label="Loading competitions" />
+  }
+  @if (error()) {
+    <p class="social-error" role="alert">{{ error() }}</p>
+    <button class="button" (click)="data.refresh()">Retry competitions</button>
+  }
+  <div class="social-list">
+    @for (c of result().items; track c.id) {
+      <article class="social-item" (dblclick)="open(c.id)">
+        <div class="social-row">
+          <span class="social-avatar"><pq-icon name="trophy" /></span>
+          <div class="social-grow">
+            <h2>{{ c.title }}</h2>
+            <p>
+              {{ c.type === 'race' ? 'Target race' : 'Score challenge' }} ·
+              {{ c.acceptedCount }} accepted / {{ c.participantCount }} invited
+            </p>
+          </div>
+          <pq-badge
+            density="compact"
+            [tone]="
+              c.state === 'completed' ? 'success' : c.state === 'cancelled' ? 'muted' : 'primary'
+            "
+            >{{ c.state }}</pq-badge><pq-action-menu
+            label="Competition actions"
+            [actions]="[{ id: 'details', label: 'View details', icon: 'external' }]"
+            (chosen)="open(c.id)"
+          />
+        </div>
+        <p>{{ objective(c) }}</p>
+        <p>{{ dates(c) }} · {{ c.timezone }}</p>
+        <div class="social-row">
+          <span class="support"
+            >Your score <strong>{{ value(c.currentUser.score, c.metric) }}</strong>
+            @if (c.currentUser.rank !== null && c.currentUser.rank !== undefined) {
+              · Rank #{{ c.currentUser.rank }}
+            }
+          </span>
+          @if (c.type === 'challenge' && c.leadingScore !== null) {
+            <span class="support">Leading score {{ value(c.leadingScore, c.metric) }}</span>
+          }
+        </div>
+        @if (c.type === 'race') {
+          <div class="social-progress">
+            <span>{{ value(c.currentUser.score, c.metric) }} / {{ value(c.target, c.metric) }}</span
+            ><pq-progress
+              [value]="c.target ? (c.currentUser.score / c.target) * 100 : 0"
+              [label]="c.title + ' target progress'"
+            />
+          </div>
+        }
+        @if (c.type === 'challenge' && c.state === 'active' && !c.settlementPending) {
+          @let comparison = compare(c);
+          <section
+            class="score-comparison"
+            aria-label="Comparative scores, not completion progress"
+          >
+            <div class="social-row">
+              <strong>{{ comparison.label }}</strong>
+              <span class="support">{{ remaining(c) }}</span>
+            </div>
+            @if (comparison.available) {
+              <p class="support">
+                Rank #{{ c.currentUser.rank }} of {{ c.rankedCount }} ranked participants
+              </p>
+              <div class="comparison-row">
+                <span>You · {{ value(c.currentUser.score, c.metric) }}</span>
+                <div class="comparison-track" aria-hidden="true">
+                  <span [style.width.%]="comparison.ownWidth"></span>
+                </div>
+              </div>
+              <div class="comparison-row leader">
+                <span>Leader · {{ value(c.leadingScore, c.metric) }}</span>
+                <div class="comparison-track" aria-hidden="true">
+                  <span [style.width.%]="comparison.leaderWidth"></span>
+                </div>
+              </div>
+            } @else {
+              <p class="support">
+                {{
+                  c.currentUser.status === 'withdrawn'
+                    ? 'You left this competition and are not eligible for ranking.'
+                    : 'Scores are unavailable for comparison.'
+                }}
+              </p>
+            }
+          </section>
+        }
+        @if (c.settlementPending) {
+          <p class="support">Finalization pending · Scores provisional</p>
+        } @else if (c.finalized && c.state === 'completed') {
+          <p [class.social-winner]="!!c.winners.length">
+            {{
+              c.winnerNames.length
+                ? 'Winner' +
+                  ((c.winnerNames.length || 0) > 1 ? 's' : '') +
+                  ': ' +
+                  c.winnerNames.join(', ')
+                : c.winners.length
+                  ? 'Winner details available to accepted participants'
+                  : 'No winner'
+            }}
+            · {{ reason(c.reason) }}
+          </p>
+        }
+        @if (c.state === 'cancelled') {
+          <p>{{ reason(c.reason) }}</p>
+        }
+      </article>
+    }
+  </div>
+  @if (!loading() && !error() && !result().items.length) {
+    <pq-empty-state
+      density="compact"
+      icon="trophy"
+      title="No competitions here yet"
+      message="Create a private competition or accept a friend’s invitation."
+    />
+  }
+  <pq-pagination
+    [total]="result().pagination.total"
+    [page]="page()"
+    [size]="5"
+    [sizes]="[5]"
+    [disabled]="loading()"
+    (pageChanged)="page.set($event)"
+    entity="competitions"
+  />
+</section>
+@if (creating()) {
+  <pq-competition-editor
+    (closed)="creating.set(false)"
+    (saved)="creating.set(false); selected.set($event); data.refresh()"
+  />
+}
+@if (selected()) {
+  <pq-competition-drawer [id]="selected()" (closed)="selected.set('')" />
+}

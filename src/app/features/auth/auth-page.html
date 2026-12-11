@@ -1,6 +1,6 @@
 @if (screen === 'welcome') {
   <p class="eyebrow">WELCOME TO PHD QUEST</p>
-  <h1>Your research.<br /><span>Your next chapter.</span></h1>
+  <h1>Your research.<br /><span>Your next level.</span></h1>
   <p class="intro">
     A little structure for an ambitious journey.<br />Sign in to your personal research space.
   </p>
@@ -18,7 +18,7 @@
       screen === 'login'
         ? 'Welcome back.'
         : screen === 'register'
-          ? 'Start your next chapter.'
+          ? 'Start your next level.'
           : screen === 'verify'
             ? 'Check your inbox.'
             : screen === 'forgot'
@@ -43,6 +43,15 @@
                 : 'Complete the secure Google sign-in in its popup, then return here.'
     }}
   </p>
+  @if (screen === 'register' || screen === 'login') {
+    <p class="fine-print legal-notice">
+      @if (screen === 'login') {
+        New Google users can create an account.
+      }
+      By creating an account, you agree to the <a routerLink="/terms">Terms of use</a> and
+      acknowledge the <a routerLink="/privacy">Privacy policy</a>.
+    </p>
+  }
   @if (error()) {
     <p class="feedback error" role="alert">{{ error() }}</p>
   }

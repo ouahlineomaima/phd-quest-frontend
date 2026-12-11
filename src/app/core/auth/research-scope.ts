@@ -3,16 +3,27 @@ import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/htt
 import type { Provider } from '@angular/core';
 import type { HttpEvent, HttpRequest } from '@angular/common/http';
 import { Subject, defer, merge, takeUntil, tap, throwError } from 'rxjs';
-import { AuthSession, PRIVATE_GENERATION, StaleAuthentication } from './auth-session';
+import {
+  AuthSession,
+  AUTH_LOCAL_ERROR,
+  PRIVATE_GENERATION,
+  StaleAuthentication,
+} from './auth-session';
 import { ResearchApi } from '../services/research-api';
 import { FocusApi } from '../services/focus-api';
 import { FocusTimer } from '../services/focus-timer.service';
 import { GamificationState } from '../services/gamification.service';
+import { AchievementsState } from '../services/achievements.service';
 import { HealthService } from '../services/health.service';
 import { ToastService } from '../services/toast.service';
 import { PlanningApi, PlanningEvents } from '../../features/weekly-plan/services/planning-api';
 import { WeeklyPlansApi } from '../../features/weekly-plan/services/weekly-plans.service';
 import { TaskCardDetailsState } from '../../features/weekly-plan/components/plan-task';
+import { ActivityData } from '../services/activity.service';
+import { ResourceData } from '../../features/resources/resource-data';
+import { EntityNavigation } from '../navigation/entity-navigation';
+import { SocialData } from '../../features/social/social-data';
+import { NotificationsState } from '../../features/social/notifications-state';
 
 @Injectable()
 export class ResearchScope {
@@ -27,6 +38,7 @@ export class ResearchScope {
     return state.kind === 'authenticated' ? state.sessionId : null;
   })();
   readonly revision = signal(0);
+  readonly achievementsChanged = new Subject<boolean>();
   readonly disposed = new Subject<void>();
   private dead = false;
   private readonly proofs = new Map<string, number>();
@@ -38,6 +50,7 @@ export class ResearchScope {
     inject(DestroyRef).onDestroy(() => {
       this.dead = true;
       this.disposed.next();
+      this.achievementsChanged.complete();
       this.proofs.clear();
       changes.unsubscribe();
     });
@@ -73,16 +86,27 @@ export class ResearchScope {
       const preview = request.url.endsWith('/preview');
       return client
         .request(
-          request.clone({ context: request.context.set(PRIVATE_GENERATION, this.generation) }),
+          request.clone({
+            context: request.context
+              .set(PRIVATE_GENERATION, this.generation)
+              .set(AUTH_LOCAL_ERROR, true),
+          }),
         )
         .pipe(
           takeUntil(merge(this.disposed, this.auth.ended$)),
           tap((event: HttpEvent<unknown>) => {
             if (!this.active()) throw new StaleAuthentication();
             if (!(event instanceof HttpResponse)) return;
+            const social = /^\/api\/(friends|competitions|notifications)(?:[/?]|$)/.test(
+              request.url,
+            );
+            const state = this.auth.state();
             if (
               request.url !== '/api/health' &&
-              (event.headers.get('X-PhDQ-Workspace') !== this.workspaceId ||
+              ((social
+                ? state.kind !== 'authenticated' ||
+                  event.headers.get('X-PhDQ-User') !== state.user.id
+                : event.headers.get('X-PhDQ-Workspace') !== this.workspaceId) ||
                 event.headers.get('X-PhDQ-Session') !== this.sessionId)
             ) {
               void this.auth.bootstrap(true);
@@ -96,8 +120,30 @@ export class ResearchScope {
               typeof event.body.digest === 'string'
             )
               this.proofs.set(event.body.digest, this.revision());
-            if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !preview)
+            if (!social && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !preview) {
               this.auth.notifyResearchChange();
+              const path = request.url.split('?')[0];
+              const silent = [
+                '/api/backup/import',
+                '/api/research/initialization',
+                '/api/research/initialization/empty',
+                '/api/goals/migration/confirm',
+              ].includes(path);
+              if (
+                silent ||
+                /^\/api\/weekly-plans\/(?:planning\/confirm|import\/confirm|[^/]+\/tasks\/[^/]+\/(?:complete|reopen))$/.test(
+                  path,
+                ) ||
+                /^\/api\/goals\/[^/]+\/(?:complete|reopen|archive)$/.test(path) ||
+                /^\/api\/roadmap\/\d+\/(?:complete|checkpoints\/[^/]+)$/.test(path) ||
+                [
+                  '/api/roadmap/commands',
+                  '/api/roadmap/import/confirm',
+                  '/api/achievements/evaluate',
+                ].includes(path)
+              )
+                this.achievementsChanged.next(silent);
+            }
           }),
         );
     });
@@ -110,6 +156,12 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
   FocusApi,
   FocusTimer,
   GamificationState,
+  AchievementsState,
+  ActivityData,
+  ResourceData,
+  SocialData,
+  NotificationsState,
+  EntityNavigation,
   HealthService,
   PlanningApi,
   PlanningEvents,
@@ -134,6 +186,9 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
           if (key === 'show')
             return (message: string, tone?: 'success' | 'error' | 'info' | 'warning') =>
               scope.active() ? target.show(message, tone) : null;
+          if (key === 'showAchievement')
+            return (...args: Parameters<ToastService['showAchievement']>) =>
+              scope.active() ? target.showAchievement(...args) : null;
           const value: unknown = Reflect.get(target, key);
           return typeof value === 'function'
             ? (value as (...args: unknown[]) => unknown).bind(target)

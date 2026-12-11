@@ -1,6 +1,7 @@
 .achievement-summary {
   display: flex;
-  gap: 24px;
+  gap: 20px;
+  padding: 22px;
   align-items: center;
   background: linear-gradient(110deg, var(--gold-soft), transparent 65%), var(--surface);
 }
@@ -19,7 +20,7 @@
   height: 30px;
 }
 .achievement-summary h2 {
-  margin: 10px 0;
+  margin: 8px 0;
   font-size: 24px;
 }
 .achievement-summary p {
@@ -107,6 +108,14 @@
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 9px;
+}
+.locked-progress {
+  display: grid;
+  gap: var(--space-8);
+  text-align: left;
+}
+.achievement-grid > pq-empty-state {
+  grid-column: 1 / -1;
 }
 @media (max-width: 1200px) {
   .achievement-grid {

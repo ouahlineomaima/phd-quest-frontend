@@ -6,7 +6,8 @@ import type { MenuAction } from '../../shared/components/action-menu';
 import { Icon } from '../../shared/components/icon/icon';
 import { Progress } from '../../shared/components/ui';
 import { PlanningApi } from '../weekly-plan/services/planning-api';
-import { scopeOf, goalPeriod } from './goal.models';
+import { scopeOf, goalPeriod, goalTypeLabel } from './goal.models';
+import { researchDate } from '../../shared/formatting/research-format';
 @Component({
   selector: 'pq-goal-card',
   standalone: true,
@@ -23,9 +24,12 @@ import { scopeOf, goalPeriod } from './goal.models';
       />
       <div>
         <h3>{{ goal().title }}</h3>
-        @if (!compact()) {
-          <p>{{ period(goal()) }}</p>
-        }
+        <div class="goal-context">
+          <span class="scope-label">{{ scopeLabel(scope()) }}</span>
+          @if (contextLabel()) {
+            <span>{{ contextLabel() }}</span>
+          }
+        </div>
       </div>
       <pq-action-menu label="Goal actions" [actions]="actions()" (chosen)="action($event)" />
     </header>
@@ -34,22 +38,24 @@ import { scopeOf, goalPeriod } from './goal.models';
         {{ goal().progress!.completed }}/{{ goal().progress!.total }} linked tasks completed
       </p>
       <div class="progress-row">
-        <pq-progress [value]="goal().progress!.percentage ?? 0" label="Goal progress" /><strong
-          >{{ goal().progress!.percentage }}%</strong
-        >
+        <pq-progress
+          [value]="goal().progress!.percentage ?? 0"
+          tone="success"
+          label="Linked task completion"
+        /><strong>{{ goal().progress!.percentage }}%</strong>
       </div>
     } @else {
       <p class="task-summary">Manual goal · no contributing tasks yet</p>
     }
     <footer>
-      <span [class.validated]="!!goal().completedAt">{{
+      <span [class.validated]="goal().status !== statuses.Archived && !!goal().completedAt">{{
         goal().status === statuses.Archived
           ? 'Archived'
           : goal().completedAt
-            ? 'Validated'
+            ? 'Goal validated'
             : goal().progress?.percentage === 100
               ? 'Ready for validation'
-              : 'Not yet validated'
+              : 'Goal not yet validated'
       }}</span><button type="button" class="text-link" (click)="planning.showGoal(goal())">
         View details<pq-icon name="chevron" />
       </button>
@@ -76,19 +82,23 @@ import { scopeOf, goalPeriod } from './goal.models';
         color: var(--primary-text);
         width: 19px;
         height: 19px;
-        margin-top: 1px;
+        margin-top: 2px;
       }
       .goal-card header > div {
         flex: 1;
         min-width: 0;
       }
       .goal-card h3 {
-        font-size: 13px;
+        font-size: var(--text-body);
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
-      .goal-card header p {
-        font-size: 10px;
+      .goal-context {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-8);
+        font-size: var(--text-caption);
         color: var(--muted);
         margin-top: 4px;
         overflow-wrap: anywhere;
@@ -109,7 +119,23 @@ import { scopeOf, goalPeriod } from './goal.models';
       }
       .progress-row strong {
         font-size: 11px;
+        color: var(--success);
+      }
+      .scope-label {
+        display: inline-block;
+        font-size: var(--text-caption);
         color: var(--primary-text);
+        background: var(--primary-soft);
+        border-radius: var(--radius-6);
+        padding: 0 var(--space-8);
+      }
+      .monthly .scope-label {
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .research .scope-label {
+        color: var(--xp-gold);
+        background: var(--gold-soft);
       }
       footer {
         display: flex;
@@ -147,8 +173,14 @@ import { scopeOf, goalPeriod } from './goal.models';
         color: var(--xp-gold);
       }
       .compact {
-        padding: 13px;
+        padding: 10px;
         background: var(--background);
+      }
+      .compact .task-summary {
+        margin: 6px 0;
+      }
+      .compact footer {
+        margin-top: 8px;
       }
     `,
   ],
@@ -160,7 +192,15 @@ export class GoalCard {
   readonly types = GoalType;
   readonly statuses = GoalStatus;
   readonly period = goalPeriod;
+  readonly scopeLabel = goalTypeLabel;
   readonly scope = computed(() => scopeOf(this.goal()));
+  readonly contextLabel = computed(() =>
+    this.scope() === GoalType.Research
+      ? this.goal().targetDate
+        ? 'Due ' + researchDate(this.goal().targetDate!)
+        : ''
+      : goalPeriod(this.goal()),
+  );
   readonly actions = computed<MenuAction[]>(() => [
     { id: 'details', label: 'View details', icon: 'info' },
     ...(this.goal().status === GoalStatus.Archived
@@ -179,7 +219,7 @@ export class GoalCard {
   action(action: string) {
     if (action === 'details') this.planning.showGoal(this.goal());
     else if (action === 'edit' || action === 'links')
-      this.planning.open('edit-goal', { goal: this.goal(), focusGoals: action === 'links' });
+      this.planning.open('edit-goal', { goal: this.goal(), linksOnly: action === 'links' });
     else if (action === 'complete' || action === 'reopen' || action === 'archive')
       this.planning.open('goal-action', { goal: this.goal(), goalAction: action });
   }

@@ -1,0 +1,134 @@
+<dialog #dialog class="pq-modal" aria-labelledby="resource-editor-title" (cancel)="cancel($event)">
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #validation="pqFormValidation"
+    (submit)="$event.preventDefault(); validation.validate() && save()"
+  >
+    <header class="pq-modal-header">
+      <h2 id="resource-editor-title">{{ resource() ? 'Edit resource' : 'Add resource' }}</h2>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close resource editor"
+        [disabled]="busy()"
+        (click)="close()"
+      >
+        <pq-icon name="close" />
+      </button>
+    </header>
+    <div class="pq-modal-body stack">
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
+      @if (target()) {
+        <p class="muted small">
+          This resource will be linked to the selected {{ target()!.targetType }} when saved.
+        </p>
+      }
+      <label
+        ><span class="pq-field-label">Title</span
+        ><input
+          aria-label="Resource title"
+          required
+          maxlength="240"
+          [value]="form().title"
+          [disabled]="busy()"
+          (input)="field('title', $event)"
+      /></label>
+      <label
+        ><span class="pq-field-label">URL</span
+        ><input
+          type="url"
+          aria-label="Resource URL"
+          required
+          maxlength="4096"
+          placeholder="https://…"
+          [value]="form().url"
+          [disabled]="busy()"
+          (input)="field('url', $event)"
+      /></label>
+      <div class="resource-form-grid">
+        <label
+          ><span class="pq-field-label">Category</span
+          ><pq-select
+            [required]="true"
+            label="Resource category"
+            [value]="form().categoryId"
+            [disabled]="busy() || !categoriesReady()"
+            [options]="categoryOptions()"
+            (changed)="field('categoryId', $event)"
+        /></label>
+        <label
+          >Provider
+          <input
+            aria-label="Resource provider"
+            maxlength="80"
+            [value]="form().provider"
+            [disabled]="busy()"
+            (input)="field('provider', $event)"
+          /><button type="button" class="text-link small" [disabled]="busy()" (click)="detect()">
+            Detect from URL
+          </button></label
+        >
+      </div>
+      @if (categoriesReady() && !availableCategories().length) {
+        <p class="field-error">
+          No active category is available. Use Manage categories to restore a category.
+        </p>
+      }
+      <details pqDisclosure [open]="!!form().description">
+        <summary>Description <span class="muted small">Optional</span></summary>
+        <label class="sr-only" for="resource-description">Resource description</label
+        ><textarea
+          id="resource-description"
+          rows="3"
+          maxlength="5000"
+          [value]="form().description"
+          [disabled]="busy()"
+          (input)="field('description', $event)"
+        ></textarea>
+      </details>
+      @if (duplicate()) {
+        <section class="resource-notice" aria-label="Duplicate resource">
+          <h3>This URL is already in your library</h3>
+          @if (duplicateResource(); as existing) {
+            <p>
+              <strong>{{ existing.title }}</strong> · {{ existing.provider }} ·
+              {{ existing.archivedAt ? 'Archived' : 'Active' }}
+            </p>
+          }
+          <p class="muted small">
+            Reuse keeps the saved title, category and notes. Any selected activity link is added
+            without duplication.
+          </p>
+          <div class="actions">
+            <button type="button" class="button small" [disabled]="busy()" (click)="save('reuse')">
+              Reuse existing
+            </button>
+            @if (duplicateResource()?.archivedAt) {
+              <button
+                type="button"
+                class="button small"
+                [disabled]="busy()"
+                (click)="save('restore')"
+              >
+                Restore and reuse
+              </button>
+            }
+          </div>
+        </section>
+      }
+    </div>
+    <footer class="pq-modal-footer">
+      <button type="button" class="button" [disabled]="busy()" (click)="close()">Cancel</button
+      ><button
+        type="submit"
+        class="button primary"
+        [disabled]="busy() || !categoriesReady() || duplicate()"
+      >
+        {{ busy() ? 'Saving…' : resource() ? 'Save changes' : 'Add resource' }}
+      </button>
+    </footer>
+  </form>
+</dialog>

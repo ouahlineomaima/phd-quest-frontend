@@ -1,0 +1,118 @@
+<dialog #dialog class="pq-modal" aria-labelledby="resource-picker-title" (cancel)="cancel($event)">
+  <header class="pq-modal-header">
+    <h2 id="resource-picker-title">Link resources</h2>
+    <button
+      type="button"
+      class="icon-button"
+      aria-label="Close resource selection"
+      [disabled]="busy()"
+      (click)="close()"
+    >
+      <pq-icon name="close" />
+    </button>
+  </header>
+  <div class="pq-modal-body stack">
+    <div class="resource-actions">
+      <span class="muted small" role="status"
+        >{{ selected().size }} selected · existing links are kept</span
+      ><button class="button small" [disabled]="busy()" (click)="close(true)">
+        <pq-icon name="plus" />Create and link
+      </button>
+    </div>
+    <label class="sr-only" for="resource-picker-search">Search resources</label
+    ><input
+      id="resource-picker-search"
+      type="search"
+      placeholder="Search resources…"
+      maxlength="160"
+      [value]="query()"
+      [disabled]="busy()"
+      (input)="filter('search', $event)"
+    />
+    <div class="resource-form-grid">
+      <label
+        >Category<pq-select
+          label="Resource selection category"
+          [value]="category()"
+          [disabled]="busy()"
+          [options]="categoryOptions()"
+          (changed)="filter('category', $event)" /></label
+      ><label
+        >Status<pq-select
+          label="Resource selection status"
+          [value]="status()"
+          [disabled]="busy()"
+          [options]="[
+            { value: 'active', label: 'Active' },
+            { value: 'archived', label: 'Archived' },
+            { value: 'all', label: 'All' },
+          ]"
+          (changed)="filter('status', $event)"
+      /></label>
+    </div>
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+      <button class="button small" [disabled]="busy()" (click)="data.revision.update(increment)">
+        Reload resources
+      </button>
+    }
+    @if (loading()) {
+      <pq-loading label="Loading resources" />
+    }
+    @for (row of result().items; track row.id) {
+      <label class="resource-picker-row" [class.resource-selected]="selected().has(row.id)"
+        ><input
+          type="checkbox"
+          [checked]="selected().has(row.id)"
+          [disabled]="busy()"
+          (change)="toggle(row)"
+        /><span
+          ><strong>{{ row.title }}</strong
+          ><small
+            >{{ data.category(row.categoryId)?.name }} · {{ row.provider
+            }}{{ row.archivedAt ? ' · Archived' : '' }}</small
+          ></span
+        ></label
+      >
+    } @empty {
+      @if (!loading()) {
+        <p class="muted small">No matching resources. Create a resource or adjust the filters.</p>
+      }
+    }
+    <pq-pagination
+      entity="resources"
+      [total]="result().pagination.total"
+      [page]="page()"
+      [size]="5"
+      [sizes]="[5]"
+      [disabled]="loading() || busy()"
+      (pageChanged)="page.set($event)"
+    />
+    @if (archivedSelection().length) {
+      <div class="resource-notice">
+        <p class="small">
+          {{ archivedSelection().length }} archived resources selected. Linking does not restore or
+          edit them.
+        </p>
+        <pq-switch
+          label="Allow linking selected archived resources"
+          [checked]="allowArchived()"
+          [disabled]="busy()"
+          (changed)="allowArchived.set($event)"
+        />
+      </div>
+    }
+  </div>
+  <footer class="pq-modal-footer">
+    <button class="button" [disabled]="busy()" (click)="close()">Cancel</button
+    ><button
+      class="button primary"
+      [disabled]="
+        busy() || !selected().size || (archivedSelection().length > 0 && !allowArchived())
+      "
+      (click)="save()"
+    >
+      {{ busy() ? 'Saving…' : 'Save links' }}
+    </button>
+  </footer>
+</dialog>

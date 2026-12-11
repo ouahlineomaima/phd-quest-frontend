@@ -10,6 +10,7 @@ import { parseTimer, timerText } from './focus-timer-engine';
 import { displayedSeconds, elapsedSinceResponse } from './focus-timer-state';
 import { FocusMode } from '../../shared/models/domain.enums';
 import { AuthSession } from '../auth/auth-session';
+import { ToastService } from './toast.service';
 
 const LEGACY = 'phd-quest.focus.v1';
 @Injectable({ providedIn: 'root' })
@@ -23,6 +24,9 @@ export class FocusTimer {
   }
   private readonly api = inject(FocusApi);
   private readonly destroy = inject(DestroyRef);
+  private readonly toasts = inject(ToastService, { optional: true });
+  private readonly finalized = new Set<string>();
+  private readonly notices = new Set<string>();
   readonly tabId = crypto.randomUUID();
   readonly snapshot = signal<ActiveFocusSession | null>(null);
   readonly lastSaved = signal<FocusSession | null>(null);
@@ -50,16 +54,94 @@ export class FocusTimer {
         )
       : 0;
   });
+  readonly break = computed(() => {
+    const row = this.snapshot(),
+      value = row?.break ?? row?.standaloneBreak;
+    if (!value) return null;
+    const delta = elapsedSinceResponse(
+      this.now() - this.receivedAt,
+      this.wallNow() - this.receivedWall,
+    );
+    const elapsedMilliseconds = Math.min(
+      value.targetSeconds * 1000,
+      value.elapsedMilliseconds + (value.state === 'running' ? delta : 0),
+    );
+    const expired = value.state === 'running' && elapsedMilliseconds >= value.targetSeconds * 1000;
+    return {
+      ...value,
+      elapsedMilliseconds,
+      state: expired ? ('stopped' as const) : value.state,
+      needsFinalization: value.needsFinalization || expired,
+    };
+  });
+  readonly onBreak = computed(() => {
+    const row = this.snapshot(),
+      value = this.break();
+    return !!row && (row.kind === 'break' || (!!value && value.state !== 'stopped'));
+  });
+  readonly foreground = computed(() => {
+    const row = this.snapshot(),
+      value = this.break();
+    return row && value && this.onBreak()
+      ? {
+          ...row,
+          kind: 'break' as const,
+          mode: FocusMode.Countdown,
+          targetSeconds: value.targetSeconds,
+          state: value.state,
+          taskTitle: null,
+          taskRef: null,
+        }
+      : row;
+  });
+  readonly foregroundSeconds = computed(() =>
+    this.onBreak() && this.break()
+      ? Math.floor(this.break()!.elapsedMilliseconds / 1000)
+      : this.seconds(),
+  );
+  readonly canStartBreak = computed(
+    () =>
+      this.ready() &&
+      !this.busy() &&
+      !this.onBreak() &&
+      !this.break()?.needsFinalization &&
+      (!this.snapshot() || this.snapshot()!.kind === 'focus'),
+  );
   readonly display = computed(() => {
-    const row = this.snapshot();
+    const row = this.foreground();
     return timerText(
       row?.mode === FocusMode.Countdown
-        ? Math.max(0, row.targetSeconds! - this.seconds())
-        : this.seconds(),
+        ? Math.max(0, row.targetSeconds! - this.foregroundSeconds())
+        : this.foregroundSeconds(),
     );
   });
   readonly elapsedDisplay = computed(() => timerText(this.seconds()));
-  readonly state = computed(() => this.snapshot()?.state ?? 'idle');
+  readonly state = computed(() => this.foreground()?.state ?? 'idle');
+  private scheduleBreak() {
+    const row = this.snapshot(),
+      value = this.break();
+    if (!row || !value || this.busy()) return;
+    if (value.needsFinalization && !this.finalized.has(row.editVersion)) {
+      this.finalized.add(row.editVersion);
+      queueMicrotask(() => {
+        if (this.current()) void this.finalizeBreak();
+      });
+    } else if (
+      value.state === 'stopped' &&
+      !value.needsFinalization &&
+      !value.notifiedAt &&
+      !this.notices.has(row.editVersion)
+    ) {
+      queueMicrotask(() => {
+        if (this.current())
+          void this.action(async () => {
+            const current = this.snapshot();
+            if (current?.sessionId === row.sessionId && current.editVersion === row.editVersion)
+              this.accept(await this.announceBreak(current));
+          });
+      });
+    }
+  }
   constructor() {
     try {
       if (!this.auth) this.legacy.set(parseTimer(localStorage.getItem(LEGACY)));
@@ -133,6 +215,7 @@ export class FocusTimer {
   private updateClocks() {
     this.now.set(performance.now());
     this.wallNow.set(Date.now());
+    this.scheduleBreak();
   }
   private accept(row: ActiveFocusSession | null) {
     if (!this.current()) return;
@@ -144,6 +227,7 @@ export class FocusTimer {
     this.receivedWall = Date.now();
     this.updateClocks();
     this.snapshot.set(row);
+    this.scheduleBreak();
   }
   async refresh() {
     if (
@@ -162,6 +246,8 @@ export class FocusTimer {
         firstValueFrom(this.api.current()),
       );
       if (!this.current()) return;
+      this.finalized.clear();
+      this.notices.clear();
       this.accept(row);
       this.lastSync = Date.now();
       if (this.syncError) {
@@ -190,12 +276,64 @@ export class FocusTimer {
       this.syncing = false;
     }
   }
-  private async action(work: () => Promise<void>) {
+  private async announceBreak(row: ActiveFocusSession): Promise<ActiveFocusSession> {
+    const value = row.break ?? row.standaloneBreak;
+    if (
+      !value ||
+      value.state !== 'stopped' ||
+      value.needsFinalization ||
+      value.notifiedAt ||
+      this.notices.has(row.editVersion)
+    )
+      return row;
+    this.notices.add(row.editVersion);
+    try {
+      const result = await firstValueFrom(this.api.claimBreakNotice(row, value.breakId));
+      if (this.current() && result.announce) this.toasts?.show('Break finished.', 'success');
+      return result.session;
+    } catch {
+      // A notice conflict or uncertain response must not overwrite a newer timer snapshot.
+      return (await firstValueFrom(this.api.current()).catch(() => this.snapshot())) ?? row;
+    }
+  }
+  private async finalizeBreak() {
+    const intended = this.snapshot();
+    if (!intended || !this.break()?.needsFinalization) return;
+    await this.action(async () => {
+      const row = this.snapshot();
+      if (
+        !row ||
+        row.sessionId !== intended.sessionId ||
+        row.editVersion !== intended.editVersion ||
+        !this.break()?.needsFinalization
+      )
+        return;
+      const saved = await firstValueFrom(
+        row.break
+          ? this.api.breakCommand(row, row.break.breakId, 'reconcile')
+          : this.api.command(row, 'reconcile', undefined, true),
+      );
+      this.accept(await this.announceBreak(saved));
+    }, true);
+  }
+  async startBreak(minutes: number) {
+    if (!this.snapshot()) return this.start('countdown', minutes, null, 'break');
+    const intended = this.snapshot()!;
+    await this.action(async () => {
+      const row = this.snapshot();
+      if (!row || row.sessionId !== intended.sessionId || row.editVersion !== intended.editVersion)
+        throw new Error('The timer changed. Review it before starting a break.');
+      if (row.kind !== 'focus' || this.onBreak()) throw new Error('End the current break first.');
+      this.accept(await firstValueFrom(this.api.startBreak(row, crypto.randomUUID(), minutes)));
+    });
+  }
+  private async action(work: () => Promise<void>, quiet = false) {
     if (!this.current() || this.busy()) return;
     if (this.recovery.delay(['write'])) {
-      this.error.set(
-        'Please wait for the request cooldown, then explicitly retry this action. It has not been retried.',
-      );
+      if (!quiet)
+        this.error.set(
+          'Please wait for the request cooldown, then explicitly retry this action. It has not been retried.',
+        );
       return;
     }
     this.syncError = false;
@@ -209,9 +347,10 @@ export class FocusTimer {
       this.channel?.postMessage('changed');
     } catch (error) {
       if (!this.current()) return;
-      this.error.set(
-        error instanceof Error && !('status' in error) ? error.message : researchError(error),
-      );
+      if (!quiet)
+        this.error.set(
+          error instanceof Error && !('status' in error) ? error.message : researchError(error),
+        );
       this.accept(
         await this.recovery
           .run('focus:' + this.accountGeneration, ['read'], () =>
@@ -260,13 +399,21 @@ export class FocusTimer {
         throw new Error(
           'The timer changed while synchronizing. Review the current session before trying again.',
         );
-      const saved = await firstValueFrom(
-        this.api.command(
-          row,
-          action === 'finish' ? 'stop' : action,
-          action === 'discard' ? undefined : this.tabId,
-        ),
-      );
+      const attached = this.onBreak() && !!row.break;
+      if (attached && action === 'discard')
+        throw new Error('End the break before discarding Focus.');
+      const response = attached
+        ? this.api.breakCommand(
+            row,
+            row.break!.breakId,
+            action === 'finish' ? 'end' : (action as 'pause' | 'resume'),
+          )
+        : this.api.command(
+            row,
+            action === 'finish' ? 'stop' : action,
+            action === 'discard' ? undefined : this.tabId,
+          );
+      const saved = await this.announceBreak(await firstValueFrom(response));
       if (saved.state === 'stopped') {
         this.accept(null);
         if (action === 'discard') this.lastSaved.set(null);

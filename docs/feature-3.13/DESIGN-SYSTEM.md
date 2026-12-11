@@ -1,0 +1,427 @@
+# PhD Quest Design System — accepted Reviews 01–10
+
+All ten Feature 3.13 reviews, including their final refinements, are user accepted on
+6 December 2026. This is the consolidated current contract. Individual `REVIEW-*.md`
+reports retain historical scope, checks and screenshots; their earlier pending/deferred
+statements do not supersede [final acceptance](FINAL-ACCEPTANCE.md).
+
+Keep standalone Angular components, domain facades and API contracts in the existing
+architecture. Shared primitives live in `src/app/shared`; domain-aware pickers remain in
+their feature folders and are reused across features. Do not introduce a parallel UI kit.
+
+## Foundations and density
+
+`src/styles.scss` imports `_tokens.scss`, `_controls.scss` and `_overlays.scss`.
+Use existing semantic colors/surfaces, Inter body type, Space Grotesk headings and the
+existing `ThemeService` persistence. Dark and light themes have equal status.
+
+| Standard | Tokens / nominal values                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------- |
+| Spacing  | `--space-4`, `8`, `12`, `16`, `24`, `32`                                                        |
+| Text     | `--text-caption`, `--text-body`, `--text-emphasis`: 12 / 14 / 16px, expressed in rem            |
+| Controls | `--control-sm`, `--control-md`, `--control-touch`: 32 / 40 / 44px minimums                      |
+| Radius   | `--radius-6`, `8`, `12`, `16`, `pill`                                                           |
+| Icons    | `--icon-sm`, `--icon-md`, `--icon-lg`: 16 / 20 / 24px                                           |
+| Feedback | Semantic success/warning/error; `--destructive`, `--button-destructive` for destructive actions |
+| Motion   | `--motion-fast`; honor reduced motion and forced colors                                         |
+
+Compact density reduces spacing rather than shrinking readable text or fixing content
+heights. Minimum heights grow with text scaling. Mobile/coarse pointers retain 44px
+interaction targets. Thin, theme-aware native scrollbars apply to actual nested scroll
+containers; keep the forced-colors exception and never hide overflow to conceal a defect.
+Retain compatibility aliases (`--color-warning`, `.create-outline`) while consumers exist.
+
+## Shared inventory and ownership
+
+| Reuse                                                                         | Source and current consumers                                                                                                  |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Card, page/section heading, badge, progress, ring, stat, empty/loading states | `shared/components/ui.ts`; application pages and previews                                                                     |
+| Icon, theme switch, Switch                                                    | `shared/components/{icon/icon,theme-switch,switch}.ts`; shell, forms and boolean options                                      |
+| Popover, Tooltip, ActionMenu                                                  | Shared native overlay lifecycle; header, sidebar, charts and contextual actions                                               |
+| FormValidation, Disclosure, InlineTitle                                       | Shared validation, optional form sections and year-title editing                                                              |
+| SectionTabs, StatusChips, Pagination                                          | Feature sections/filtering; Focus, Skill Tree, Supervision and Account paging                                                 |
+| Proficiency, VisualPicker, ReferenceStatus, StaleConflict                     | Competency presentation, supported visuals and honest reference/conflict states                                               |
+| TaskLinksPicker, GoalPicker, CheckpointPicker                                 | Feature-owned task/goal pickers plus shared checkpoint picker; reused by planning, goals, roadmap, skills, meetings and Focus |
+| TimerDial and research formatters                                             | Focus/global timer presentation; shared dates, timestamps, counts and durations                                               |
+| ToastService / Toasts / Notification adapter                                  | One global notification host; existing feature notification inputs remain compatible                                          |
+
+The `Notification` adapter is still used and routes through the global host; it is not
+an obsolete local banner. Different domain drafts, modal controllers and reference state
+helpers are intentional. Preserve feature-specific layouts and compatibility aliases rather
+than extracting global abstractions merely because selectors or labels look similar.
+
+## Shell and overview pages
+
+- Keep the original logo exclusively in the header. Desktop header targets 56–64px at
+  normal text size; compact variants/wrapping preserve controls, statistics and the timer.
+- Preserve Workspace/Research/Progress sidebar navigation groups. Settings and Help & Guide
+  belong in the existing profile dropdown before Sign out, with shared menu-item icons and
+  styling. Retain their route metadata for page titles/breadcrumbs. This move must not add
+  header controls or change sidebar dimensions, spacing, typography or collapse behavior.
+  Sidebar text matches the approved production reference: 0.75rem, weight 500. Compact
+  width/height variants change spacing, not labels, grouping or active-state identity.
+- The small circular collapse control follows the sidebar/main border, half on either
+  side just below the header, outside scrollable navigation. Keep its accessible name,
+  tooltip, keyboard handling and adequate interaction target. There is no bottom row.
+- Keep 760px mobile drawer and 1100px compact-desktop conventions, plus height-aware laptop
+  density. Sidebar/navigation and main content scroll independently. Mobile navigation
+  preserves inert background, focus trap/return, Escape, backdrop dismissal and touch targets.
+- Header statistics use the shared server-backed gamification state; popovers explain
+  existing values without inventing analytics. Streak flame reflects qualifying activity
+  today; labels use `1 day` and plural otherwise. Keep player level distinct from research level.
+- Dashboard uses compact actionable widgets, empty/error states and authoritative workload
+  values. Calendar dates must not shift timezone; use shared `researchDate`,
+  `researchTimestamp`, `researchNumber` and `researchDuration` presentation helpers.
+
+## Buttons, fields and action labels
+
+Use shared `.button` variants and `.icon-button`; compact secondary destructive icons retain
+visible focus, an explicit accessible name and Tooltip. Filled destructive buttons belong
+in explicit confirmation. Disabled styling is accompanied by native disabled behavior;
+busy scopes block conflicting commands, not unrelated navigation or theme changes.
+
+Use user intent for the first action: **Create task**, **Create goal**, **Save changes**,
+**Save links**, **Validate goal**, **Archive goal**, **Reschedule task**. Previewing remains
+part of the workflow; intent wording never bypasses its explicit confirmation or signed proof.
+Subsequent confirmations identify the actual mutation and affected scope.
+
+- Reuse `FormValidation` for inline messages, visible focus, required markers and invalid
+  field/disclosure expansion. Required asterisks immediately follow their captions.
+- Dynamic captions use a `.pq-field-label` span and bound accessible name; let validation
+  supply the marker rather than duplicating it or moving Angular-managed text.
+- Keep Hours/Minutes labels, duration presets and totals. Date helper text belongs directly
+  beneath its own field. Responsive compact form columns align controls without stretching hints.
+- Preserve suggested XP, existing reward/history restrictions, unsaved-change protection and
+  preview/confirmation. Reopening or metadata changes never fabricate earned activity.
+
+| Intent                                                 | Control                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Independent binary draft option, such as Optional task | `pq-switch`: neutral/violet track, sliding thumb, native keyboard behavior, `aria-checked` |
+| Multiple activities/goals                              | Native checkboxes                                                                          |
+| Explicit destructive consent/acknowledgement           | Required native checkbox                                                                   |
+| Exclusive timer mode                                   | Native radio segments                                                                      |
+| Sun/moon theme                                         | Existing dedicated pill `ThemeSwitch`                                                      |
+
+Switches change drafts only; saving/confirmation remains explicit. Do not convert
+multi-selection, consent or the theme control into a generic boolean switch.
+
+## Overlays, drawers and disclosures
+
+Use `pqPopover` with `.pq-popover`, `.pq-menu` and `.pq-menu-item` for contextual native
+popovers. Shared placement flips/clamps to an 8px viewport gutter, follows resize/scroll
+and limits internal height. Menus preserve Arrow/Home/End navigation, enabled-item focus,
+Escape/outside dismissal and focus return; Tab may leave without a focus trap.
+
+Tooltips are descriptive, noninteractive and supplementary to an accessible control name.
+One pending/visible owner is allowed application-wide: initial pointer delay 300ms,
+immediate focus/handoff, 120ms bridge to hover content. Leave, blur, Escape, click/double-click,
+window blur, resize, outside/ancestor scroll and destruction dismiss visible/pending tooltips
+and cancel stale timers/listeners. Scrolling tooltip content may retain it. Remove only the
+tooltip's own `aria-describedby` ID. Charts expose essential daily values independently.
+Year-title inline editing has **no tooltip**.
+
+Native action dialogs use `.pq-modal` / `.pq-modal-form`, fixed `.pq-modal-header` with a
+named top-right X, independently scrolling `.pq-modal-body` and fixed, right-aligned
+`.pq-modal-footer`. Goals, roadmap and skills retain their approved lateral detail pattern
+and feature-specific desktop/mobile modality. Do not globally change modality or force
+Supervision's routed details into a drawer.
+
+Bodies and tab panels using grid/`.stack` use `align-content: start` and `align-items: start`.
+Content flows naturally; collapsed cards never stretch into spare height. Headers, tabs and
+footers stay outside body scrolling. Keep controls/drafts mounted across tab/disclosure or
+width changes. Dirty close, switch, Escape, route and unload require the existing protection;
+in-flight saves cannot be discarded. Return focus to the originating control when appropriate.
+
+Use native `<details pqDisclosure>` with a full clickable/keyboard-operable `<summary>`,
+bordered container, token padding, right-aligned chevron and `.pq-disclosure-body`.
+Selected counts belong in the summary. Collapsing retains values and validation; invalid
+sections open and show a clear marker. Keep unresolved conflicts visible outside hidden content.
+
+## Selection, pagination and contextual saving
+
+Task identity is `weekId:taskId`; displayed labels or task ID alone are never relationship keys.
+Reuse existing task/goal/checkpoint pickers with search, readable metadata, date/week grouping,
+selection counts, status filters and selections retained across eligible weeks/filters.
+Show unavailable references honestly; do not silently relink by title or displayed number.
+
+Place exactly one Save links/Cancel group beside **Unsaved changes**, before long pickers;
+use the existing sticky toolbar where needed. Capture identity and revision/edit version
+before editing. Keep drafts on failure, restore persisted selections on Cancel, and clear
+dirty state only after authoritative success. Never retry uncertain mutations blindly.
+
+Goal-side **Link activities** opens inline editing in the drawer's Activities tab. Save/Cancel
+returns to read-only Activities. Full Create/Edit retains metadata and links together; the
+task-side **Link to goals** remains a separate focused dialog. Goal link-only payloads retain
+the saved title required by the existing contract and the chosen task references, omitting
+unrelated metadata. Task link-only edits use goal IDs and the existing task/plan identity/version.
+
+`Pagination` is shared by Focus, Skill Tree, Supervision and Account. Defaults are 10 with
+10/20/50 options; Account uses fixed `[sizes]="[5]"` / `[size]="5"` for **other** sessions and
+hides the redundant size selector. Preserve named Previous/Next, page numbers, current page,
+visible range, focus and mobile touch targets. Filter/sort before paging (server-side for
+server-paged lists), reset after filter/size changes, clamp after mutations and preserve page
+context through detail editing. Current Account session is separate from the paged collection.
+
+## Accepted feature compositions
+
+- **Weekly planning:** compact navigation/summary/day selector and task cards; preserve priority,
+  mandatory/optional and status styling, descriptions, deliverables, linked goals and timers.
+  Contextual plan actions contain edit/workload/delete. Capacity/remaining work are summarized
+  without a duplicate standalone card. Plan notes collapse; daily deliverables stay with tasks.
+  Import has Select file → Review & resolve → Confirm, one upload control, collapsible settings,
+  visible conflicts and all original identity/promotion/workload safeguards.
+- **Goals:** title/icon lead, type and period/deadline follow; Weekly/violet, Monthly/cyan,
+  Research/gold and green task progress remain. Overview/Activities/**Relationships** tabs
+  expose authoritative values; manual validation remains distinct from 100% derived progress.
+- **Roadmap:** compact gamified path, independent Preparation Camp, completed/current/locked
+  states and legend. Click a level to open Overview/Checkpoints directly. Management reveals
+  existing guarded year/level/checkpoint actions and centered destructive icons. Immutable root,
+  year and checkpoint identities drive edits; displayed numbering is presentation only. Future
+  goal linking is available; validation/progression remain current-level-only. Completed
+  structure, required-checkpoint rules, signed deletion and explicit post-completion activation
+  remain protected. No reordering. Checkpoint evidence, derived progress and validation are distinct.
+- **Inline year titles:** double-click, keyboard Enter/Space or touch edit control opens a
+  prefilled input. Enter/Save validates and saves; Escape restores; explicit Cancel protects a
+  dirty draft. Blur never saves/discards. Preserve stable year identity, captured revision,
+  server errors, focus return and parent dismissal guards; no year-title tooltip.
+- **Skill Tree:** shared named 0–4 Proficiency and separate task/goal/checkpoint readiness;
+  prerequisites recommend, never lock. Overview/Activities/Evidence/History preserve manual
+  assessments. Supported visual pickers and local ordering drafts save explicitly. Existing
+  per-record ordering can partially succeed: retain the draft and require inspection; no blind
+  compensation. Archived categories/skills are read-only; no restore endpoint is invented.
+- **Supervision:** shared section tabs and compact statistics; routed meeting details retain
+  Notes/Actions/Connections, before/after action phases, shared linking and timezone formatting.
+  Preserve filters/pages on return, manual action/meeting states and archived history.
+- **Achievements:** preserve collection gradient and locked/unlocked cards. All/Unlocked/Locked,
+  newest unlocks first, shared dates and trustworthy bounded locked progress. Silent initial/
+  historical reads do not announce unlocks; coalesced relevant successful actions refresh the
+  shared collection. No polling/evaluation writes or new rewards.
+
+## Focus and break presentation
+
+`TimerDial` shares the foreground value/state with the global timer, with live announcements
+off. Violet identifies Focus; cyan/coffee identifies breaks. The enlarged circle uses padded,
+character-aware container sizing, including long/mobile durations. Active Pause/Resume/Stop
+icon controls sit **below** it, with distinct Focus/break names, shared tooltips and 44px targets.
+Discard stays secondary with confirmation and is unavailable during an attached active break.
+Five/fifteen-minute break controls precede statistics; duration presets remain 15/25/50/Custom.
+
+Center each break option's small coffee icon/title group above its duration (`--icon-sm`,
+`--space-8`); compact status badges use the same icon size with `--space-4`. Preserve native
+scrolling on short screens, readable labels, height-aware idle setup and shared task selection.
+
+The parent Focus snapshot remains authoritative for task protection, identity, accumulated
+duration and active reservation. Show suspended activity/duration while its embedded break is
+foreground. Running timestamps survive absence/reload; navigation/inactivity never pauses.
+New breaks complete naturally through guarded server reconciliation; legacy unmarked breaks
+remain manual. Every break leaves Focus paused until explicit resume. Break/paused intervals
+never enter research history, statistics or task time. Focus countdown targets do not auto-stop.
+
+History preserves measured/effective/applied distinctions, shared readable durations, search,
+application/source filters and shared paging. Review/correction dialogs preserve draft and
+conflict inspection, explicit Save only/Save correction/Apply time and exactly-once application.
+
+## Notifications and application states
+
+One global floating top-right host owns generic and dedicated notices. Drawers do not turn it
+into a local banner. A real modal temporarily owns the same top-layer host for inert/focus
+compatibility; position it below the header and above fixed footer actions, returning it when
+the modal closes. Preserve accessible dismissal, bounded scrolling, expiry and hover/focus pause.
+Contextual validation/conflicts remain with their editors; avoid duplicate error/success paths.
+
+Achievement notices carry icon/name/description and queue sequentially for observed locked-to-
+unlocked transitions after successful operations. Historical loads/restores remain silent.
+Break-completion notices use a persisted atomic claim across tabs/reloads: best-effort at most
+once per claim; a lost response can suppress a notice. Neither notice changes domain progress.
+Retain confirmed data with explicit error/recovery states; never invent a value for missing data.
+
+## Account, Settings, Help and ongoing development
+
+Account order is Profile → Connected Accounts → Security & Sessions. Focused name editors use
+explicit Save changes, expected-original-value conflicts and draft protection. Email,
+verification and ownership stay read-only. Session ordering/paging follows the shared contract;
+revocation/sign-out confirmations preserve recent credentials and explicit retry. Do not infer
+device/location information absent from the API. Google linking keeps its existing secure flow.
+Separate Link Google account from its explanatory note with `--space-12`.
+
+Settings retains its accepted layout and backup tools; there is no additional customization.
+Journey setup visibility and direct access follow authoritative initialization eligibility.
+Help uses literal case-insensitive section search, desktop navigation, a labelled mobile topic
+selector, expandable content, deep links, no-results guidance and full-prompt copying.
+
+**AI Agent Toolkit** is the shared name; ChatGPT, Claude and Gemini are examples. Capabilities
+such as downloads/code execution depend on the agent; preserve JSON-copy alternatives and
+manual confirmation. The complete four-prompt content audit and platform-independent working
+boundaries are completed in the final closure refinement on 7 December 2026. Password changes and permanent account deletion
+remain deferred to **Personal Settings & Customization**.
+
+Both repositories' AGENTS.md require a Help & Guide impact assessment for every feature, fix
+and UX change, with affected instructions/examples/prompts updated in the same cycle. Every
+report states the impact and updates, or justifies no change. Do not present deferred behavior
+as implemented. Use isolated synthetic data; public previews never access private research.
+
+For accepted evidence, limitations and release boundaries see [final acceptance](FINAL-ACCEPTANCE.md)
+and the backend [upgrade runbook](../../../phd-quest-backend/docs/feature-3.13/UPGRADE.md).
+
+## Activity heatmaps and calendar navigation — Feature 3.14
+
+Reuse `ActivityHeatmap` for yearly and compact rolling-range views: seven Sunday-first rows,
+correct month labels, one roving keyboard stop with arrow/Home/End movement, shared dismissible
+tooltips and native scrolling. Coarse-pointer cells have a 24px target. Every selectable day
+has a complete accessible label and selection outline; Enter/Space and tap select it.
+
+Use a fluid grid across available card width, consistent gaps and responsive minimum cell
+sizes. Compact rolling widgets cap row height without leaving unused horizontal space;
+narrow/coarse-pointer views scroll instead of shrinking targets. Keep metric selectors
+secondary (small type, compact padding) and right-aligned in Activity and Dashboard;
+the activity grid is the dominant element.
+`pqTooltipHeading` optionally adds a muted date heading above a semibold selected-metric
+value. Both lines use text nodes, never raw HTML, and retain the shared single-owner,
+hover/focus, Escape, scroll and destruction lifecycle. Existing plain tooltips are unchanged.
+
+Keep period controls compact, clearly named and independent for each visualization. Shared
+selected-day state must not move another visualization's displayed period. Current-week
+views remain tied to the authoritative application date. Label lifetime versus selected-year
+statistics explicitly. Reuse shared `Pagination` with the server's five-item default and
+bounded sizes; filters act on the server and reset pages. Aggregate totals never depend on pages.
+
+Both year menus have exactly 41 options (authoritative current year −20 through +20),
+independent of viewed year and historical coverage. Disable arrows at those bounds, including
+calendar month rollover. Integrate the selected-date header, totals and paginated events below
+the calendar in the same surface, separated by a subtle divider. Put definitions/coverage
+details in Help & Guide; keep only concise unavailable/future indicators in the view and legend.
+
+Heatmap intensity is presentation only: XP 0/1–5/6–15/16–30/31+, tasks 0/1/2/3–4/5+,
+Focus minutes 0/1–15/16–30/31–60/61+. Round positive Focus minutes up for intensity only;
+retain measured seconds in details. Always show the numeric legend with units. Distinguish
+recorded zero, unavailable stripes, future dots and selection with pattern/border as well as
+color. Null historical information must not become an invented zero. No motion or chart
+library is needed. Private caches belong to the authenticated shell and must be invalidated
+on research changes and discarded on authentication/workspace transitions.
+
+## Resource references — Feature 3.15
+
+Use compact solid cards with a category icon/color, a primary title, secondary
+provider/category text, authoritative association counts and the shared action menu.
+Use existing typography/spacing/theme tokens. External references are HTTP/HTTPS
+anchors with target="_blank", rel="noopener noreferrer" and an explicit accessible
+name; never fetch metadata or embed external content.
+
+Reuse the fixed-header/footer modal and pq-drawer layouts. Resource details use
+Overview, Linked tasks and Linked goals tabs; the latter request typed server pages.
+Editor/category forms use shared validation and inline required markers. The shared
+visual picker covers icon/color choices; default categories remain deletion-protected.
+Ordering is a draft with visible Save order/Cancel controls, not automatic saving.
+
+Task Resources is an independently collapsible disclosure, with no network read
+until expanded. Goal Resources is a separate detail tab. Both reuse the same activity
+section, resource editor and searchable selection dialog. Multi-resource choices use
+checkboxes and persist across server pages/filters; explicit archived consent uses
+the shared Switch. The goal picker supports an opt-in single radio choice for import
+alias mapping; all existing multi-selection modes retain their behavior.
+
+Resource lists follow their API default of five per page, overriding the general
+ten-row default through existing Pagination inputs; the library offers 5/10/20/50.
+Filter before requesting a page; never filter a mixed task/goal page client-side.
+After deletion/unlinking, clamp invalid pages by authoritative totals.
+
+Keep drafts on failures. Distinguish unlinking, archiving and permanent deletion.
+Deletion requires fresh association-impact review and explicit confirmation. Multiple
+resource links use idempotent per-resource commands; disclose partial success rather
+than claiming a transaction across resources. Nested modals handle their own Escape;
+drawer shortcuts must not swallow Escape from an inner dialog. Preserve keyboard
+focus and native mobile modal behavior.
+
+### Contextual actions and associated-entity navigation
+
+Contextual action groups use `justify-content: flex-end`, including groups with
+several actions; status/context text can use auto margin to stay left. This applies
+to page actions, resource sections, goal/account actions, history and editing surfaces.
+Keep intentional navigation (for example Skill views), filters and centered timer
+controls separate. Modal footers remain fixed and right-aligned. Do not compensate
+with a full-width primary button or add duplicate actions.
+
+Associated resources, tasks and goals open internal details on double-click, with a
+named title/button as the touch and keyboard alternative. Use scoped EntityNavigation
+so current planning drafts go through the existing dismissal safeguard. Close the
+previous shared drawer before changing routes; do not leave overlapping drawers.
+Resource links route to Resources with its drawer open; task links reveal and focus
+the exact week/day/card; goal links open Goals with its drawer. Only explicit external
+anchors open resource URLs. They stop double-click propagation and use safe HTTP(S),
+noopener/noreferrer and new tabs. Empty lists hide shared pagination.
+
+### Single selection, import conflicts and error presentation
+
+`pq-select` reuses shared Popover placement, arrow/Home/End keyboard handling,
+Escape/light dismissal and focus return. A native backing field participates in
+existing form validation; its visible trigger receives invalid/description attributes
+and required feedback. Selection dispatches the normal field change event. Menus
+use named menuitemradio options and themes/tokens, not browser-native dropdown styling.
+Use checkbox lists for multiple associations and Switch for independent booleans.
+Resource Other sorts last in selector projections only; never rewrite persisted order.
+
+Import review is conflict-first across identity, goal period, workload and resources.
+Expand orange bordered conflict disclosures automatically; name the affected entity,
+show authoritative saved/imported values where available and put only applicable
+resolution controls inside. A selected choice is a draft, never a validated success.
+Review resolutions obtains a fresh backend preview. Display green validated sections
+below only after successful validation of the current command, then enable Continue
+to confirm. Retain the separate explicit confirmation/proof step. Matched categories
+need no manual choice; resource reuse preserves saved metadata.
+
+Present actionable business/field errors once in context. Do not also emit an error
+toast for the same inline failure. Research failures never use email-action-link
+wording. Local presentation must not suppress expired-session or workspace-permission
+enforcement. Destructive confirmations name the entity, summarize link impact and
+state what survives; use Cancel and the explicit destructive intent, such as Delete
+resource. Distinguish permanent deletion, archival and unlinking.
+
+Selector closure refinement: single-select menus opt into shared Popover trigger-width
+matching, viewport-clamped placement and available-height scrolling. Observe both anchor
+and panel on resize; recompute on nested scrolling and dismiss when the anchor leaves
+the viewport. Generic action menus retain their existing width. Up/down ordering uses
+the same chevron geometry, reversed. A category-in-use refusal is contextual toast
+feedback and leaves the category list, order and edit state intact.
+
+## Feature 4 — private social surfaces
+
+Social navigation adds Friends and Competitions as independent pages; notification history
+is reached from the existing header bell panel, not another sidebar entry. Preserve shell
+dimensions, typography, collapse control, mobile drawer and profile menu. Use compact
+three-value summaries, five-item server pagination, shared search/select/chips and accessible
+View details actions alongside optional double-click. User/competition avatars and icons use
+existing semantic colors; never imply permission to open private research from participation.
+
+Use the existing native lateral drawer with fixed header/footer and independently scrolling
+body. Competition sections are Overview, Leaderboard, Participants. Feature-local SocialDialog
+centralizes that lifecycle and dirty-state protection; it is not a parallel overlay system.
+Projected footer action groups use existing right-aligned spacing and destructive variants.
+Forms capture their opening version; polling cannot replace a draft's optimistic version.
+Rule-renewal consequences precede explicit confirmation. Separate invitation commands may
+partially succeed: retain remaining selections and inspect authoritative state before retrying.
+
+Show server rank, coverage, units and lifecycle flags. Zero and unavailable differ. Scheduled
+rows have no competitive rank; target races have progress bars, challenges have scores only.
+Pending materialization never declares winners. Final result recognition is conditional on
+server finalization and permitted participant visibility, not client score comparisons.
+
+Persistent recipient notifications are distinct from global floating toasts. The bell panel
+and paginated history share readable timestamps, read states and revalidated contextual actions.
+Poll once per30 seconds while visible, refresh on return/actions, queue behind an in-flight
+read, dispose with private generation, and avoid refreshing unrelated lists for read-state
+changes. Use global toasts for confirmed user commands; keep actionable failures in context.
+
+Tooltip focus/handoff presentation runs in a microtask in the same frame. Native popover
+focus restoration can occur during another show/hide operation; never synchronously open a
+nested tooltip there. Existing owner/generation guards cancel pending presentation after
+handoff, leave, Escape or destruction. The300ms pointer delay and viewport rules remain.
+
+## Feature 4: silent refresh and social actions
+
+Treat first/query loading separately from background transport refresh. Keep visible content and stable persisted row identities, preserve tabs/scroll/pagination/drafts and do not replace equal response state. Ignore display-only as-of clock changes when deciding whether content changed. Retain content on transient refresh failures; clear protected content on authoritative access revocation. Cancel superseded reads, reject responses from older mutation/account epochs, and dispose account-scoped listeners on logout. Keep scheduling separate from consumption so polling can later be replaced. No unchanged-refresh spinner or success toast.
+
+Use one compact contextual action group above drawer tabs for invitation/management actions, driven by server permissions. Use Leave competition for personal departure and Cancel competition for creator cancellation. Direct non-destructive creation need not have a second confirmation screen; destructive actions and rule-change warnings keep explicit confirmation.
+
+Comparative score bars use the leader as a reference and no completion percentage, with textual units, rank denominator, gap, ties/zero/unavailable states. Decorative bars are aria-hidden; authoritative numbers remain readable. Target-race progress stays distinct.
+
+New competition victories reuse the global queued achievement-style trophy toast with an intent label, competition title, target/metric and View competition action. Persistent server claims prevent duplicate celebrations across tabs/reloads. Transient feedback never substitutes for the durable notification/result.

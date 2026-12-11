@@ -338,6 +338,38 @@ test('interceptor respects endpoint-local errors and ignores stale-generation er
   await assert.rejects(request);
   assert.equal(auth.state().kind, 'authenticated');
 });
+test('interceptor keeps private session and permission enforcement with inline research errors', async (t) => {
+  const { auth, injector, messages } = fixture(t);
+  await auth.bootstrap();
+  const invoke = (status, code) =>
+    runInInjectionContext(injector, () =>
+      firstValueFrom(
+        authInterceptor(
+          new HttpRequest(
+            'POST',
+            '/api/resources',
+            {},
+            {
+              context: new HttpContext()
+                .set(AUTH_LOCAL_ERROR, true)
+                .set(PRIVATE_GENERATION, auth.generation()),
+            },
+          ),
+          () => failure(status, code),
+        ),
+      ),
+    );
+  await assert.rejects(invoke(400, 'VALIDATION_ERROR'));
+  assert.equal(auth.state().kind, 'authenticated');
+  assert.equal(messages.length, 0);
+  await assert.rejects(invoke(403, 'WORKSPACE_PERMISSION_DENIED'));
+  assert.equal(auth.state().kind, 'workspace-denied');
+  assert.equal(messages.length, 0);
+  await auth.bootstrap(true);
+  await assert.rejects(invoke(401, 'UNAUTHORIZED'));
+  assert.equal(auth.state().kind, 'unauthenticated');
+  assert.equal(messages.length, 0);
+});
 test('protected and public guards use safe redirects and keep errors on the transition screen', async (t) => {
   const { auth, injector } = fixture(t, () => failure(401));
   await auth.bootstrap();

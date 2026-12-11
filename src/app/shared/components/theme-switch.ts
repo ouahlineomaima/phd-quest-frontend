@@ -31,7 +31,7 @@ import { Icon } from './icon/icon';
         justify-items: center;
         flex-shrink: 0;
         width: 72px;
-        height: 38px;
+        height: var(--control-md, 40px);
         padding: 3px;
         border: 1px solid var(--border);
         border-radius: 999px;
@@ -60,8 +60,8 @@ import { Icon } from './icon/icon';
       }
       .theme-toggle pq-icon {
         position: relative;
-        width: 17px;
-        height: 17px;
+        width: var(--icon-sm, 16px);
+        height: var(--icon-sm, 16px);
         transition: color 200ms ease;
       }
       .theme-toggle[aria-checked='true'] .moon,
@@ -69,6 +69,11 @@ import { Icon } from './icon/icon';
         color: var(--primary-text);
       }
 
+      @media (pointer: coarse), (max-width: 760px) {
+        .theme-toggle {
+          height: var(--control-touch, 44px);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,

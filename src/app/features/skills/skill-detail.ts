@@ -10,24 +10,53 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { Badge, Card, Progress } from '../../shared/components/ui';
+import { Badge, Card } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
 import { StaleConflict } from '../../shared/components/stale-conflict';
 import { SkillProgressCard } from './skill-progress';
 import { PROFICIENCIES, PROFICIENCY_MEANINGS, SOURCE_LABELS } from './skill.models';
 import type { ResearchSkill, SkillEvidence } from './skill.models';
-import { SkillLevel } from '../../shared/models/domain.enums';
 import type { TargetSkillLevel } from '../../shared/models/domain.enums';
 import { SKILL_DETAIL_TABS, skillTabForKey } from './skill-detail-tabs';
 import type { SkillDetailTab } from './skill-detail-tabs';
+import { SkillActivities } from './skill-activities';
+import { Proficiency } from '../../shared/components/proficiency';
+import { Tooltip } from '../../shared/components/tooltip';
+import { researchTimestamp } from '../../shared/formatting/research-format';
+import { GamificationState } from '../../core/services/gamification.service';
 @Component({
   selector: 'pq-skill-detail',
   standalone: true,
-  imports: [Badge, Card, Progress, Icon, SkillProgressCard, StaleConflict],
+  imports: [
+    Badge,
+    Card,
+    Icon,
+    SkillProgressCard,
+    StaleConflict,
+    SkillActivities,
+    Proficiency,
+    Tooltip,
+  ],
   templateUrl: './skill-detail.html',
   styleUrls: ['./skills.scss', './skill-detail.scss'],
 })
 export class SkillDetail {
+  private readonly activities = viewChild(SkillActivities);
+  private readonly calendar = inject(GamificationState);
+  readonly timestamp = researchTimestamp;
+  readonly timezone = computed(() => this.calendar.summary()?.timezone ?? 'UTC');
+  readonly history = computed(() =>
+    [...this.skill().proficiencyHistory].sort((a, b) => b.changedAt.localeCompare(a.changedAt)),
+  );
+  readonly assessmentTitle = computed(() =>
+    this.history().length ? 'Proficiency assessment history' : 'Proficiency history',
+  );
+  canLeave() {
+    return this.activities()?.canLeave() ?? true;
+  }
+  hasUnsavedChanges() {
+    return !!this.activities()?.dirty() || !!this.activities()?.saving();
+  }
   private readonly accountAlive = privateCallbackActive();
   readonly skill = input.required<ResearchSkill>();
   readonly categoryName = input.required<string>();
@@ -84,16 +113,18 @@ export class SkillDetail {
     this.restoringScroll = true;
   }
   chooseTab(tab: SkillDetailTab) {
-    if (this.busy() || document.querySelector('dialog:modal')) return;
+    if (this.busy() || document.querySelector('dialog:modal')) return false;
+    if (tab !== this.tab() && !(this.activities()?.canLeave() ?? true)) return false;
     this.rememberScroll();
     this.tabChanged.emit(tab);
+    return true;
   }
   tabKey(event: KeyboardEvent, tab: SkillDetailTab) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const next = skillTabForKey(tab, event.key);
     if (!next || this.busy()) return;
     event.preventDefault();
-    this.chooseTab(next);
+    if (!this.chooseTab(next)) return;
     this.panel()
       ?.nativeElement.querySelector<HTMLButtonElement>('#skill-tab-' + next)
       ?.focus({ preventScroll: true });
@@ -104,18 +135,9 @@ export class SkillDetail {
     event.stopPropagation();
     this.closed.emit();
   }
-  changeTarget(event: Event, index: number) {
-    const select = event.target as HTMLSelectElement;
-    this.target.emit({ index, value: select.value });
-    // This is an immediate command; show the authoritative value until refresh confirms it.
-    select.value = String(this.skill().associations[index].targetLevel ?? '');
-  }
   readonly edit = output<void>();
   readonly proficiency = output<void>();
   readonly archive = output<void>();
-  readonly link = output<void>();
-  readonly target = output<{ index: number; value: string }>();
-  readonly unlink = output<number>();
   readonly evidence = output<SkillEvidence | null>();
   readonly removeEvidence = output<SkillEvidence>();
   readonly selected = output<string>();
@@ -123,17 +145,10 @@ export class SkillDetail {
   readonly proficiencyNames = PROFICIENCIES;
   readonly proficiencyMeanings = PROFICIENCY_MEANINGS;
   readonly sourceLabels = SOURCE_LABELS;
-  readonly SkillLevel = SkillLevel;
-  readonly targetLevels = [
-    SkillLevel.Beginner,
-    SkillLevel.Developing,
-    SkillLevel.Proficient,
-    SkillLevel.Advanced,
-  ];
   readonly targetedGroups = computed(() => this.skill().targeted.filter((g) => g.total > 0));
   suggested(target: TargetSkillLevel): string {
     return target > this.skill().proficiency
-      ? 'Ready to review Level ' + target + ' / ' + PROFICIENCIES[target]
+      ? 'Ready to review proficiency ' + target + ' / ' + PROFICIENCIES[target]
       : 'Achieved activity milestone';
   }
 }

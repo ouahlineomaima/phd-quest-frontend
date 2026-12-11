@@ -3,12 +3,14 @@ import { durationText } from '../models/planning.models';
 @Component({
   selector: 'pq-duration-input',
   standalone: true,
-  template: `<fieldset [disabled]="disabled()">
+  template: `<fieldset [class.compact]="compact()" [disabled]="disabled()">
     <legend>{{ label() }}</legend>
     <div class="duration-fields">
       <label
-        >Hours<input
+        ><span>Hours</span
+        ><input
           type="number"
+          [attr.name]="fieldName() ? fieldName() + '.hours' : null"
           min="0"
           [max]="maxHours()"
           step="1"
@@ -17,8 +19,10 @@ import { durationText } from '../models/planning.models';
           (input)="hoursChanged($event)"
       /></label>
       <label
-        >Minutes<input
+        ><span>Minutes</span
+        ><input
           type="number"
+          [attr.name]="fieldName() ? fieldName() + '.minutes' : null"
           min="0"
           max="59"
           step="1"
@@ -65,7 +69,7 @@ import { durationText } from '../models/planning.models';
       }
       .duration-fields {
         display: flex;
-        align-items: center;
+        align-items: end;
         gap: 10px;
         flex-wrap: wrap;
       }
@@ -97,10 +101,41 @@ import { durationText } from '../models/planning.models';
         font-size: 11px;
         margin-top: 6px;
       }
+      .compact legend {
+        padding: 0;
+        margin-bottom: 6px;
+        font-size: var(--text-caption);
+        line-height: 1.6;
+        font-weight: 400;
+      }
+      .compact input {
+        height: max(var(--control-md), calc(1.6em + 18px));
+      }
+      .compact .duration-fields {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: var(--space-8);
+      }
+      .compact .duration-fields label {
+        min-width: 0;
+      }
+      .compact .shortcuts .button {
+        min-height: var(--control-sm);
+      }
+      @media (max-width: 600px), (pointer: coarse) {
+        .compact input {
+          height: max(var(--control-touch), calc(1.6em + 18px));
+        }
+        .compact .shortcuts .button {
+          min-height: var(--control-touch);
+        }
+      }
     `,
   ],
 })
 export class DurationInput {
+  readonly fieldName = input('');
+  readonly compact = input(false);
   readonly value = input.required<number>();
   readonly label = input('Estimated duration');
   readonly disabled = input(false);

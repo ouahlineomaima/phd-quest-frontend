@@ -12,6 +12,11 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { watchResearchChanges } from '../../core/auth/research-scope';
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 interface BackupPreview {
+  socialImpact?: {
+    policy: 'withdraw-unfinished-competitions';
+    competitions: number;
+    message: string;
+  };
   exportedAt: string;
   schemaVersion: number;
   settings: { timezone: string };
@@ -67,6 +72,7 @@ export class BackupPanel {
     ['xpTransactions', 'XP transactions'],
     ['dailyActivity', 'Activity days'],
     ['roadmapLevels', 'Roadmap levels (including preparation)'],
+    ['roadmapState', 'Roadmap years and flexible structure'],
     ['goals', 'Goals'],
     ['achievements', 'Achievements'],
     ['focusSessions', 'Saved focus sessions'],
@@ -75,6 +81,9 @@ export class BackupPanel {
     ['skillCategories', 'Skill categories'],
     ['researchSkills', 'Research skills (including history and evidence)'],
     ['skillTreeState', 'Skill Tree initialization state'],
+    ['resourceCategories', 'Resource categories'],
+    ['resources', 'Resources'],
+    ['resourceLinks', 'Resource associations'],
   ];
   export() {
     if (this.exporting() || this.busy()) return;

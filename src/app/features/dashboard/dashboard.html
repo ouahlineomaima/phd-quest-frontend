@@ -1,154 +1,214 @@
-<pq-page-header
-  eyebrow="Your research, in motion"
-  title="A little progress, every day."
-  subtitle="A clear view of your plans, research milestones and the work you have put in."
-  ><button class="button" [disabled]="loading()" (click)="load()">
-    Refresh dashboard
-  </button></pq-page-header
->
+﻿<header class="dashboard-header">
+  <div>
+    <p class="eyebrow">{{ data() ? date(data()!.today, true) : 'Your research overview' }}</p>
+    <h1>Dashboard</h1>
+  </div>
+  <button
+    type="button"
+    class="icon-button refresh"
+    aria-label="Refresh dashboard"
+    pqTooltip="Refresh dashboard"
+    [disabled]="loading()"
+    [attr.aria-busy]="loading()"
+    (click)="load()"
+  >
+    <pq-icon name="refresh" />
+  </button>
+</header>
 @if (error()) {
   <pq-notification [message]="error()" tone="error" />
 }
-@if (loading()) {
-  <pq-loading label="Loading your saved research progress" />
+@if (loading() && !data()) {
+  <div class="dashboard-state"><pq-loading label="Loading your research overview" /></div>
 } @else if (data(); as d) {
-  <div class="stack">
-    <div class="metrics">
+  @if (error()) {
+    <p class="dashboard-feedback" role="status">
+      Showing the last confirmed overview.
+      <button type="button" class="text-link" (click)="load()">Retry refresh</button>
+    </p>
+  }
+  @if (loading()) {
+    <pq-loading label="Refreshing your research overview" />
+  }
+  <div class="overview" [attr.aria-busy]="loading()">
+    <section class="metrics" aria-label="Research summary">
       @for (metric of metrics(); track metric.label) {
-        <pq-stat [metric]="metric" />
-      }
-    </div>
-    <pq-meeting-summary />
-    <pq-skills-summary />
-    <pq-card
-      ><div class="row spread small">
-        <span
-          >Player XP / {{ d.gamification.xpIntoLevel }} / {{ d.gamification.xpForNextLevel }} toward
-          the next level</span
-        ><strong class="gold">{{ d.gamification.totalXp }} XP earned</strong>
-      </div>
-      <pq-progress
-        [value]="d.gamification.levelProgressPercent"
-        label="Player XP toward next level"
-    /></pq-card>
-    <div class="dashboard-grid">
-      <pq-card class="focus-card"
-        ><pq-section-heading title="Today's focus" [subtitle]="d.today + ' ? ' + d.timezone"
-          ><a class="text-link" routerLink="/app/weekly-plan"
-            >Weekly plan <pq-icon name="arrow" /></a
-        ></pq-section-heading>
-        @if (!d.week.planId) {
-          <pq-empty-state
-            title="Give this week a direction"
-            [message]="
-              'No plan is saved for ' + d.week.startDate + ' through ' + d.week.endDate + '.'
-            "
-            icon="calendar"
-            ><a class="button primary" routerLink="/app/weekly-plan"
-              >Import a weekly plan</a
-            ></pq-empty-state
-          >
-        } @else {
-          @for (task of d.week.todayTasks.slice(0, 3); track task.id) {
-            <div class="task-row">
-              <span class="icon-tile"
-                ><pq-icon [name]="task.status === 'completed' ? 'check' : 'clock'"
-              /></span>
-              <div>
-                <h3>{{ task.title }}</h3>
-                <p class="muted small">
-                  {{ task.estimatedMinutes }} min planned / {{ task.actualMinutes }} min recorded
-                </p>
-              </div>
-              <pq-badge [tone]="task.status === 'completed' ? 'success' : 'muted'">{{
-                task.status
-              }}</pq-badge>
-            </div>
-          } @empty {
-            <pq-empty-state
-              title="A clear day"
-              message="No tasks are scheduled for today in your current weekly plan."
-              icon="calendar"
+        <pq-stat [metric]="metric" density="compact">
+          @if ($index === 0 && d.week.progress) {
+            <pq-progress
+              [value]="d.week.progress.completionPercent"
+              tone="success"
+              label="Weekly task completion"
             />
           }
-          <div class="focus-footer">
-            <span class="muted small">{{
-              d.week.todayTasks.length > 3
-                ? 'Showing 3 of ' + d.week.todayTasks.length + ' scheduled tasks'
-                : d.week.title
-            }}</span><a class="text-link" routerLink="/app/weekly-plan">Open all tasks</a>
-          </div>
-        }</pq-card
-      ><pq-card class="journey-card"
-        ><pq-section-heading title="The long view" subtitle="Your research roadmap" />
-        <div class="journey-content">
-          <pq-ring
-            [value]="(d.research.completedLevels / d.research.totalLevels) * 100"
-            label="Research chapters completed"
-          />
-          <div>
-            <pq-badge
-              >{{ d.research.completedLevels }} / {{ d.research.totalLevels }} journey chapters
-              completed</pq-badge
+          @if ($index === 1 && d.week.baselineMinutes > 0) {
+            <pq-progress
+              [value]="ratio(d.week.progress?.actualRecordedMinutes ?? 0, d.week.baselineMinutes)"
+              tone="accent"
+              label="Recorded workload against weekly baseline"
+            />
+          }
+          @if ($index === 2) {
+            <a class="text-link metric-link" routerLink="/app/goals"
+              >View goals <pq-icon name="arrow"
+            /></a>
+          }
+        </pq-stat>
+      }
+    </section>
+    <div class="widget-grid">
+      <div class="focus-stack">
+        <pq-card density="compact" class="widget" data-widget="today">
+          <pq-section-heading density="compact" title="Today's focus" [subtitle]="d.timezone">
+            <a class="text-link" routerLink="/app/weekly-plan"
+              >Weekly plan <pq-icon name="arrow"
+            /></a>
+          </pq-section-heading>
+          @if (!d.week.planId) {
+            <pq-empty-state
+              density="compact"
+              title="Plan your next steps"
+              message="No weekly plan is saved for this week."
+              icon="calendar"
             >
-            <h3>{{ d.research.current?.title || 'Journey complete' }}</h3>
-            <p class="muted small">
-              {{
-                d.research.current
-                  ? d.research.current.levelNumber === 0
-                    ? 'Current chapter 0 / Pre-PhD preparation'
-                    : 'Research chapter ' + d.research.current.levelNumber
-                  : 'All research chapters are complete.'
-              }}
+              <a class="text-link" routerLink="/app/weekly-plan">Create a weekly plan</a>
+            </pq-empty-state>
+          } @else {
+            <ul class="task-list">
+              @for (task of d.week.todayTasks.slice(0, 3); track task.id) {
+                <li class="task-row" [class.completed]="task.status === 'completed'">
+                  <span class="task-status" aria-hidden="true"
+                    ><pq-icon [name]="task.status === 'completed' ? 'check' : 'clock'"
+                  /></span>
+                  <div class="task-content">
+                    <h3>{{ task.title }}</h3>
+                    <p class="caption">
+                      {{ number(task.estimatedMinutes) }} min planned ·
+                      {{ number(task.actualMinutes) }} min recorded
+                    </p>
+                    @if (taskContext(task); as context) {
+                      <p class="caption task-context">{{ context }}</p>
+                    }
+                  </div>
+                  <pq-badge
+                    density="compact"
+                    [tone]="task.status === 'completed' ? 'success' : 'muted'"
+                    >{{ task.status === 'completed' ? 'Done' : 'Pending' }}</pq-badge
+                  >
+                </li>
+              } @empty {
+                <li class="empty-list-item">
+                  <pq-empty-state
+                    density="compact"
+                    title="A clear day"
+                    message="No tasks are scheduled for today."
+                    icon="calendar"
+                  />
+                </li>
+              }
+            </ul>
+            @if (weeklyGoals().length) {
+              <div class="weekly-context">
+                <span class="caption">Weekly goals</span>
+                @for (goal of weeklyGoals(); track goal.id) {
+                  <a routerLink="/app/goals">{{ goal.title }}</a>
+                }
+              </div>
+            }
+            @if (d.week.todayTasks.length > 3) {
+              <p class="caption list-footer">
+                Showing 3 of {{ number(d.week.todayTasks.length) }} tasks.
+                <a class="text-link" routerLink="/app/weekly-plan">View all</a>
+              </p>
+            }
+          }
+        </pq-card>
+        <pq-activity-widget class="widget" data-widget="consistency" />
+      </div>
+      <pq-card density="compact" class="widget" data-widget="meeting">
+        <pq-section-heading density="compact" title="Next supervisor meeting">
+          <a class="text-link" routerLink="/app/supervisor-meetings"
+            >Manage meetings <pq-icon name="arrow"
+          /></a>
+        </pq-section-heading>
+        @if (d.meetings; as summary) {
+          @if (summary.next; as meeting) {
+            <a class="meeting-title" [routerLink]="['/app/supervisor-meetings', meeting._id]">{{
+              meeting.title
+            }}</a>
+            <p class="meeting-time">
+              <pq-icon name="calendar" /><time [attr.datetime]="meeting.scheduledAt">{{
+                time(meeting.scheduledAt)
+              }}</time>
             </p>
-          </div>
-        </div>
-        @if (d.research.current) {
-          <p class="muted small">
-            {{ d.research.checkpointCompleted }} / {{ d.research.checkpointTotal }} checkpoints
-            validated
-          </p>
-          <pq-progress
-            [value]="
-              d.research.checkpointTotal
-                ? (d.research.checkpointCompleted / d.research.checkpointTotal) * 100
-                : 0
-            "
-            label="Current research chapter checkpoints"
-          />
+            <p class="caption">{{ d.timezone }}</p>
+          } @else {
+            <pq-empty-state
+              density="compact"
+              title="No upcoming meeting"
+              message="Schedule your next research conversation."
+              icon="meetings"
+            />
+          }
+          <p class="caption action-scope">Open actions across meetings</p>
+          <dl class="meeting-counts" aria-label="Open actions across meetings">
+            <div>
+              <dt>Preparation</dt>
+              <dd>{{ number(summary.counts.preparation) }}</dd>
+            </div>
+            <div>
+              <dt>Follow-up</dt>
+              <dd>{{ number(summary.counts.followUp) }}</dd>
+            </div>
+            <div [class.overdue]="summary.counts.overdue > 0">
+              <dt>Overdue</dt>
+              <dd>{{ number(summary.counts.overdue) }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="caption">Meeting summary unavailable. Refresh to try again.</p>
         }
-        @if (d.research.preparation; as camp) {
-          <p class="muted small">
-            Level 0 / Preparation Camp:
-            {{ camp.status === 'completed' ? 'complete' : 'in preparation' }}. Outside the three
-            research years; complete it to advance to the next unfinished chapter.
-          </p>
-        }
-        <a class="text-link" routerLink="/app/roadmap"
-          >Explore your roadmap <pq-icon name="arrow" /></a
-      ></pq-card>
-      <pq-card
-        ><pq-section-heading
-          title="A week in view"
-          subtitle="Scheduled workload / Sunday through Saturday"
-          ><span class="muted small">6 h baseline</span></pq-section-heading
+      </pq-card>
+      <pq-card density="compact" class="widget" data-widget="workload">
+        <pq-section-heading
+          density="compact"
+          title="Weekly workload"
+          [subtitle]="date(d.week.startDate) + ' – ' + date(d.week.endDate)"
         >
-        @if (d.week.planId) {
+          <span class="caption">{{ hours(d.week.baselineMinutes) }} h baseline</span>
+        </pq-section-heading>
+        @if (chartHasWork()) {
+          <div class="chart-legend">
+            <span><i class="legend planned" aria-hidden="true"></i>Planned</span
+            ><span><i class="legend recorded" aria-hidden="true"></i>Recorded</span
+            ><span class="chart-scale">Scale: {{ number(chartMax()) }} min</span>
+          </div>
           <div
-            class="chart"
-            role="img"
-            aria-label="Planned minutes for each day of the current week"
+            class="workload-chart"
+            role="group"
+            aria-label="Sunday to Saturday planned and recorded workload in minutes"
           >
             @for (day of d.week.days; track day.date) {
-              <div class="chart-day">
-                <small>{{ day.plannedMinutes }}m</small>
-                <div class="bar-track">
+              <div
+                class="chart-day"
+                [class.today]="day.date === d.today"
+                role="img"
+                [attr.aria-label]="chartLabel(day)"
+                [pqTooltip]="chartLabel(day)"
+              >
+                <div class="bars" aria-hidden="true">
                   <span
-                    [class.highlight]="day.date === d.today"
-                    [style.height.%]="(day.plannedMinutes / chartMax()) * 100"
+                    class="planned"
+                    [style.height.%]="ratio(day.plannedMinutes, chartMax())"
+                  ></span
+                  ><span
+                    class="recorded"
+                    [style.height.%]="ratio(day.actualMinutes, chartMax())"
                   ></span>
                 </div>
-                <small>{{ dayName(day.date) }}</small>
+                <span class="day-label"
+                  >{{ dayName(day.date) }}<span class="today-marker" aria-hidden="true"></span
+                ></span>
               </div>
             }
           </div>
@@ -156,81 +216,298 @@
             <span>{{ hours(d.week.plannedMinutes) }} h planned</span
             ><span>{{ hours(d.week.progress?.actualRecordedMinutes ?? 0) }} h recorded</span>
           </div>
+          <details class="chart-data">
+            <summary>View daily values</summary>
+            <table>
+              <caption class="sr-only">
+                Daily workload in minutes
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Planned</th>
+                  <th scope="col">Recorded</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (day of d.week.days; track day.date) {
+                  <tr>
+                    <th scope="row">{{ dayName(day.date) }}</th>
+                    <td>{{ number(day.plannedMinutes) }} min</td>
+                    <td>{{ number(day.actualMinutes) }} min</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
         } @else {
-          <p class="muted small">Import this week's plan to see your scheduled workload.</p>
+          <pq-empty-state
+            density="compact"
+            title="Your week at a glance"
+            message="Planned and recorded time will appear when your week has workload."
+            icon="calendar"
+            ><a class="text-link" routerLink="/app/weekly-plan">Open weekly plan</a></pq-empty-state
+          >
         }
       </pq-card>
-      <pq-card
-        ><pq-section-heading
-          title="Goals with intention"
-          [subtitle]="d.goals.activeCount + ' active goals'"
-          ><a class="text-link" routerLink="/app/goals">Manage goals</a></pq-section-heading
-        >
-        <div class="goal-list">
-          @for (goal of d.goals.items; track goal.id) {
+      <pq-card density="compact" class="widget" data-widget="roadmap">
+        <pq-section-heading density="compact" title="Research roadmap"
+          ><a class="text-link" routerLink="/app/roadmap">View roadmap <pq-icon name="arrow" /></a
+        ></pq-section-heading>
+        @if (d.research.totalLevels > 0) {
+          <div class="journey-overview">
+            <pq-ring
+              density="compact"
+              [value]="ratio(d.research.completedLevels, d.research.totalLevels)"
+              label="Overall research journey completion"
+            />
             <div>
-              <div class="row spread">
-                <h3>{{ goal.title }}</h3>
-                <pq-badge>{{ goal.type }}</pq-badge>
+              <p class="caption">Overall journey</p>
+              <h3>
+                {{ number(d.research.completedLevels) }} of
+                {{ number(d.research.totalLevels) }} levels complete
+              </h3>
+              @if (d.research.preparation && d.research.current?.levelNumber !== 0) {
+                <p class="caption">
+                  Preparation Camp:
+                  {{ d.research.preparation.status === 'completed' ? 'complete' : 'not complete' }}
+                </p>
+              }
+            </div>
+          </div>
+          @if (d.research.current; as chapter) {
+            <div class="chapter-progress">
+              <p class="caption">
+                {{
+                  chapter.levelNumber === 0
+                    ? 'Preparation Camp · Pre-PhD, independent of research years'
+                    : 'Current level ' + chapter.displayNumber
+                }}
+              </p>
+              <h3>{{ chapter.title }}</h3>
+              <div class="progress-caption">
+                <span>Level checkpoints</span
+                ><strong
+                  >{{ number(d.research.checkpointCompleted) }}/{{
+                    number(d.research.checkpointTotal)
+                  }}
+                  validated</strong
+                >
               </div>
-              <p class="muted">{{ goal.targetDate ? 'Due ' + goal.targetDate : 'No due date' }}</p>
+              <pq-progress
+                [value]="ratio(d.research.checkpointCompleted, d.research.checkpointTotal)"
+                label="Current level checkpoints validated"
+              />
             </div>
-          } @empty {
-            <pq-empty-state
-              title="What comes next?"
-              message="Add an independent goal to give your next steps a little direction."
-              icon="target"
-              ><a class="text-link" routerLink="/app/goals">Add a goal</a></pq-empty-state
-            >
-          }
-        </div></pq-card
-      >
-      <pq-card
-        ><pq-section-heading
-          title="Recent activity"
-          [subtitle]="'Task completions / ' + d.timezone"
-        />
-        <div class="activity-list">
-          @for (event of d.recentActivity; track event.eventId) {
-            <div class="row spread">
-              <span class="small">Task completed</span
-              ><time class="muted small" [attr.datetime]="event.occurredAt">{{
-                time(event.occurredAt)
-              }}</time>
-            </div>
-          } @empty {
-            <p class="muted small">
-              Completed tasks will appear here. Reopening preserves activity history.
+          } @else {
+            <p class="caption">
+              {{
+                d.research.completedLevels === d.research.totalLevels
+                  ? 'Your research journey is complete.'
+                  : 'Open the roadmap to see your current level.'
+              }}
             </p>
           }
-        </div></pq-card
-      >
-      <pq-card
-        ><pq-section-heading
-          title="Milestones collected"
-          [subtitle]="
-            d.achievements.unlocked + ' of ' + d.achievements.total + ' achievements unlocked'
-          "
-          ><a class="text-link" routerLink="/app/achievements">View all</a></pq-section-heading
-        ><pq-progress
-          [value]="
-            d.achievements.total ? (d.achievements.unlocked / d.achievements.total) * 100 : 0
-          "
-          label="Unlocked achievements"
-        />
-        <div class="activity-list">
-          @for (achievement of d.achievements.recent; track achievement.code) {
-            <div class="row">
-              <pq-icon [name]="achievement.icon" /><span class="small">{{
-                achievement.title
-              }}</span>
-            </div>
+        } @else {
+          <pq-empty-state
+            density="compact"
+            title="Your journey starts here"
+            message="Set up your research roadmap to track level progress."
+            icon="roadmap"
+          />
+        }
+      </pq-card>
+      <pq-card density="compact" class="widget" data-widget="goals">
+        <pq-section-heading
+          density="compact"
+          title="Active goals"
+          [subtitle]="number(d.goals.activeCount) + ' outcomes in progress'"
+          ><a class="text-link" routerLink="/app/goals">All goals <pq-icon name="arrow" /></a
+        ></pq-section-heading>
+        <ul class="goal-list">
+          @for (goal of d.goals.items.slice(0, 3); track goal.id) {
+            <li>
+              <div class="goal-heading">
+                <a routerLink="/app/goals">{{ goal.title }}</a><pq-badge
+                  density="compact"
+                  [tone]="goalTone(goal)"
+                  >{{ goalType(scope(goal)) }}</pq-badge
+                >
+              </div>
+              @if (goal.targetDate) {
+                <p class="caption">Due {{ date(goal.targetDate) }}</p>
+              }
+              @if (goal.progress?.mode === 'linked') {
+                <div class="progress-caption">
+                  <span>{{ goal.progress!.completed }}/{{ goal.progress!.total }} linked tasks</span
+                  ><strong>{{ number(goal.progress!.percentage ?? 0) }}%</strong>
+                </div>
+                <pq-progress
+                  [value]="goal.progress!.percentage ?? 0"
+                  [tone]="goalTone(goal)"
+                  [label]="goal.title + ' task progress'"
+                />
+                <p class="caption readiness">
+                  {{
+                    goal.completedAt
+                      ? 'Manually validated'
+                      : goal.progress!.percentage === 100
+                        ? 'Ready for manual validation'
+                        : 'Not yet validated'
+                  }}
+                </p>
+              } @else {
+                <p class="caption readiness">
+                  Manual goal · {{ goal.completedAt ? 'validated' : 'not yet validated' }}
+                </p>
+              }
+            </li>
           } @empty {
-            <p class="muted small">Your first achievement starts with saved activity.</p>
+            <li class="empty-list-item">
+              <pq-empty-state
+                density="compact"
+                title="Give your work an outcome"
+                message="Create a weekly, monthly or research goal."
+                icon="target"
+              />
+            </li>
           }
-        </div></pq-card
-      >
+        </ul>
+      </pq-card>
+      <pq-card density="compact" class="widget" data-widget="skills">
+        <pq-section-heading density="compact" title="Research skills"
+          ><a class="text-link" routerLink="/app/skills">Skill Tree <pq-icon name="arrow" /></a
+        ></pq-section-heading>
+        @if (d.skills; as summary) {
+          @if (summary.totalActive > 0) {
+            <p class="skills-total">
+              <strong>{{ number(summary.totalActive) }}</strong> active skills
+            </p>
+            <div
+              class="skill-distribution"
+              role="img"
+              [attr.aria-label]="summary.totalActive + ' active skills: ' + skillDescription()"
+            >
+              @for (segment of skills(); track segment.label) {
+                <span
+                  [attr.data-tone]="segment.tone"
+                  [style.width.%]="ratio(segment.count, summary.totalActive)"
+                ></span>
+              }
+            </div>
+            <dl class="skill-legend">
+              @for (segment of skills(); track segment.label) {
+                <div>
+                  <dt>
+                    <i class="legend" [attr.data-tone]="segment.tone" aria-hidden="true"></i
+                    >{{ segment.label }}
+                  </dt>
+                  <dd>{{ number(segment.count) }}</dd>
+                </div>
+              }
+            </dl>
+            <p class="caption skill-note">
+              In development: levels 1–3 · Advanced: level 4<br />Archived skills and categories
+              excluded.
+            </p>
+          } @else {
+            <pq-empty-state
+              density="compact"
+              title="Grow your research skills"
+              message="Add skills to see your development here."
+              icon="skills"
+            />
+          }
+        } @else {
+          <p class="caption">Skills summary unavailable. Refresh to try again.</p>
+        }
+      </pq-card>
+      <pq-card density="compact" class="widget" data-widget="activity">
+        <pq-section-heading density="compact" title="Recent activity" [subtitle]="d.timezone" />
+        <ul class="activity-list">
+          @for (event of recent(); track event.eventId) {
+            <li>
+              <span class="activity-icon" aria-hidden="true"><pq-icon name="check" /></span>
+              <div>
+                <p class="caption">Task completion recorded</p>
+                @if (activityTitle(event.planId, event.taskId); as title) {
+                  <a routerLink="/app/weekly-plan" [queryParams]="{ week: event.planId }">{{
+                    title
+                  }}</a>
+                } @else {
+                  <span class="reference-fallback">{{
+                    referencesLoading() ? 'Loading task reference…' : 'Task reference unavailable'
+                  }}</span>
+                }
+                <time class="caption" [attr.datetime]="event.occurredAt">{{
+                  time(event.occurredAt)
+                }}</time>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty-list-item">
+              <pq-empty-state
+                density="compact"
+                title="Your next step counts"
+                message="Task completions will appear here. Reopening keeps that history."
+                icon="clock"
+              />
+            </li>
+          }
+        </ul>
+        @if (referencesFailed() && d.recentActivity.length) {
+          <p class="caption list-footer">
+            Some task references could not be loaded. History is preserved.
+            <button class="text-link" type="button" (click)="loadReferences()">
+              Retry references
+            </button>
+          </p>
+        }
+      </pq-card>
+      <pq-card density="compact" class="widget" data-widget="achievements">
+        <pq-section-heading density="compact" title="Achievements"
+          ><a class="text-link" routerLink="/app/achievements">View all <pq-icon name="arrow" /></a
+        ></pq-section-heading>
+        <p class="achievement-count">
+          <strong>{{ number(d.achievements.unlocked) }}</strong> of
+          {{ number(d.achievements.total) }} unlocked
+        </p>
+        <pq-progress
+          [value]="ratio(d.achievements.unlocked, d.achievements.total)"
+          tone="gold"
+          label="Achievements unlocked"
+        />
+        <ul class="achievement-list">
+          @for (achievement of d.achievements.recent.slice(0, 3); track achievement.code) {
+            <li>
+              <span class="achievement-icon" aria-hidden="true"
+                ><pq-icon [name]="achievement.icon"
+              /></span>
+              <div>
+                <h3>{{ achievement.title }}</h3>
+                @if (achievement.unlockedAt) {
+                  <time class="caption" [attr.datetime]="achievement.unlockedAt"
+                    >Unlocked {{ time(achievement.unlockedAt) }}</time
+                  >
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="empty-list-item">
+              <p class="caption">Your first milestone starts with saved activity.</p>
+            </li>
+          }
+        </ul>
+      </pq-card>
     </div>
-    <p class="muted small">Updated {{ time(d.asOf) }} / {{ d.timezone }}</p>
+    <p class="caption updated">Updated {{ time(d.asOf) }} · {{ d.timezone }}</p>
   </div>
+} @else if (error()) {
+  <pq-card density="compact"
+    ><pq-empty-state density="compact" title="Overview unavailable" [message]="error()" icon="info"
+      ><button type="button" class="button secondary" (click)="load()">
+        Retry dashboard
+      </button></pq-empty-state
+    ></pq-card
+  >
 }

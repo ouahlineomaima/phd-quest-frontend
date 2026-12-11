@@ -1,0 +1,322 @@
+<a class="skip-link" href="#legal-main">Skip to content</a>
+<div class="landing legal-page">
+  <div class="ambient" aria-hidden="true">
+    <svg class="wave wave-top" viewBox="0 0 1440 650" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="legal-wave">
+          <stop stop-color="#6366f1" stop-opacity=".4" />
+          <stop offset="1" stop-color="#b69afc" stop-opacity=".08" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M-80 170C120-130 270 290 520 90S900 80 1160 190S1450-160 1550 40L1550-100H-80Z"
+        fill="url(#legal-wave)"
+      />
+    </svg>
+  </div>
+  <header class="landing-nav wrap">
+    <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
+    <nav aria-label="Public navigation">
+      <a routerLink="/">Home</a>
+      <a routerLink="/privacy" [attr.aria-current]="privacy() ? 'page' : null">Privacy</a>
+      <a routerLink="/terms" [attr.aria-current]="!privacy() ? 'page' : null">Terms</a>
+      <span class="nav-separator" aria-hidden="true"></span><pq-theme-switch />
+    </nav>
+  </header>
+  <main id="legal-main" class="wrap legal-main" tabindex="-1">
+    <header class="legal-heading">
+      <p class="eyebrow">PHD QUEST · OPEN BETA</p>
+      <h1>{{ privacy() ? 'Privacy policy' : 'Terms of use' }}</h1>
+      <p class="legal-date">Last updated: 11 December 2026</p>
+      <p>
+        {{
+          privacy()
+            ? 'What we process, why we use it, and how to contact us.'
+            : 'A shared understanding for your research journey.'
+        }}
+      </p>
+    </header>
+    <article
+      class="legal-content"
+      [attr.aria-label]="privacy() ? 'Privacy policy' : 'Terms of use'"
+    >
+      @if (privacy()) {
+        <section>
+          <h2>1. Service and contact</h2>
+          <p>
+            This policy describes PhD Quest at
+            <a href="https://phd-quest.pages.dev">phd-quest.pages.dev</a>. For privacy questions or
+            requests, contact the service operator at
+            <a [href]="'mailto:' + supportEmail">{{ supportEmail }}</a>.
+          </p>
+        </section>
+        <section>
+          <h2>2. Information we process</h2>
+          <ul>
+            <li>
+              <strong>Your account:</strong> email address, display name, email-verification status,
+              authentication methods and personal workspace membership. Password accounts store
+              password hashes, not plain-text passwords.
+            </li>
+            <li>
+              <strong>Your research:</strong> plans, tasks, descriptions, resources and URLs, goals,
+              roadmap checkpoints, evidence, skills, supervisors, meeting notes, focus sessions and
+              the history/progress you record, including XP, streaks and achievements.
+            </li>
+            <li>
+              <strong>Social activity:</strong> friend codes, requests and relationships;
+              competition invitations, participation, scores and results; and notifications and
+              delivery status.
+            </li>
+            <li>
+              <strong>Security and operation:</strong> session and authentication-flow records,
+              expiring action tokens, rate-limit counters, account event identifiers and diagnostic
+              request identifiers, routes, status codes and timings. Hosting providers also receive
+              network information such as IP addresses and request metadata.
+            </li>
+          </ul>
+          <p>
+            We use this information to provide your workspace, authenticate requests, maintain
+            history and relationships, send account and social messages, and protect and operate the
+            service. Avoid entering confidential participant information or material you are not
+            authorized to share with these service providers.
+          </p>
+        </section>
+        <section>
+          <h2>3. Google sign-in</h2>
+          <p>
+            If you choose Google, PhD Quest requests basic identity scopes: openid, email and
+            profile. We use the provider identity, email and name to create, authenticate or
+            explicitly link your account. We do not request access to Google Drive, Gmail messages
+            or Google Contacts.
+          </p>
+          <p>
+            Google's identity response and verification checks determine whether additional email
+            verification is required. Accounts are not automatically merged because email addresses
+            match. Google processes sign-in information under its
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer"
+              >privacy policy</a
+            >.
+          </p>
+        </section>
+        <section>
+          <h2>4. Private research and social visibility</h2>
+          <p>
+            Research pages require authentication and are scoped to your workspace. They are not a
+            public research repository. Authorized service operation and hosting/database processing
+            can involve access to stored data; PhD Quest does not provide end-to-end encryption of
+            research content.
+          </p>
+          <p>
+            Social features intentionally disclose limited information. Friends can see your display
+            name and permitted aggregate research statistics, rankings and profile progress.
+            Competition creators, invitees and participants see the rules, invitation state and
+            standings permitted by their role. Shared results, winner names and notifications can
+            remain part of competition history after a friendship or participation changes. Task
+            text, goal content, private meeting notes, email addresses and private workspace
+            identifiers are not part of the shared research profile.
+          </p>
+          <p>
+            You can submit an email or friend code to send a request. This uses the address to find
+            an eligible account and deliver the request; it does not publish a searchable list of
+            account email addresses. You control which invitations and competitions you accept.
+          </p>
+        </section>
+        <section>
+          <h2>5. Cookies and browser storage</h2>
+          <p>
+            Essential cookies support your session, browser-bound authentication flows and
+            request-forgery protection. Production authentication cookies use Secure and HttpOnly
+            protections. Browser storage remembers preferences such as your theme and carries
+            temporary same-origin synchronization signals. Blocking essential cookies can prevent
+            sign-in and account actions.
+          </p>
+          <p>
+            The application does not include advertising trackers or an application analytics SDK.
+            This does not mean our hosting providers collect no operational information; their
+            policies and your browser settings also apply.
+          </p>
+        </section>
+        <section>
+          <h2>6. Providers and email</h2>
+          <ul>
+            <li>
+              <a
+                href="https://www.cloudflare.com/privacypolicy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Cloudflare Pages and Functions</a
+              >
+              deliver the website and proxy application API traffic.
+            </li>
+            <li>
+              <a href="https://render.com/privacy" target="_blank" rel="noopener noreferrer"
+                >Render</a
+              >
+              hosts the backend at phd-quest-api.onrender.com.
+            </li>
+            <li>
+              <a
+                href="https://www.mongodb.com/legal/privacy/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                >MongoDB Atlas</a
+              >
+              stores application records.
+            </li>
+            <li>
+              <a
+                href="https://resend.com/legal/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Resend</a
+              >
+              delivers transactional account and social emails, including the recipient address,
+              message content and action links.
+            </li>
+            <li>
+              Google processes identity information when you choose Google sign-in or linking.
+            </li>
+          </ul>
+          <p>
+            These providers may process information outside your country. We do not promise a
+            particular processing region. Contact us with questions about the deployment or provider
+            arrangements. Opening a resource URL or pasting information into an external AI agent is
+            your separate choice; those services have their own policies. The AI Agent Toolkit does
+            not automatically send your research to an AI provider.
+          </p>
+        </section>
+        <section>
+          <h2>7. Retention and backups</h2>
+          <p>
+            Account and research records remain stored during use of the service unless changed or
+            removed through supported operations or operator action. There is currently no automatic
+            account deletion or published fixed account-data retention schedule. Removing an item
+            does not promise immediate erasure of every historical or recovery copy.
+          </p>
+          <p>
+            Sessions, action tokens and rate-limit records have expiry rules; database cleanup can
+            occur after expiry rather than immediately. Recovery copies and provider logs have
+            separate handling. A research backup exported through Settings is not a complete
+            account, credential or social-history export.
+          </p>
+        </section>
+        <section>
+          <h2>8. Your choices and requests</h2>
+          <p>
+            You can edit supported profile/research fields, manage sessions and connections, and
+            export your workspace's supported research data. For access, correction, deletion or
+            other applicable privacy-rights requests, write to
+            <a [href]="'mailto:' + supportEmail">{{ supportEmail }}</a>. We may need to verify your
+            identity and review the request against applicable obligations, shared history and
+            recovery copies. We do not offer a self-service permanent account-deletion button or
+            guarantee immediate deletion from all copies.
+          </p>
+          <p>
+            This policy does not replace any rights you have under applicable law. Material changes
+            will be reflected on this page. Please contact us before using the beta for research
+            with special confidentiality, institutional or participant-data requirements.
+          </p>
+        </section>
+      } @else {
+        <section>
+          <h2>1. Using the beta</h2>
+          <p>
+            These terms apply to PhD Quest at
+            <a href="https://phd-quest.pages.dev">phd-quest.pages.dev</a>. By creating an account or
+            using the service, you agree to these terms. Read the
+            <a routerLink="/privacy">Privacy policy</a> for how account and research information is
+            processed. Contact <a [href]="'mailto:' + supportEmail">{{ supportEmail }}</a> with
+            service or terms questions.
+          </p>
+          <p>
+            PhD Quest is an evolving beta. Features may change, be limited or become unavailable.
+            Free hosting can introduce cold starts, delivery limits and interruptions. No uptime,
+            recovery-time or permanent availability guarantee is offered.
+          </p>
+        </section>
+        <section>
+          <h2>2. Account responsibilities</h2>
+          <p>
+            Use an email address and authentication method you control. Complete required
+            verification, protect your credentials and action links, and review active sessions. Do
+            not impersonate another person, share access without authorization or attempt to connect
+            an identity you do not control. Tell us if you suspect unauthorized access.
+          </p>
+          <p>
+            Registration availability does not waive verification, account-collision protection,
+            rate limits or workspace permissions. Access may be restricted or suspended to protect
+            users or the service, including in response to abuse, subject to applicable law.
+          </p>
+        </section>
+        <section>
+          <h2>3. Acceptable use</h2>
+          <p>
+            Do not use the service to send spam, harass others, upload or link unlawful material,
+            violate another person's rights, interfere with service availability or evade security
+            and quota controls. Do not automate account creation or bulk invitations to consume
+            resources or email quotas. Use social features with respect for other researchers.
+          </p>
+          <p>
+            Only enter content you are authorized to process with this service. You remain
+            responsible for consent, research ethics, institutional rules, confidentiality and the
+            accuracy of information you provide.
+          </p>
+        </section>
+        <section>
+          <h2>4. Your research content</h2>
+          <p>
+            You retain the rights you hold in your research content. Using PhD Quest does not
+            transfer ownership of that content. You permit the processing, storage, display and
+            delivery needed to provide the features you use, including the social information you
+            choose to share, as described in the Privacy policy.
+          </p>
+          <p>
+            Keep independent copies of important work. Supported workspace exports cover research
+            data, not every account or social record. Do not treat the beta as your sole archive or
+            as an institutional records-management system.
+          </p>
+        </section>
+        <section>
+          <h2>5. Research and service limitations</h2>
+          <p>
+            XP, streaks, skill levels, rankings and competition outcomes are engagement tools, not
+            proof of scientific quality, academic approval or professional advice. You and your
+            institution remain responsible for research decisions. External resources and
+            AI-generated plans require your own review; we do not guarantee their accuracy or
+            suitability.
+          </p>
+          <p>
+            The service is provided on a beta basis, without a promise that it will be
+            uninterrupted, error-free or suitable for every use. To the extent permitted by
+            applicable law, we do not accept responsibility for loss caused by relying on beta
+            availability or unverified content. Nothing in these terms excludes rights or
+            responsibilities that cannot lawfully be excluded.
+          </p>
+        </section>
+        <section>
+          <h2>6. Requests and changes</h2>
+          <p>
+            Contact <a [href]="'mailto:' + supportEmail">{{ supportEmail }}</a> about your account,
+            content, privacy or these terms. Permanent account deletion is not currently
+            self-service; requests require operator review. No automatic deletion schedule or
+            response-time guarantee is promised.
+          </p>
+          <p>
+            We may update these terms as the beta evolves and will reflect the revision on this
+            page. Review updated terms before continuing to use the service. Legal requirements that
+            apply to you remain unaffected.
+          </p>
+        </section>
+      }
+    </article>
+  </main>
+  <footer class="landing-footer wrap">
+    <a routerLink="/" aria-label="PhD Quest home"><pq-brand /></a>
+    <p>© {{ year }} PhD Quest.</p>
+    <nav aria-label="Legal and support">
+      <a routerLink="/privacy">Privacy</a><a routerLink="/terms">Terms</a
+      ><a [href]="'mailto:' + supportEmail">Contact</a>
+    </nav>
+  </footer>
+</div>

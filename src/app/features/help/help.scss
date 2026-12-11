@@ -2,6 +2,9 @@
   display: block;
   min-width: 0;
 }
+.mobile-topics {
+  display: none;
+}
 .help-layout {
   display: grid;
   grid-template-columns: 185px minmax(0, 1fr);
@@ -18,14 +21,20 @@
   gap: 4px;
   margin-top: 14px;
 }
-.contents a {
-  font-size: 11px;
+.contents button {
+  font-size: var(--text-caption);
+  font-family: inherit;
   color: var(--muted);
   padding: 7px 8px;
   border-radius: 6px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
 }
-.contents a:hover,
-.contents a:focus-visible {
+.contents button:hover,
+.contents button:focus-visible,
+.contents button[aria-current='page'] {
   background: var(--primary-soft);
   color: var(--primary-text);
 }
@@ -37,6 +46,16 @@ article {
 .help-prose {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 600px) {
+  .contents nav[aria-label] {
+    display: none;
+  }
+  .mobile-topics {
+    display: grid;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
 }
 .help-prose h2 {
   font-size: 22px;
@@ -173,8 +192,57 @@ summary {
     flex-wrap: wrap;
     gap: 7px;
   }
-  .contents a {
+  .contents button {
     border: 1px solid var(--border);
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.help-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 720px;
+  margin-bottom: var(--space-16);
+}
+.help-search input {
+  width: 100%;
+}
+.help-search pq-icon {
+  color: var(--muted);
+}
+.help-topic {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.help-topic > summary h2 {
+  font-size: var(--text-emphasis);
+  margin: 0;
+}
+.help-topic-body {
+  min-width: 0;
+}
+.help-topic-body > pq-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--space-16);
+}
+.help-topic-body > .prompt-list {
+  padding: 0 var(--space-16) var(--space-16);
+  margin-top: 0;
+}
+.help-prose {
+  align-content: start;
+}
+@media (max-width: 600px) {
+  .contents button {
+    min-height: var(--control-touch);
+  }
+  .help-topic-body > pq-card {
+    padding: var(--space-12);
   }
 }
 @media (max-width: 550px) {

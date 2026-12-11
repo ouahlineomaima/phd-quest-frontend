@@ -7,21 +7,60 @@ import type { GoalChoice } from './goal.models';
   selector: 'pq-goal-picker',
   standalone: true,
   imports: [Icon],
-  template: `<section class="stack goal-picker" aria-label="Contributing goals">
-    <div>
-      <h3>Contributing goals</h3>
-      <p class="muted small">Select the goals this task helps achieve. Links are optional.</p>
-    </div>
+  template: `<section
+    class="stack goal-picker"
+    [class.embedded]="embedded()"
+    [attr.aria-label]="
+      context() === 'resource'
+        ? 'Resource goal mapping'
+        : context() === 'meeting'
+          ? 'Meeting goals'
+          : context() === 'skill'
+            ? 'Skill goals'
+            : context() === 'checkpoint'
+              ? 'Checkpoint goals'
+              : 'Contributing goals'
+    "
+  >
+    @if (!embedded()) {
+      <div>
+        <h3>Contributing goals</h3>
+        <p class="muted small">Select the goals this task helps achieve. Links are optional.</p>
+      </div>
+    }
     <label
-      >Search goals<input type="search" [value]="search()" (input)="search.set(value($event))"
+      >Search goals<input
+        type="search"
+        [disabled]="disabled()"
+        [value]="search()"
+        (input)="search.set(value($event))"
+        (keydown.enter)="$event.preventDefault()"
     /></label>
-    <div class="goal-options">
+    <div class="filter-chips" role="group" aria-label="Contributing goal type filters">
+      @for (option of types; track option.value) {
+        <button
+          type="button"
+          [disabled]="disabled()"
+          [attr.aria-pressed]="type() === option.value"
+          (click)="type.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div
+      class="goal-options"
+      [style.max-height]="scrollable() ? '240px' : 'none'"
+      [style.overflow]="scrollable() ? 'auto' : 'visible'"
+    >
       @for (goal of filtered(); track goal.id) {
         <label class="goal-option"
           ><input
-            type="checkbox"
+            [type]="single() ? 'radio' : 'checkbox'"
+            [attr.name]="single() ? radioName() : null"
+            [attr.data-goal-id]="goal.id"
             [checked]="selected()?.includes(goal.id)"
-            [disabled]="goal.status === archived"
+            [disabled]="disabled() || (goal.status === archived && context() === 'task')"
             (change)="toggle(goal.id, $event)"
           /><pq-icon name="target" /><span
             ><strong>{{ goal.title }}</strong
@@ -29,6 +68,15 @@ import type { GoalChoice } from './goal.models';
               >{{ scope(goal) }} Goal · {{ period(goal)
               }}{{ goal.status ? ' · ' + goal.status : '' }}</small
             >
+            @if (context() !== 'task') {
+              <small>{{
+                goal.progress?.mode === 'linked'
+                  ? goal.progress!.percentage + '% task completion'
+                  : goal.completedAt
+                    ? 'Manually validated goal'
+                    : 'Manual goal · not validated'
+              }}</small>
+            }
             @if (date() && !fits(goal, date())) {
               <small class="promotion-note"
                 >Outside this period — review explicit promotion before saving</small
@@ -37,11 +85,20 @@ import type { GoalChoice } from './goal.models';
           </span></label
         >
       } @empty {
-        <p class="muted small">No matching goals. You can create one from Quick create.</p>
+        <p class="muted small">
+          {{
+            context() === 'resource'
+              ? 'No existing goals match. Resource linking cannot create goals.'
+              : 'No matching goals. You can create one from Quick create.'
+          }}
+        </p>
       }
     </div>
     <p class="muted small">
-      {{ selected()?.length || 0 }} contributing goal{{ selected()?.length === 1 ? '' : 's' }}
+      {{ selected()?.length || 0 }}
+      {{ context() !== 'task' ? 'linked' : 'contributing' }} goal{{
+        selected()?.length === 1 ? '' : 's'
+      }}
       selected
     </p>
   </section>`,
@@ -55,6 +112,11 @@ import type { GoalChoice } from './goal.models';
         padding: 16px;
         border: 1px solid var(--border);
         border-radius: 12px;
+      }
+      .goal-picker.embedded {
+        padding: 0;
+        border: 0;
+        gap: var(--space-12);
       }
       .goal-picker h3 {
         font-size: 13px;
@@ -103,11 +165,24 @@ import type { GoalChoice } from './goal.models';
   ],
 })
 export class GoalPicker {
+  readonly context = input<'task' | 'checkpoint' | 'skill' | 'meeting' | 'resource'>('task');
+  readonly single = input(false);
+  readonly radioName = input('resource-goal-choice');
+  readonly embedded = input(false);
+  readonly disabled = input(false);
+  readonly scrollable = input(true);
   readonly goals = input<GoalChoice[]>([]);
   readonly selected = input<string[] | undefined>([]);
   readonly date = input('');
   readonly changed = output<string[]>();
   readonly search = signal('');
+  readonly type = signal('');
+  readonly types = [
+    { value: '', label: 'All' },
+    { value: 'weekly', label: 'Weekly' },
+    { value: 'monthly', label: 'Monthly' },
+    { value: 'research', label: 'Research' },
+  ];
   readonly archived = GoalStatus.Archived;
   readonly period = goalPeriod;
   readonly scope = (goal: GoalChoice) => goalTypeLabel(scopeOf(goal));
@@ -116,7 +191,10 @@ export class GoalPicker {
     this.goals()
       .filter(
         (goal) =>
-          (goal.status !== GoalStatus.Archived || this.selected()?.includes(goal.id)) &&
+          (this.context() !== 'task' ||
+            goal.status !== GoalStatus.Archived ||
+            this.selected()?.includes(goal.id)) &&
+          (!this.type() || String(scopeOf(goal)) === this.type()) &&
           goal.title.toLowerCase().includes(this.search().trim().toLowerCase()),
       )
       .sort((a, b) => Number(goalFitsDate(b, this.date())) - Number(goalFitsDate(a, this.date()))),
@@ -125,9 +203,12 @@ export class GoalPicker {
     return (event.target as HTMLInputElement).value;
   }
   toggle(id: string, event: Event) {
+    if (this.disabled()) return;
     this.changed.emit(
       (event.target as HTMLInputElement).checked
-        ? [...new Set([...(this.selected() ?? []), id])]
+        ? this.single()
+          ? [id]
+          : [...new Set([...(this.selected() ?? []), id])]
         : (this.selected() ?? []).filter((value) => value !== id),
     );
   }

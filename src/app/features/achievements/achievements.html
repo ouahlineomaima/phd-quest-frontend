@@ -1,16 +1,19 @@
-<pq-page-header
-  eyebrow="Every step counts"
-  title="Progress worth remembering."
-  subtitle="Milestones unlocked by your saved activity. Achievements stay yours as your work evolves."
-  ><button class="button" [disabled]="loading()" (click)="load()">Refresh achievements</button
-  ><button class="button" [disabled]="loading()" (click)="evaluate()">
-    Check eligible achievements
-  </button></pq-page-header
->
-@if (error()) {
-  <pq-notification [message]="error()" tone="error" />
+<header data-pq-page-header>
+  <pq-page-header
+    eyebrow="Every step counts"
+    title="Achievements"
+    subtitle="Progress worth remembering"
+  />
+</header>
+@if (state.error()) {
+  <div class="inline-error" role="alert">
+    {{ state.error() }}
+    <button type="button" class="button" [disabled]="state.loading()" (click)="state.load()">
+      Retry
+    </button>
+  </div>
 }
-@if (loading()) {
+@if (state.loading() && !state.items().length) {
   <pq-loading label="Checking saved achievement evidence" />
 } @else {
   <div class="stack">
@@ -23,15 +26,21 @@
       </div>
       <div class="summary-count">
         <strong
-          >{{ unlocked() }} <span>/ {{ achievements().length }}</span></strong
+          >{{ unlocked() }} <span>/ {{ state.items().length }}</span></strong
         ><span>achievements unlocked</span>
       </div>
       <pq-progress
-        [value]="achievements().length ? (unlocked() / achievements().length) * 100 : 0"
+        [value]="state.items().length ? (unlocked() / state.items().length) * 100 : 0"
         label="Achievement collection progress"
     /></pq-card>
+    <pq-status-chips
+      label="Achievement status"
+      [options]="filters"
+      [value]="filter()"
+      (changed)="filter.set($event)"
+    />
     <div class="achievement-grid">
-      @for (achievement of achievements(); track achievement.code) {
+      @for (achievement of visible(); track achievement.code) {
         <pq-card class="achievement" [class.unlocked]="!!achievement.unlockedAt"
           ><div class="row spread">
             <pq-badge [tone]="achievement.unlockedAt ? 'success' : 'muted'">{{
@@ -42,17 +51,36 @@
           <h2>{{ achievement.title }}</h2>
           <p>{{ achievement.description }}</p>
           <div class="achievement-bottom">
-            {{
-              achievement.unlockedAt
-                ? 'Unlocked ' + (achievement.unlockedAt | date: 'mediumDate' : 'UTC') + ' (UTC)'
-                : 'Keep making progress'
-            }}
+            @if (achievement.unlockedAt) {
+              Unlocked
+              <time [attr.datetime]="achievement.unlockedAt" [attr.title]="timezone()">{{
+                timestamp(achievement.unlockedAt, timezone())
+              }}</time>
+            } @else if (achievement.progress; as progress) {
+              <div class="locked-progress">
+                <span>{{ progress.current }} / {{ progress.target }} {{ progress.unit }}</span>
+                <pq-progress
+                  [value]="progress.percentage"
+                  [label]="
+                    achievement.title +
+                    ': ' +
+                    progress.current +
+                    ' of ' +
+                    progress.target +
+                    ' ' +
+                    progress.unit
+                  "
+                />
+              </div>
+            } @else {
+              Keep making progress
+            }
           </div></pq-card
         >
       } @empty {
         <pq-empty-state
-          title="Achievements unavailable"
-          message="Refresh to retrieve achievement definitions."
+          title="No matching achievements"
+          message="Your saved milestones will appear here. Try another status filter."
         />
       }
     </div>

@@ -8,7 +8,7 @@ Open /weekly-plan and click **Import Weekly Plan**. Select a .json file up to 50
 
 The native dialog provides focus containment, Escape handling and focus restoration. It stays open during confirmation to avoid discarding a pending save. Invalid JSON, oversized files, field/date errors, duplicate task IDs, backend unavailability and existing-week conflicts have visible messages. A failed request must be validated again before confirmation. Conflicts appearing after a preview become blocked previews; closing the dialog refreshes the saved-week list.
 
-The canonical contract, complete import example, API response examples and reusable ChatGPT prompt are in the sibling backend's [weekly-plan guide](../../phd-quest-backend/docs/WEEKLY_PLANS.md). Use schemaVersion=1 and the Sunday start date as weekId, not an ISO week number. Do not import database IDs, timestamps or progress fields. Existing weeks cannot be overwritten or merged.
+The canonical contract, complete import example, API response examples and reusable AI agent prompt are in the sibling backend's [weekly-plan guide](../../phd-quest-backend/docs/WEEKLY_PLANS.md). Use schemaVersion=1 and the Sunday start date as weekId, not an ISO week number. Do not import database IDs, timestamps or progress fields. Existing weeks cannot be overwritten or merged.
 
 ## Browse saved weeks
 

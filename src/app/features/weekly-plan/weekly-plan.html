@@ -1,115 +1,73 @@
-<pq-page-header
-  eyebrow="A little structure, a little clarity"
-  title="Make space for good work."
-  subtitle="Plan manually or import JSON, then take it one focused day at a time."
-  ><button class="button primary" [disabled]="loading() || !!busyTask()" (click)="newTask()">
-    New Task
-  </button>
-  <button class="button" [disabled]="loading() || !!busyTask()" (click)="newPlan()">
-    New Plan
-  </button>
-  <button
-    class="button"
-    [disabled]="loading() || detailLoading() || busyTask() !== null"
-    (click)="importOpen.set(true)"
-  >
-    <pq-icon name="upload" />Import Weekly Plan
-  </button></pq-page-header
->
+<header class="planning-heading">
+  <div>
+    <h1>Weekly planning</h1>
+    <p class="muted">Make room for focused research.</p>
+  </div>
+  <div class="actions">
+    <button class="button primary small" [disabled]="navigationBusy()" (click)="newTask()">
+      <pq-icon name="plus" />New task
+    </button>
+    <button class="button small" [disabled]="navigationBusy()" (click)="newPlan()">New plan</button>
+    <button class="button small" [disabled]="navigationBusy()" (click)="importOpen.set(true)">
+      <pq-icon name="upload" />Import JSON
+    </button>
+  </div>
+</header>
 @if (importOpen()) {
   <pq-import-dialog (closed)="closeImport()" (saved)="onImported($event)" />
 }
-<div class="stack">
-  <label class="browse-week"
-    >Browse a week by date<input
-      type="date"
-      [value]="browseDate()"
-      [disabled]="!!busyTask()"
-      (change)="browseWeek($event)"
-  /></label>
-  @if (gamification.summary(); as player) {
-    <div class="player-strip">
-      <div class="player-xp">
-        <div class="row spread wrap">
-          <strong>Player level {{ player.playerLevel }}</strong
-          ><span class="gold">{{ player.totalXp }} total XP</span>
-        </div>
-        <pq-progress [value]="player.levelProgressPercent" label="Player XP toward next level" />
-        <p>
-          {{ player.xpIntoLevel }} / {{ player.xpForNextLevel }} XP toward the next player level /
-          {{ player.xpRemainingToNextLevel }} XP to go
-        </p>
-      </div>
-      <div class="streak-detail">
-        <pq-badge [tone]="player.todayActivity.taskCompletionCount > 0 ? 'success' : 'gold'">{{
-          gamification.streakStatus()
-        }}</pq-badge><strong
-          >{{ player.currentStreak }}-day streak / best {{ player.longestStreak }}</strong
-        >
-        <p>
-          {{ player.todayActivity.taskCompletionCount }} task
-          {{ player.todayActivity.taskCompletionCount === 1 ? 'completion' : 'completions' }} today
-          / {{ player.timezone }}
-        </p>
-      </div>
-    </div>
-  }
-  @if (progress(); as total) {
-    <pq-card class="weekly-progress"
-      ><div class="row spread wrap">
-        <h2>Weekly completion</h2>
-        <div class="row">
-          <pq-badge tone="success"
-            >{{ total.completedTasks }} / {{ total.totalTasks }} tasks</pq-badge
-          ><strong class="completion-percent">{{ total.completionPercent }}%</strong>
-        </div>
-      </div>
-      <pq-progress
-        [value]="total.completionPercent"
-        label="Saved weekly task completion"
-        tone="success"
-      />
-      @if (!total.totalTasks) {
-        <p class="muted small empty-week">This week has no tasks yet.</p>
-      }
-      <div class="progress-facts">
-        <span
-          ><strong>{{ totalMinutes() }} min</strong> planned</span
-        ><span
-          ><strong>{{ total.actualRecordedMinutes }} min</strong> recorded</span
-        ><span class="gold"
-          ><strong>{{ total.earnedXp }} XP</strong> earned this week</span
-        >
-      </div>
-      <p class="muted small">
-        All tasks, including optional tasks, count toward completion.
-      </p></pq-card
+<div class="stack weekly-content">
+  <nav class="week-toolbar" aria-label="Week navigation">
+    <label class="saved-week"
+      >Saved week<select
+        id="saved-week"
+        [value]="selectedId()"
+        [disabled]="navigationBusy() || !weeks().length"
+        (change)="changeWeek($event)"
+      >
+        @if (!selectedId()) {
+          <option value="">No saved plan</option>
+        }
+        @for (week of weeks(); track week.id) {
+          <option [value]="week.id">{{ week.startDate }} · {{ week.title }}</option>
+        }
+      </select></label
     >
-  }
-  <div class="today-toolbar">
-    <div>
-      <strong>Today{{ today() ? ' / ' + today() : '' }}</strong>
-      @if (todayIndex() >= 0 && !detailLoading()) {
-        <p>
-          {{ todayTasks().length - todayCompleted() }} pending / {{ todayCompleted() }} completed in
-          today's plan
-        </p>
-      } @else if (currentWeek()) {
-        <p>Today's tasks are in another saved week.</p>
-      } @else if (today() && !loading()) {
-        <p>No saved plan covers today. Import this week's plan to get started.</p>
-      } @else {
-        <p>Loading the application calendar date...</p>
-      }
+    <label class="browse-week"
+      >Browse by date<input
+        type="date"
+        [value]="browseDate() || selectedPeriod()"
+        [disabled]="navigationBusy()"
+        (change)="browseWeek($event)"
+    /></label>
+    <div class="week-buttons">
+      <button
+        class="icon-button previous"
+        aria-label="Previous week"
+        pqTooltip="Previous week"
+        [disabled]="navigationBusy() || !selectedPeriod()"
+        (click)="offsetWeek(-1)"
+      >
+        <pq-icon name="chevron" />
+      </button>
+      <button
+        class="button small"
+        [disabled]="navigationBusy() || !today()"
+        (click)="jumpToToday()"
+      >
+        Today
+      </button>
+      <button
+        class="icon-button"
+        aria-label="Next week"
+        pqTooltip="Next week"
+        [disabled]="navigationBusy() || !selectedPeriod()"
+        (click)="offsetWeek(1)"
+      >
+        <pq-icon name="chevron" />
+      </button>
     </div>
-    <button
-      class="button"
-      [disabled]="!currentWeek() || loading() || detailLoading() || busyTask() !== null"
-      (click)="jumpToToday()"
-    >
-      <pq-icon name="calendar" />Jump to today
-    </button>
-  </div>
+  </nav>
   @if (message()) {
     <pq-notification
       [message]="message() + (xpAwarded() > 0 ? ' +' + xpAwarded() + ' XP' : '')"
@@ -122,8 +80,8 @@
   @if (error(); as failure) {
     <div class="actions">
       <pq-notification [message]="failure.message" /><button
-        class="button"
-        [disabled]="loading() || detailLoading() || busyTask() !== null"
+        class="button small"
+        [disabled]="navigationBusy()"
         (click)="loadWeeks()"
       >
         Reload saved progress
@@ -131,138 +89,181 @@
     </div>
   }
   @if (loading() || detailLoading()) {
-    <pq-card><pq-loading label="Loading saved weekly plans" /></pq-card>
-  }
-  @if (weeks().length) {
-    <div class="week-selector">
-      <label for="saved-week">Saved week</label
-      ><select
-        id="saved-week"
-        [value]="selectedId()"
-        (change)="changeWeek($event)"
-        [disabled]="loading() || detailLoading() || busyTask() !== null"
-      >
-        @if (browsing()) {
-          <option value="">Choose a saved week</option>
-        }
-        @for (week of weeks(); track week.id) {
-          <option [value]="week.id" [selected]="week.id === selectedId()">
-            {{ week.startDate }} — {{ week.title }}
-          </option>
-        }</select
-      ><span class="muted small">Sunday–Saturday · newest first</span>
-    </div>
+    <pq-loading label="Loading saved weekly plans" />
   }
   @if (plan(); as week) {
-    <div class="actions planning-actions">
-      <button class="button" [disabled]="!!busyTask()" (click)="managePlan('edit-plan')">
-        Edit Plan</button
-      ><button class="button" [disabled]="!!busyTask()" (click)="managePlan('workload')">
-        Manage Workload</button
-      ><button class="button" [disabled]="!!busyTask()" (click)="managePlan('delete-plan')">
-        Delete Plan
-      </button>
-    </div>
-    <div class="row spread wrap">
-      <div class="week-label">
-        <strong>{{ week.title }}</strong><span>{{ week.startDate }} – {{ week.endDate }}</span>
-      </div>
-      @if (week.phase || week.theme) {
-        <p class="muted small">
-          {{ week.phase }}{{ week.phase && week.theme ? ' / ' : '' }}{{ week.theme }}
+    <header class="week-heading">
+      <div>
+        <h2>{{ week.title }}</h2>
+        <p>
+          {{ week.startDate }} – {{ week.endDate }}{{ week.phase ? ' · ' + week.phase : ''
+          }}{{ week.theme ? ' · ' + week.theme : '' }}
         </p>
-      }
-      <pq-badge tone="success">Saved plan</pq-badge>
-    </div>
-    <div class="day-navigation" aria-label="Days in saved week">
-      @for (date of dates(); track date) {
+      </div>
+      <pq-action-menu
+        label="Weekly plan actions"
+        [actions]="planActions()"
+        (chosen)="planAction($event)"
+      />
+    </header>
+    @if (progress(); as total) {
+      <pq-card density="compact" class="week-summary" aria-label="Weekly summary">
+        <div class="summary-facts">
+          <div class="completion">
+            <span>Weekly completion</span>
+            <div class="row">
+              <pq-badge tone="success"
+                >{{ total.completedTasks }} / {{ total.totalTasks }} tasks</pq-badge
+              ><strong class="completion-percent">{{ total.completionPercent }}%</strong>
+            </div>
+            <pq-progress
+              [value]="total.completionPercent"
+              label="Saved weekly task completion"
+              tone="success"
+            />
+          </div>
+          <div>
+            <span>Planned workload</span><strong>{{ durationText(totalMinutes()) }}</strong>
+          </div>
+          <div>
+            <span>Recorded time</span
+            ><strong>{{ durationText(total.actualRecordedMinutes) }}</strong>
+          </div>
+          <div>
+            <span>Weekly earned XP</span><strong class="gold">{{ total.earnedXp }} XP</strong>
+          </div>
+        </div>
+        <div class="capacity-line">
+          <span
+            >Capacity <strong>{{ durationText(week.capacityMinutes) }}</strong></span
+          ><span [class.warning]="week.workload.overallocated"
+            >{{ week.workload.remainingMinutes < 0 ? 'Overallocated' : 'Remaining' }}
+            <strong>{{
+              durationText(
+                week.workload.remainingMinutes < 0
+                  ? -week.workload.remainingMinutes
+                  : week.workload.remainingMinutes
+              )
+            }}</strong></span
+          >
+          <details>
+            <summary>Potential XP &amp; planning rules</summary>
+            <p>
+              {{ potentialXp() }} potential XP. Earned only through task completion. All tasks count
+              toward completion; recorded time is independent of planning capacity.
+            </p>
+            @if (week.workload.legacyCapacity) {
+              <p>
+                This older plan uses the existing default capacity; saved progress is preserved.
+              </p>
+            }
+            @if (week.workload.overallocated) {
+              <p class="warning">
+                Reduce pending estimates or explicitly increase capacity in Manage workload before
+                allocating more work.
+              </p>
+            }
+          </details>
+        </div>
+      </pq-card>
+    }
+    <div class="day-navigation" role="group" aria-label="Days in saved week">
+      @for (date of dates(); track date; let index = $index) {
         <button
-          [class.selected]="selected() === $index"
+          [class.selected]="selected() === index"
           [class.today]="date === today()"
+          [class.day-complete]="
+            dayStats()[index].total > 0 && dayStats()[index].completed === dayStats()[index].total
+          "
           [attr.aria-current]="date === today() ? 'date' : null"
-          [attr.aria-label]="dayNames[$index] + ' ' + date + (date === today() ? ', today' : '')"
-          [attr.aria-pressed]="selected() === $index"
-          [disabled]="detailLoading() || busyTask() !== null"
-          (click)="selectDay($index)"
+          [attr.aria-label]="
+            dayNames[index] +
+            ' ' +
+            date +
+            (date === today() ? ', today' : '') +
+            ', ' +
+            dayStats()[index].completed +
+            ' of ' +
+            dayStats()[index].total +
+            ' tasks completed'
+          "
+          [attr.aria-pressed]="selected() === index"
+          [disabled]="navigationBusy()"
+          (click)="selectDay(index)"
         >
-          <span>{{ dayNames[$index].slice(0, 3) }}</span><strong>{{ date.slice(8) }}</strong
-          ><span class="today-label">{{ date === today() ? 'Today' : '' }}</span>
+          <span
+            >{{ dayNames[index].slice(0, 3) }} <strong>{{ date.slice(8) }}</strong></span
+          ><small>{{
+            dayStats()[index].total
+              ? dayStats()[index].completed + '/' + dayStats()[index].total
+              : '—'
+          }}</small
+          ><span class="day-track" aria-hidden="true"
+            ><i [style.width.%]="dayStats()[index].percentage"></i
+          ></span>
         </button>
       }
     </div>
     <div class="plan-grid">
-      <div class="stack">
-        <pq-card
-          ><div class="daily-focus-heading">
-            <pq-section-heading
-              [title]="dayNames[selected()] + ' focus'"
-              [subtitle]="
-                dayMinutes() +
-                ' estimated minutes · ' +
-                tasks().length +
-                (tasks().length === 1 ? ' task' : ' tasks')
-              "
-            /><button class="button create-outline" [disabled]="!!busyTask()" (click)="newTask()">
-              <pq-icon name="plus" />Add task
+      <pq-card density="compact"
+        ><div class="daily-focus-heading">
+          <pq-section-heading
+            density="compact"
+            [title]="dayNames[selected()] + ' focus'"
+            [subtitle]="
+              durationText(dayMinutes()) +
+              ' planned · ' +
+              dayCompleted() +
+              '/' +
+              tasks().length +
+              ' completed'
+            "
+          /><button
+            class="button small create-outline"
+            [disabled]="navigationBusy()"
+            (click)="newTask()"
+          >
+            <pq-icon name="plus" />Add task
+          </button>
+        </div>
+        @if (focusError()) {
+          <div>
+            <pq-notification message="Applied focus totals unavailable." /><button
+              class="text-link"
+              (click)="readFocus()"
+            >
+              Retry focus totals
             </button>
           </div>
-          <div class="daily-completion">
-            <pq-progress
-              [value]="tasks().length ? (100 * dayCompleted()) / tasks().length : 0"
-              label="Daily completion"
-              tone="success"
-            /><span>{{ dayCompleted() }}/{{ tasks().length }} completed</span>
-          </div>
-          <p class="muted small streak-help">Activity streaks use actual completion dates.</p>
-          @if (focusError()) {
-            <div>
-              <pq-notification message="Applied focus totals unavailable." />
-              <button class="text-link" (click)="readFocus()">Retry focus totals</button>
-            </div>
-          }
-
-          <div class="task-list">
-            @for (task of tasks(); track task.id) {
-              <pq-plan-task
-                [task]="task"
-                [linkedGoals]="goalsForTask(task)"
-                [weekId]="plan()!.weekId"
-                [planId]="week.id"
-                (managed)="manageTask($event, task)"
-                [focusedMinutes]="focusTimes()?.[plan()!.weekId + ':' + task.id] ?? 0"
-                [interactive]="true"
-                [busy]="busyTask() !== null || detailLoading()"
-                [saving]="busyTask() === task.id"
-                [timezone]="gamification.summary()?.timezone ?? 'Africa/Casablanca'"
-                (requested)="updateTask($event)"
-              />
-            } @empty {
-              <pq-empty-state
-                title="A little breathing room"
-                message="There are no tasks planned for this day. Choose another day to explore this week."
-                icon="calendar"
-              />
-            }</div
-        ></pq-card>
-        <pq-card
-          ><pq-section-heading
-            title="Daily deliverables"
-            subtitle="Expected outputs for the selected day"
-          />
+        }
+        <div class="task-list">
           @for (task of tasks(); track task.id) {
-            <div class="deliverable">
-              <span class="icon-tile"><pq-icon name="book" /></span>
-              <div>
-                <h3>{{ task.deliverable }}</h3>
-                <p>{{ task.title }}</p>
-              </div>
-            </div>
+            <pq-plan-task
+              [id]="'weekly-task-' + task.id"
+              tabindex="-1"
+              [compact]="true"
+              [task]="task"
+              [linkedGoals]="goalsForTask(task)"
+              [weekId]="week.weekId"
+              [planId]="week.id"
+              (managed)="manageTask($event, task)"
+              [focusedMinutes]="focusTimes()?.[week.weekId + ':' + task.id] ?? 0"
+              [interactive]="true"
+              [busy]="navigationBusy()"
+              [saving]="busyTask() === task.id"
+              [timezone]="gamification.summary()?.timezone ?? 'Africa/Casablanca'"
+              (requested)="updateTask($event)"
+            />
           } @empty {
-            <p class="muted small">No deliverables for this day.</p>
+            <pq-empty-state
+              title="A little breathing room"
+              message="No tasks planned for this day. Add a task or choose another day."
+              icon="calendar"
+            />
           }
-        </pq-card>
-      </div>
-      <div class="stack">
+        </div>
+      </pq-card>
+      <aside class="stack week-aside">
         <pq-weekly-goals
           [weekId]="week.weekId"
           [goals]="goals()"
@@ -270,92 +271,36 @@
           [error]="goalsError()"
           (retry)="loadGoals()"
         />
-        <pq-card class="workload"
-          ><span class="eyebrow">Protect your focus</span>
-          <h2>Room to do good work.</h2>
-          <div class="summary-row">
-            <span>Weekly capacity</span><strong>{{ durationText(week.capacityMinutes) }}</strong>
-          </div>
-          <div class="summary-row">
-            <span>Planned workload</span
-            ><strong>{{ durationText(week.workload.plannedMinutes) }}</strong>
-          </div>
-          <div class="summary-row">
-            <span>{{
-              week.workload.remainingMinutes < 0 ? 'Overallocated by' : 'Remaining capacity'
-            }}</span><strong [class.warning]="week.workload.overallocated">{{
-              durationText(
-                week.workload.remainingMinutes < 0
-                  ? -week.workload.remainingMinutes
-                  : week.workload.remainingMinutes
-              )
-            }}</strong>
-          </div>
-          <div class="summary-row">
-            <span>Actual research time</span
-            ><strong>{{ durationText(week.workload.actualMinutes) }}</strong>
-          </div>
-          <pq-progress
-            [value]="
-              week.capacityMinutes
-                ? (week.workload.plannedMinutes / week.capacityMinutes) * 100
-                : week.workload.plannedMinutes
-                  ? 100
-                  : 0
-            "
-            label="Estimated workload allocation"
-          />
-          @if (week.workload.overallocated) {
-            <p class="warning">
-              This legacy week exceeds its planning capacity. You can complete tasks and record
-              actual time; reduce estimates or explicitly increase capacity before allocating new
-              work.
-            </p>
-          }
-          @if (week.workload.legacyCapacity) {
-            <p class="muted small">
-              This older plan has no stored capacity. The workspace default of 6 hours is shown;
-              existing estimates and progress are preserved.
-            </p>
-          }
-          <div class="summary-row">
-            <span>Potential XP</span><strong class="gold">{{ potentialXp() }}</strong>
-          </div>
-          <p>
-            Capacity limits estimated allocations. Actual research time is independent of this
-            budget. Potential XP is planned metadata; earned XP comes only from task completion.
-          </p></pq-card
-        >
         @if (week.notes) {
-          <pq-card
-            ><pq-section-heading title="Notes" />
-            <p class="plan-notes">{{ week.notes }}</p></pq-card
+          <pq-card density="compact"
+            ><details class="plan-notes">
+              <summary>Plan notes</summary>
+              <p>{{ week.notes }}</p>
+            </details></pq-card
           >
         }
-      </div>
+      </aside>
     </div>
   } @else if (!loading() && !detailLoading() && !error()) {
-    <pq-card
+    <pq-card density="compact"
       ><pq-empty-state
-        title="Your first week starts here."
+        title="Your week starts here"
         [message]="
           browsing()
-            ? 'No plan exists for ' +
+            ? 'No plan for ' +
               browsing()!.startDate +
               ' – ' +
               browsing()!.endDate +
-              '. Add a task to create it automatically, or start with an empty weekly plan.'
-            : 'Create a weekly plan, add a research task or import JSON to get started.'
+              '. Add a task or start an empty plan.'
+            : 'Create a weekly plan, add a task or import JSON.'
         "
         icon="calendar"
-        ><button class="button primary" (click)="newTask()">Add Research Task</button
-        ><button class="button" (click)="newPlan()">Create Weekly Plan</button
-        ><button class="button" (click)="importOpen.set(true)">Import JSON</button></pq-empty-state
+        ><button class="button primary small" (click)="newTask()">Add task</button
+        ><button class="button small" (click)="newPlan()">Create plan</button></pq-empty-state
       ></pq-card
     >
   }
 </div>
-
 @if (!plan() && selectedPeriod()) {
   <pq-weekly-goals
     class="unsaved-goals"

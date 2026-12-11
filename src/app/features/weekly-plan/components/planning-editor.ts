@@ -10,11 +10,12 @@ import {
   signal,
   untracked,
   viewChild,
+  afterNextRender,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
-import { PlanningApi } from '../services/planning-api';
+import { PlanningApi, watchPlanningChanges } from '../services/planning-api';
 import type {
   EditorRequest,
   PlanDraft,
@@ -25,7 +26,7 @@ import type {
   WorkloadDraft,
 } from '../models/planning.models';
 import type { SavedWeeklyPlan } from '../models/weekly-plan.models';
-import { durationText, rebaseTaskDraft } from '../models/planning.models';
+import { durationText, rebaseTaskDraft, planningLabels } from '../models/planning.models';
 import { WeeklyPlansApi } from '../services/weekly-plans.service';
 import { ResearchApi, researchError } from '../../../core/services/research-api';
 import { GamificationState } from '../../../core/services/gamification.service';
@@ -36,7 +37,21 @@ import { Loading } from '../../../shared/components/ui';
 import { DurationInput } from './duration-input';
 import { TaskFields } from './task-fields';
 import { GoalFields } from '../../goals/goal-fields';
-import { goalDraft, canonicalWeek, goalTypeLabel } from '../../goals/goal.models';
+import {
+  goalDraft,
+  linkedGoalDraft,
+  goalPeriod,
+  canonicalWeek,
+  goalTypeLabel,
+} from '../../goals/goal.models';
+import { TaskLinksPicker } from '../../goals/task-links-picker';
+import { Icon } from '../../../shared/components/icon/icon';
+import { FormValidation } from '../../../shared/components/form-validation';
+import { GoalDetails } from '../../goals/goal-details';
+import type { GoalTab } from '../../goals/goal-details';
+import { GoalPicker } from '../../goals/goal-picker';
+import { researchDate } from '../../../shared/formatting/research-format';
+import { Disclosure } from '../../../shared/components/disclosure';
 import type { GoalDraft, GoalChoice } from '../../goals/goal.models';
 import type { Goal } from '../../../core/services/research-api';
 import { GoalType, GoalStatus } from '../../../shared/models/domain.enums';
@@ -46,10 +61,23 @@ import { WorkloadEditor } from './workload-editor';
   selector: 'pq-planning-editor',
   standalone: true,
   providers: [ResearchReferences],
-  imports: [Loading, DurationInput, TaskFields, GoalFields, WorkloadEditor, ReferenceStatusNotice],
+  imports: [
+    Loading,
+    DurationInput,
+    TaskFields,
+    GoalFields,
+    WorkloadEditor,
+    ReferenceStatusNotice,
+    TaskLinksPicker,
+    Icon,
+    FormValidation,
+    GoalDetails,
+    GoalPicker,
+    Disclosure,
+  ],
   templateUrl: './planning-editor.html',
   styleUrl: './planning-editor.scss',
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
+  host: { '(window:beforeunload)': 'beforeUnload($event)', '(window:resize)': 'layoutDrawer()' },
 })
 export class PlanningEditor {
   private readonly accountAlive = privateCallbackActive();
@@ -62,6 +90,20 @@ export class PlanningEditor {
   private readonly destroy = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly request = this.api.request;
+  private readonly validation = viewChild(FormValidation);
+  readonly viewGoal = computed(() => (!this.request() ? this.api.details() : null));
+  readonly drawer = computed(() => !!this.viewGoal() || this.isGoal());
+  readonly expanded = signal(false);
+  readonly goalTab = signal<GoalTab>('overview');
+  readonly activityStatus = signal('');
+  private readonly goalScroll = new Map<string, number>();
+  readonly detailLoading = signal(false);
+  readonly detailError = signal('');
+  readonly dateLabel = researchDate;
+  readonly calendarTimezone = computed(() => this.calendar.summary()?.timezone ?? 'UTC');
+  private drawerOpener: HTMLElement | null = null;
+  private viewedGoalId = '';
+  private detailRequest?: Subscription;
   readonly busy = signal(false);
   readonly loading = signal(false);
   readonly dirty = signal(false);
@@ -105,12 +147,25 @@ export class PlanningEditor {
     ['create-goal', 'edit-goal'].includes(this.request()?.kind ?? ''),
   );
   readonly isGoalAction = computed(() => this.request()?.kind === 'goal-action');
+  readonly linksOnly = computed(
+    () => this.request()?.kind === 'edit-goal' && !!this.request()?.linksOnly,
+  );
+  readonly taskLinksOnly = computed(
+    () => this.request()?.kind === 'edit-task' && !!this.request()?.taskLinksOnly,
+  );
+  readonly intentLabel = computed(
+    () => planningLabels(this.request() ?? { kind: 'create-task' }).intent,
+  );
+  readonly confirmLabel = computed(
+    () => planningLabels(this.request() ?? { kind: 'create-task' }).confirm,
+  );
+  readonly period = goalPeriod;
   readonly isDeletion = computed(() => this.request()?.kind.startsWith('delete-') ?? false);
   readonly title = computed(
     () =>
       ({
         'create-goal': 'New goal',
-        'edit-goal': 'Edit goal',
+        'edit-goal': this.linksOnly() ? this.sourceGoal()?.title || 'Goal activities' : 'Edit goal',
         'goal-action':
           this.request()?.goalAction === 'complete'
             ? 'Validate goal'
@@ -120,7 +175,7 @@ export class PlanningEditor {
         'create-plan': 'New Weekly Plan',
         'edit-plan': 'Edit Weekly Plan',
         'create-task': 'New Research Task',
-        'edit-task': 'Edit Task',
+        'edit-task': this.taskLinksOnly() ? 'Link to goals' : 'Edit task',
         'duplicate-task': 'Duplicate Task',
         'move-task': 'Reschedule Task',
         workload: 'Manage Workload',
@@ -151,6 +206,44 @@ export class PlanningEditor {
   );
 
   constructor() {
+    this.api.dismissCurrent = () => {
+      if (!this.canDiscard()) return false;
+      this.close(false);
+      return true;
+    };
+    const resize = new ResizeObserver(() => this.layoutDrawer());
+    afterNextRender(() => {
+      for (const target of document.querySelectorAll('.topbar,.sidebar')) resize.observe(target);
+    });
+    this.destroy.onDestroy(() => {
+      resize.disconnect();
+      this.detailRequest?.unsubscribe();
+      this.api.dismissCurrent = null;
+    });
+    effect(() => {
+      const goal = this.viewGoal();
+      untracked(() => {
+        if (goal) {
+          if (this.viewedGoalId !== goal.id) {
+            this.viewedGoalId = goal.id;
+            this.activityStatus.set('');
+            this.goalTab.set('overview');
+            this.detailError.set('');
+          }
+          if (!this.dialog().nativeElement.open)
+            this.drawerOpener =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          if (!this.references.roadmap.ready() && !this.references.roadmap.loading())
+            this.references.roadmap.load();
+          queueMicrotask(() => {
+            if (this.accountAlive()) this.present();
+          });
+        }
+      });
+    });
+    watchPlanningChanges(() => {
+      if (this.api.details()) this.refreshDetails();
+    });
     this.destroy.onDestroy(() => {
       this.source.set(null);
       this.latest.set(null);
@@ -171,6 +264,7 @@ export class PlanningEditor {
       if (!this.busy()) {
         this.preview.set(null);
         this.lastProjection.set(null);
+        if (this.viewGoal()) this.refreshDetails();
       }
     });
     effect(() => {
@@ -222,6 +316,7 @@ export class PlanningEditor {
   }
   private begin(request: EditorRequest) {
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.validation()?.reset();
     this.source.set(request.plan ?? null);
     this.latest.set(null);
     this.context.set(null);
@@ -277,6 +372,16 @@ export class PlanningEditor {
           },
     );
     this.sourceGoal.set(request.goal ?? null);
+    if (this.isGoal() && request.goal) {
+      if (!this.drawerOpener) this.drawerOpener = this.opener;
+      if (this.viewedGoalId !== request.goal.id) {
+        this.viewedGoalId = request.goal.id;
+        this.activityStatus.set('');
+        this.goalTab.set('overview');
+      }
+      this.api.details.set(request.goal);
+      if (this.linksOnly()) this.goalTab.set('activities');
+    }
     this.latestGoal.set(null);
     this.goalResolutions.set([]);
     const scope = request.goalScope ?? GoalType.Research;
@@ -294,12 +399,21 @@ export class PlanningEditor {
           },
     );
     this.references.goals.load();
+    if (this.isGoal() || this.isPlan()) this.references.roadmap.load();
     if (this.isGoal() || this.isGoalAction()) this.loading.set(false);
     else this.loadContext(date);
     queueMicrotask(() => {
       if (!this.accountAlive()) return;
+      this.present();
       const dialog = this.dialog().nativeElement;
-      if (!dialog.open) dialog.showModal();
+      if (this.linksOnly())
+        dialog
+          .querySelector<HTMLButtonElement>('#goal-tab-activities')
+          ?.focus({ preventScroll: true });
+      if (this.isGoal() && !this.linksOnly())
+        dialog
+          .querySelector<HTMLInputElement>('[name="goal.title"]')
+          ?.focus({ preventScroll: true });
       if (request.focusGoals)
         requestAnimationFrame(() => {
           if (!this.accountAlive()) return;
@@ -373,6 +487,10 @@ export class PlanningEditor {
     this.changed();
     if (changedDate) this.loadContext(task.date);
   }
+  taskChangedLinks(goalIds: string[]) {
+    this.task.update((task) => ({ ...task, goalIds }));
+    this.changed();
+  }
   planChanged(fields: Partial<PlanDraft>) {
     if (Object.hasOwn(fields, 'capacityMinutes')) this.capacityEdited = true;
     this.plan.update((draft) => ({ ...draft, ...fields }));
@@ -381,6 +499,9 @@ export class PlanningEditor {
   goalChanged(goal: GoalDraft) {
     this.goal.set(goal);
     this.changed();
+  }
+  linksChanged(linkedTaskIds: string[]) {
+    this.goalChanged({ ...this.goal(), linkedTaskIds });
   }
   addGoal() {
     this.planChanged({
@@ -501,7 +622,9 @@ export class PlanningEditor {
           : {}),
       };
     if (this.isTask()) {
-      command.task = this.cleanTask(this.task());
+      command.task = this.taskLinksOnly()
+        ? { goalIds: this.task().goalIds ?? [] }
+        : this.cleanTask(this.task());
       if (request.kind !== 'edit-task')
         command.plan = { capacityMinutes: this.plan().capacityMinutes };
     }
@@ -509,7 +632,10 @@ export class PlanningEditor {
       command.plan = { capacityMinutes: this.plan().capacityMinutes };
     }
     if (this.isGoal()) {
-      command.goal = this.goal();
+      command.goal =
+        this.linksOnly() && this.sourceGoal()
+          ? linkedGoalDraft(this.sourceGoal()!, this.goal().linkedTaskIds ?? [])
+          : this.goal();
       if (this.sourceGoal()) {
         command.goalId = this.sourceGoal()!.id;
         command.goalVersion = this.sourceGoal()!.editVersion;
@@ -532,6 +658,14 @@ export class PlanningEditor {
   review(event?: Event) {
     event?.preventDefault();
     if (this.busy() || this.loading()) return;
+    if (!this.validation()?.validate()) return;
+    if (
+      this.taskLinksOnly() &&
+      (!this.references.goals.ready() || this.task().goalIds === undefined)
+    ) {
+      this.error.set('Load the existing goal relationships before reviewing links.');
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     this.commandRequest = this.api
@@ -564,7 +698,11 @@ export class PlanningEditor {
             'Planning changes saved. Earned XP and task history were preserved.',
             'success',
           );
-          this.close();
+          if (this.request()?.kind === 'create-goal') this.close();
+          else if (this.api.details()) {
+            this.returnToView();
+            this.refreshDetails();
+          } else this.close();
         },
         error: (error: unknown) => {
           this.busy.set(false);
@@ -706,16 +844,45 @@ export class PlanningEditor {
   }
   cancel(event?: Event) {
     event?.preventDefault();
-    if (this.busy()) return;
-    if (this.dirty() && !window.confirm('Discard unsaved planning changes?')) return;
+    if (!this.canDiscard()) return;
     this.close();
   }
-  private close() {
+  private canDiscard() {
+    return !this.busy() && (!this.dirty() || window.confirm('Discard unsaved planning changes?'));
+  }
+  cancelEditor() {
+    if (!this.canDiscard()) return;
+    if (this.api.details()) this.returnToView();
+    else this.close();
+  }
+  private returnToView() {
+    if (this.linksOnly()) this.goalTab.set('activities');
+    this.contextRequest?.unsubscribe();
+    this.validation()?.reset();
+    this.api.request.set(null);
+    this.dirty.set(false);
+    this.preview.set(null);
+    this.lastProjection.set(null);
+    queueMicrotask(() => {
+      if (this.accountAlive()) {
+        this.present();
+        this.dialog()
+          .nativeElement.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
+          ?.focus({ preventScroll: true });
+      }
+    });
+  }
+  private close(restore = true) {
     this.contextRequest?.unsubscribe();
     this.dialog().nativeElement.close();
     this.api.request.set(null);
+    this.api.details.set(null);
     this.dirty.set(false);
-    const opener = this.opener;
+    const opener = this.drawerOpener ?? this.opener;
+    this.drawerOpener = null;
+    this.viewedGoalId = '';
+    this.goalScroll.clear();
+    if (!restore) return;
     requestAnimationFrame(() =>
       this.accountAlive()
         ? (opener?.isConnected && opener.getClientRects().length && !opener.matches(':disabled')
@@ -745,5 +912,108 @@ export class PlanningEditor {
     this.toasts.show(this.error(), 'error');
     const code = (error as { error?: { code?: string } })?.error?.code;
     this.stale.set(code === 'STALE_RECORD' || code === 'STALE_PREVIEW');
+    const requestId = this.request()?.requestId;
+    requestAnimationFrame(() => {
+      if (this.accountAlive() && this.request()?.requestId === requestId)
+        this.validation()?.serverErrors(
+          (error as { error?: { details?: unknown } })?.error?.details,
+        );
+    });
+  }
+  editDetail() {
+    const goal = this.viewGoal();
+    if (goal) this.api.open('edit-goal', { goal });
+  }
+  linkDetail() {
+    const goal = this.viewGoal();
+    if (goal) this.api.open('edit-goal', { goal, linksOnly: true });
+  }
+  actionDetail(goalAction: 'complete' | 'reopen' | 'archive') {
+    const goal = this.viewGoal();
+    if (goal) this.api.open('goal-action', { goal, goalAction });
+  }
+  refreshDetails() {
+    const goal = this.api.details();
+    if (!goal) return;
+    this.detailRequest?.unsubscribe();
+    this.detailLoading.set(true);
+    this.detailError.set('');
+    this.detailRequest = this.research
+      .get<Goal[]>('goals')
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (goals) => {
+          this.detailLoading.set(false);
+          const current = goals.find((item) => item.id === goal.id);
+          if (this.api.details()?.id !== goal.id) return;
+          if (current) this.api.details.set(current);
+          else
+            this.detailError.set(
+              'This goal is no longer available. Close the drawer and refresh the page.',
+            );
+        },
+        error: () => {
+          this.detailLoading.set(false);
+          this.detailError.set(
+            'Goal details could not refresh. The last confirmed details are retained.',
+          );
+        },
+      });
+  }
+  layoutDrawer() {
+    if (this.drawer() && this.dialog().nativeElement.open) this.present();
+  }
+  private present() {
+    const dialog = this.dialog().nativeElement;
+    const drawer = this.drawer();
+    dialog.classList.toggle('pq-drawer', drawer);
+    const modal = !drawer || window.innerWidth <= 760;
+    const focused = dialog.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement)
+      : null;
+    const changing = dialog.open && dialog.matches(':modal') !== modal;
+    if (changing) dialog.close();
+    if (drawer) {
+      const header = document.querySelector('.topbar')?.getBoundingClientRect();
+      const sidebar = document.querySelector('.sidebar')?.getBoundingClientRect();
+      dialog.style.setProperty('--drawer-top', (header?.bottom ?? 56) + 'px');
+      dialog.style.setProperty(
+        '--drawer-left',
+        (window.innerWidth <= 760 ? 0 : (sidebar?.right ?? 224)) + 'px',
+      );
+    }
+    if (!dialog.open) {
+      if (modal) dialog.showModal();
+      else dialog.show();
+    }
+    if (changing) focused?.focus({ preventScroll: true });
+    if (this.viewGoal()) this.restoreGoalScroll();
+  }
+  rememberGoalScroll() {
+    const goal = this.viewGoal();
+    if (goal)
+      this.goalScroll.set(
+        goal.id + ':' + this.goalTab(),
+        this.dialog().nativeElement.querySelector('.pq-modal-body')?.scrollTop ?? 0,
+      );
+  }
+  restoreGoalScroll() {
+    const goal = this.viewGoal(),
+      body = this.dialog().nativeElement.querySelector('.pq-modal-body');
+    if (goal && body) body.scrollTop = this.goalScroll.get(goal.id + ':' + this.goalTab()) ?? 0;
+  }
+  chooseGoalTab(tab: GoalTab) {
+    this.rememberGoalScroll();
+    this.goalTab.set(tab);
+    requestAnimationFrame(() => {
+      if (this.accountAlive()) this.restoreGoalScroll();
+    });
+  }
+  escape(event: Event) {
+    if (this.drawer()) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancel();
+    }
   }
 }

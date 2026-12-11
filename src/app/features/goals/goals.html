@@ -1,11 +1,12 @@
-<pq-page-header
-  eyebrow="Research outcomes, connected"
-  title="Goals"
-  subtitle="Weekly, Monthly and Research Goals share one progress and validation system."
-  ><button class="button create-outline" (click)="planning.open('create-goal')">
+<header class="goals-heading">
+  <div>
+    <h1>Goals</h1>
+    <p class="muted small">Connect daily work to meaningful research outcomes.</p>
+  </div>
+  <button class="button small primary" (click)="planning.open('create-goal')">
     <pq-icon name="plus" />New goal
-  </button></pq-page-header
->
+  </button>
+</header>
 <div class="goal-type-tabs" role="group" aria-label="Goal type filters">
   @for (option of types; track option.value) {
     <button
@@ -19,19 +20,27 @@
   }
 </div>
 <div class="filters">
-  <label
-    >Search goals<input
+  <label class="goal-search">
+    <pq-icon name="search" />
+    <input
       type="search"
+      aria-label="Search goals"
+      placeholder="Search goals..."
       [value]="search()"
-      (input)="search.set(value($event))" /></label
-  ><label
-    >Status<select aria-label="Status" [value]="status()" (change)="status.set(value($event))">
-      <option value="">All statuses</option>
-      <option value="active">Active</option>
-      <option value="completed">Completed</option>
-      <option value="archived">Archived</option>
-    </select></label
-  >
+      (input)="search.set(value($event))"
+    />
+  </label>
+  <div class="filter-chips" role="group" aria-label="Goal status filters">
+    @for (option of statuses; track option.value) {
+      <button
+        type="button"
+        [attr.aria-pressed]="status() === option.value"
+        (click)="status.set(option.value)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
   @if (type() === 'weekly') {
     <label
       >Goal week<input type="date" [value]="periodWeek()" (change)="weekChanged($event)"

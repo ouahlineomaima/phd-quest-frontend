@@ -1,0 +1,366 @@
+<header class="activity-header">
+  <div>
+    <p class="eyebrow">Your research rhythm</p>
+    <h1>Activity</h1>
+    <p class="caption">Small steps, lasting progress.</p>
+  </div>
+</header>
+<div class="activity-layout">
+  <section
+    class="activity-stats"
+    aria-label="Streak and selected-year statistics"
+    [attr.aria-busy]="year.loading()"
+  >
+    @for (stat of stats(); track stat.label) {
+      <pq-stat [metric]="stat" density="compact" />
+    }
+  </section>
+  <pq-card density="compact">
+    <pq-section-heading
+      title="This week's streak"
+      density="compact"
+      subtitle="Sunday–Saturday · qualifying task activity"
+    />
+    @if (week.loading()) {
+      <pq-loading label="Loading current week" />
+    }
+    @if (week.error()) {
+      <p class="feedback" role="alert">
+        {{ week.error() }}
+        <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
+      </p>
+    }
+    <div class="streak-week">
+      @for (day of week.value()?.days ?? []; track day.date; let i = $index) {
+        <button
+          type="button"
+          class="week-day"
+          [class.qualifying]="day.streakEligible === true"
+          [class.selected]="selectedDate() === day.date"
+          [attr.data-period]="day.period"
+          [attr.aria-label]="dayLabel(day)"
+          [pqTooltip]="dayLabel(day)"
+          (click)="selectDate(day.date)"
+        >
+          <span>{{ weekdays[i] }}</span><pq-icon
+            [name]="day.streakEligible ? 'flame' : 'circle'"
+          /><span>{{ +day.date.slice(8) }}</span>
+        </button>
+      }
+    </div>
+  </pq-card>
+  <pq-card density="compact" data-section="heatmap">
+    <pq-section-heading
+      title="Research activity"
+      density="compact"
+      [subtitle]="'Recorded activity in ' + heatmapYear()"
+    >
+      <div class="period-control">
+        <button
+          type="button"
+          class="icon-button compact"
+          aria-label="Previous heatmap year"
+          pqTooltip="Previous year"
+          [disabled]="heatmapYear() <= minYear()"
+          (click)="changeHeatmapYear(-1)"
+        >
+          <pq-icon name="chevron-left" />
+        </button>
+        <select
+          aria-label="Heatmap year"
+          [value]="heatmapYear()"
+          (change)="heatmapYear.set(+$any($event.target).value)"
+        >
+          @for (year of heatmapYears(); track year) {
+            <option [value]="year" [selected]="year === heatmapYear()">{{ year }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="icon-button compact"
+          aria-label="Next heatmap year"
+          pqTooltip="Next year"
+          [disabled]="heatmapYear() >= maxYear()"
+          (click)="changeHeatmapYear(1)"
+        >
+          <pq-icon name="chevron-right" />
+        </button>
+      </div>
+    </pq-section-heading>
+    <div class="metric-tabs" role="group" aria-label="Heatmap metric">
+      @for (tab of metrics; track tab.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="metric() === tab.value"
+          (click)="metric.set(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+    @if (year.loading()) {
+      <pq-loading label="Loading yearly activity" />
+    }
+    @if (year.error()) {
+      <p class="feedback" role="alert">
+        {{ year.error() }}
+        <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
+      </p>
+    }
+    @if (year.value(); as value) {
+      <pq-activity-heatmap
+        [days]="value.range.days"
+        [metric]="metric()"
+        [selected]="selectedDate()"
+        [today]="today()"
+        [label]="'Activity in ' + heatmapYear()"
+        (dateSelected)="selectDate($event)"
+      />
+      @if (!value.summary.meta.availableFrom) {
+        <span class="caption unavailable-indicator">No retained history</span>
+      }
+    }
+  </pq-card>
+  <pq-card density="compact" data-section="calendar">
+    <pq-section-heading title="Streak calendar" density="compact">
+      <button class="button secondary compact" type="button" (click)="backToToday()">Today</button>
+    </pq-section-heading>
+    <div class="calendar-toolbar">
+      <div class="period-control">
+        <button
+          type="button"
+          class="icon-button compact"
+          aria-label="Previous calendar year"
+          pqTooltip="Previous calendar year"
+          [disabled]="calendarYear() <= minYear()"
+          (click)="changeCalendar(-12)"
+        >
+          <pq-icon name="chevron-left" />
+        </button>
+        <select
+          aria-label="Calendar year"
+          [value]="calendarYear()"
+          (change)="calendarYear.set(+$any($event.target).value)"
+        >
+          @for (year of calendarYears(); track year) {
+            <option [value]="year" [selected]="year === calendarYear()">{{ year }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="icon-button compact"
+          aria-label="Next calendar year"
+          pqTooltip="Next calendar year"
+          [disabled]="calendarYear() >= maxYear()"
+          (click)="changeCalendar(12)"
+        >
+          <pq-icon name="chevron-right" />
+        </button>
+      </div>
+      <div class="period-control">
+        <button
+          type="button"
+          class="icon-button compact"
+          aria-label="Previous month"
+          pqTooltip="Previous month"
+          [disabled]="calendarYear() === minYear() && calendarMonth() === 0"
+          (click)="changeCalendar(-1)"
+        >
+          <pq-icon name="chevron-left" />
+        </button>
+        <select
+          aria-label="Calendar month"
+          [value]="calendarMonth()"
+          (change)="calendarMonth.set(+$any($event.target).value)"
+        >
+          @for (month of months; track month; let i = $index) {
+            <option [value]="i" [selected]="i === calendarMonth()">{{ month }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="icon-button compact"
+          aria-label="Next month"
+          pqTooltip="Next month"
+          [disabled]="calendarYear() === maxYear() && calendarMonth() === 11"
+          (click)="changeCalendar(1)"
+        >
+          <pq-icon name="chevron-right" />
+        </button>
+      </div>
+    </div>
+    @if (calendar.loading()) {
+      <pq-loading label="Loading calendar" />
+    }
+    @if (calendar.error()) {
+      <p class="feedback" role="alert">
+        {{ calendar.error() }}
+        <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
+      </p>
+    }
+    <div
+      class="month-calendar"
+      role="group"
+      [attr.aria-label]="months[calendarMonth()] + ' ' + calendarYear()"
+    >
+      @for (weekday of weekdays; track weekday) {
+        <span class="weekday-label" aria-hidden="true">{{ weekday }}</span>
+      }
+      @if (calendar.value(); as value) {
+        @for (padding of calendarPadding(); track padding) {
+          <span aria-hidden="true"></span>
+        }
+        @for (day of value.days; track day.date) {
+          <button
+            type="button"
+            class="calendar-day"
+            [class.qualifying]="day.streakEligible === true"
+            [class.selected]="selectedDate() === day.date"
+            [class.today]="day.date === today()"
+            [attr.data-date]="day.date"
+            [attr.data-period]="day.period"
+            [attr.aria-label]="dayLabel(day)"
+            [attr.aria-pressed]="selectedDate() === day.date"
+            [pqTooltip]="dayLabel(day)"
+            (click)="selectDate(day.date)"
+          >
+            <span>{{ +day.date.slice(8) }}</span><pq-icon
+              [name]="day.streakEligible ? 'flame' : 'circle'"
+            />
+          </button>
+        }
+      }
+    </div>
+    <div class="calendar-legend" aria-label="Calendar states">
+      <span><pq-icon name="flame" />Qualifying</span>
+      <span><pq-icon name="circle" />Inactive</span>
+      <span><i data-period="no-history" aria-hidden="true"></i>Unavailable</span>
+      <span><i data-period="future" aria-hidden="true"></i>Future</span>
+    </div>
+    <section
+      class="day-details"
+      id="activity-day"
+      data-section="daily"
+      aria-label="Selected daily activity"
+    >
+      <pq-section-heading
+        density="compact"
+        [title]="date(selectedDate(), true)"
+        subtitle="Selected day"
+      />
+      @if (detail.loading()) {
+        <pq-loading label="Loading daily totals" />
+      }
+      @if (detail.error()) {
+        <p class="feedback" role="alert">
+          {{ detail.error() }}
+          <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
+        </p>
+      }
+      @if (detail.value(); as value) {
+        @if (value.day.metrics; as totals) {
+          <dl class="daily-totals">
+            <div>
+              <dt>XP earned</dt>
+              <dd>{{ totals.xpEarned }}</dd>
+            </div>
+            <div>
+              <dt>Tasks first completed</dt>
+              <dd>{{ totals.tasksCompleted }}</dd>
+            </div>
+            <div>
+              <dt>Measured Focus</dt>
+              <dd>{{ duration(totals.focusSeconds) }}</dd>
+            </div>
+            <div>
+              <dt>Streak eligibility</dt>
+              <dd>{{ value.day.streakEligible ? 'Qualifying activity' : 'Not recorded' }}</dd>
+            </div>
+          </dl>
+          @if (totals.goalValidations || totals.checkpointValidations) {
+            <p class="caption">
+              {{ totals.goalValidations }} goal and {{ totals.checkpointValidations }} checkpoint
+              first validations recorded.
+            </p>
+          }
+        } @else {
+          <p class="history-unavailable">
+            {{ status(value.day) }}
+          </p>
+        }
+      }
+      <div class="events-heading">
+        <h3>Recorded events</h3>
+        <select
+          aria-label="Event type"
+          [value]="eventType()"
+          (change)="filterEvents($any($event.target).value)"
+        >
+          @for (type of eventTypes; track type.value) {
+            <option [value]="type.value" [selected]="type.value === eventType()">
+              {{ type.label }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (events.loading()) {
+        <pq-loading label="Loading recorded events" />
+      }
+      @if (events.error()) {
+        <p class="feedback" role="alert">
+          {{ events.error() }}
+          <button class="text-link" type="button" (click)="api.invalidate()">Retry</button>
+        </p>
+      }
+      @if (events.value(); as value) {
+        <ul class="event-list">
+          @for (event of value.items; track event.id) {
+            <li>
+              <span class="event-icon"><pq-icon [name]="eventIcon(event.type)" /></span>
+              <div>
+                <strong>{{ event.label }}</strong><time [attr.datetime]="event.occurredAt">{{
+                  eventTime(event.occurredAt)
+                }}</time>
+              </div>
+              <span class="event-value">
+                @switch (event.type) {
+                  @case ('xp') {
+                    +{{ event.xpEarned }} XP
+                  }
+                  @case ('focus') {
+                    {{ duration(event.focusSeconds) }}
+                  }
+                  @case ('task') {
+                    First completion
+                  }
+                  @default {
+                    First validation
+                  }
+                }
+              </span>
+            </li>
+          } @empty {
+            <li>
+              <pq-empty-state
+                density="compact"
+                title="No retained events"
+                message="No recorded events for this filter."
+                icon="calendar"
+              />
+            </li>
+          }
+        </ul>
+        <pq-pagination
+          entity="events"
+          [total]="value.pagination.total"
+          [page]="page()"
+          [size]="pageSize()"
+          [sizes]="[5, 10, 20, 50]"
+          [disabled]="events.loading()"
+          (pageChanged)="page.set($event)"
+          (sizeChanged)="resizeEvents($event)"
+        />
+      }
+    </section>
+  </pq-card>
+</div>

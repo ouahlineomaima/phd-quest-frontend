@@ -57,7 +57,7 @@ export class WeeklyPlansApi {
   }
 }
 
-export function planError(error: unknown): PlanError {
+export function planError(error: unknown, input?: unknown): PlanError {
   if (!(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500) {
     return {
       message: 'The backend is unavailable. Check that Docker is running, then try again.',
@@ -88,7 +88,7 @@ export function planError(error: unknown): PlanError {
       if (!entry || typeof entry !== 'object') continue;
       const item = entry as Record<string, unknown>;
       const field = typeof item.field === 'string' ? item.field : 'plan';
-      const message =
+      let message =
         typeof item.message === 'string'
           ? item.message
           : Array.isArray(item.rules)
@@ -100,6 +100,17 @@ export function planError(error: unknown): PlanError {
                 )
                 .join(' ')
             : 'Check this field.';
+      if (input && Array.isArray(item.rules) && !item.rules.includes('whitelistValidation')) {
+        const parts = field.replace(/^importedPlan\./, '').split('.');
+        let value: unknown = input;
+        for (const part of parts)
+          value =
+            value && typeof value === 'object'
+              ? (value as Record<string, unknown>)[part]
+              : undefined;
+        if (value === undefined || value === null)
+          message = 'Missing required field. Add ' + parts.at(-1) + ' using the documented format.';
+      }
       details.push({ field, message });
     }
   return {

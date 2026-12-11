@@ -33,6 +33,7 @@ export interface SkillCategory {
   archivedAt: string | null;
 }
 export interface AssociationInput {
+  levelId?: string;
   sourceType: SkillSourceType;
   sourceId: string;
   targetLevel: TargetSkillLevel | null;

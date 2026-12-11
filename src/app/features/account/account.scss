@@ -1,0 +1,140 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.account-grid {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 960px;
+}
+h2,
+.section-heading,
+.credential-row,
+dd,
+.method {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+h2 {
+  font-size: var(--text-emphasis);
+}
+h2 pq-icon {
+  color: var(--primary-text);
+}
+.section-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.actions {
+  justify-content: flex-end;
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+.profile-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-16);
+  margin-block: var(--space-16);
+}
+.profile-fields > div {
+  min-width: 0;
+}
+dt,
+.small,
+.session p {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+dd {
+  margin: var(--space-4) 0 0;
+  min-height: var(--control-sm);
+  overflow-wrap: anywhere;
+}
+dd span {
+  min-width: 0;
+}
+.methods {
+  display: grid;
+  gap: var(--space-8);
+  margin-block: var(--space-16);
+}
+.method {
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  flex-wrap: wrap;
+}
+.method pq-badge {
+  margin-left: auto;
+}
+.connection-note {
+  margin-top: var(--space-12);
+}
+.credentials {
+  margin-block: var(--space-16);
+}
+.credential-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.credential-row input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 380px;
+}
+.credential-row .button {
+  min-height: var(--control-touch);
+}
+.session {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  padding-block: var(--space-12);
+  border-bottom: 1px solid var(--border);
+}
+.session > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.session > pq-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.session strong {
+  font-size: var(--text-body);
+  margin-right: var(--space-8);
+}
+.session p {
+  margin-top: var(--space-4);
+  line-height: 1.6;
+}
+.other-heading {
+  font-size: var(--text-body);
+  margin-top: var(--space-16);
+}
+.pq-modal {
+  width: min(480px, calc(100vw - 24px));
+}
+.pq-modal-body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+}
+.pq-modal-body label {
+  display: block;
+}
+@media (max-width: 600px) {
+  .profile-fields {
+    grid-template-columns: 1fr;
+  }
+  .session > pq-icon {
+    display: none;
+  }
+  .icon-button {
+    min-height: var(--control-touch);
+    min-width: var(--control-touch);
+  }
+}

@@ -3,45 +3,61 @@ import { Component, computed, effect, input, output, signal } from '@angular/cor
 import { DurationInput } from './duration-input';
 import type { GoalChoice } from '../../goals/goal.models';
 import { GoalPicker } from '../../goals/goal-picker';
+import { Disclosure } from '../../../shared/components/disclosure';
+import { Switch } from '../../../shared/components/switch';
 import type { SavedTask } from '../models/weekly-plan.models';
 import type { TaskDraft } from '../models/planning.models';
 import { suggestedXp } from '../models/planning.models';
 @Component({
   selector: 'pq-task-fields',
   standalone: true,
-  imports: [DurationInput, GoalPicker],
-  template: `<div class="stack">
+  imports: [DurationInput, GoalPicker, Disclosure, Switch],
+  template: `<div class="stack compact-form">
     <label
       >Task title<input
+        [name]="prefix() + '.title'"
         required
         maxlength="160"
         [value]="draft().title"
         (input)="patch({ title: value($event) })"
     /></label>
-    <label
-      >Scheduled date<input
-        type="date"
-        required
-        [value]="draft().date"
-        [readOnly]="dateReadonly()"
-        [min]="minDate()"
-        [max]="maxDate()"
-        (input)="patch({ date: value($event) })"
-    /></label>
-    @if (dateReadonly()) {
-      <p class="muted small">Use Reschedule Task to change its date safely.</p>
-    }
-    <pq-duration-input
-      [value]="draft().estimatedMinutes"
-      [disabled]="protectedEstimate()"
-      (changed)="estimate($event)"
-    />
+    <div class="form-grid">
+      <div class="scheduled-field">
+        <label
+          >Scheduled date<input
+            [name]="prefix() + '.date'"
+            type="date"
+            required
+            [value]="draft().date"
+            [readOnly]="dateReadonly()"
+            [min]="minDate()"
+            [max]="maxDate()"
+            [attr.aria-describedby]="'task-date-help-' + key()"
+            (input)="patch({ date: value($event) })"
+        /></label>
+        <p class="date-help" [id]="'task-date-help-' + key()">
+          {{
+            dateReadonly()
+              ? 'Use Reschedule Task to change its date safely.'
+              : 'Choose the day for this task.'
+          }}
+        </p>
+      </div>
+      <pq-duration-input
+        [compact]="true"
+        [fieldName]="prefix() + '.estimatedMinutes'"
+        [value]="draft().estimatedMinutes"
+        [disabled]="protectedEstimate()"
+        (changed)="estimate($event)"
+      />
+    </div>
     @if (protectedEstimate()) {
       <p class="muted small">The task is no longer pending; its estimated duration is protected.</p>
     }
     <div class="reward-row">
       <label
         >XP reward<input
+          [name]="prefix() + '.xpReward'"
           type="number"
           required
           min="0"
@@ -65,23 +81,36 @@ import { suggestedXp } from '../models/planning.models';
     }
     <label
       >Description (optional)<textarea
-        rows="3"
+        [name]="prefix() + '.description'"
+        rows="2"
         maxlength="2000"
         [value]="draft().description || ''"
         (input)="patch({ description: value($event) })"
       ></textarea>
     </label>
-    <pq-goal-picker
-      [goals]="goals()"
-      [selected]="draft().goalIds"
-      [date]="draft().date"
-      (changed)="patch({ goalIds: $event })"
-    />
-    <details>
+    <details pqDisclosure>
+      <summary>
+        Contributing goals
+        <span class="disclosure-count">{{ draft().goalIds?.length || 0 }} selected</span>
+      </summary>
+      <div class="pq-disclosure-body">
+        <pq-goal-picker
+          [embedded]="true"
+          [scrollable]="false"
+          [goals]="goals()"
+          [disabled]="draft().goalIds === undefined"
+          [selected]="draft().goalIds"
+          [date]="draft().date"
+          (changed)="patch({ goalIds: $event })"
+        />
+      </div>
+    </details>
+    <details pqDisclosure>
       <summary>Additional task details</summary>
-      <div class="stack additional">
+      <div class="stack pq-disclosure-body">
         <label
           >Priority<select
+            [name]="prefix() + '.priority'"
             aria-label="Priority"
             [value]="draft().priority"
             (change)="priority($event)"
@@ -91,15 +120,14 @@ import { suggestedXp } from '../models/planning.models';
             <option value="high">High</option>
           </select></label
         >
-        <label class="check-option"
-          ><input
-            type="checkbox"
-            [checked]="draft().isOptional"
-            (change)="patch({ isOptional: checked($event) })"
-          />Optional task</label
-        >
+        <pq-switch
+          label="Optional task"
+          [checked]="draft().isOptional"
+          (changed)="patch({ isOptional: $event })"
+        />
         <label
           >Expected deliverable<input
+            [name]="prefix() + '.deliverable'"
             maxlength="500"
             [value]="draft().deliverable"
             (input)="patch({ deliverable: value($event) })"
@@ -123,6 +151,30 @@ import { suggestedXp } from '../models/planning.models';
       .additional {
         padding-top: 14px;
       }
+      .stack {
+        gap: var(--space-12);
+      }
+      .form-grid {
+        align-items: start;
+      }
+      .date-help {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: var(--text-caption);
+        font-weight: 400;
+        line-height: 1.5;
+      }
+      .scheduled-field {
+        padding-top: calc(var(--text-caption) * 1.6 + 6px);
+      }
+      .scheduled-field input {
+        height: max(var(--control-md), calc(1.6em + 18px));
+      }
+      @media (max-width: 600px) {
+        .scheduled-field input {
+          height: max(var(--control-touch), calc(1.6em + 18px));
+        }
+      }
       .goal-options {
         max-height: 220px;
         overflow: auto;
@@ -142,16 +194,12 @@ import { suggestedXp } from '../models/planning.models';
         color: var(--muted);
         font-size: 10px;
       }
-      summary {
-        cursor: pointer;
-        color: var(--primary-text);
-        font-size: 12px;
-      }
     `,
   ],
 })
 export class TaskFields {
   readonly draft = input.required<TaskDraft>();
+  readonly prefix = input('task');
   readonly key = input.required<string>();
   readonly existing = input<SavedTask | null>(null);
   readonly initiallyCustom = input(false);

@@ -14,11 +14,12 @@ import {
   Card,
   EmptyState,
   Loading,
-  PageHeader,
   Progress,
   SectionHeading,
 } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
+import { ActionMenu } from '../../shared/components/action-menu';
+import { Tooltip } from '../../shared/components/tooltip';
 import { PlanTask } from './components/plan-task';
 import { planError, WeeklyPlansApi } from './services/weekly-plans.service';
 import { weekDates } from './models/weekly-plan.models';
@@ -47,13 +48,14 @@ import type {
     Card,
     EmptyState,
     Loading,
-    PageHeader,
     Progress,
     SectionHeading,
     Icon,
     PlanTask,
     ImportDialog,
     WeeklyGoals,
+    ActionMenu,
+    Tooltip,
   ],
   templateUrl: './weekly-plan.html',
   styleUrl: './weekly-plan.scss',
@@ -164,14 +166,50 @@ export class WeeklyPlan {
   readonly potentialXp = computed(
     () => this.plan()?.tasks.reduce((sum, task) => sum + task.xpReward, 0) ?? 0,
   );
+  readonly navigationBusy = computed(
+    () => this.loading() || this.detailLoading() || !!this.busyTask(),
+  );
+  readonly planActions = computed(() => [
+    { id: 'edit-plan', label: 'Edit plan', icon: 'edit', disabled: this.navigationBusy() },
+    { id: 'workload', label: 'Manage workload', icon: 'clock', disabled: this.navigationBusy() },
+    {
+      id: 'delete-plan',
+      label: 'Delete plan',
+      icon: 'trash',
+      danger: true,
+      disabled: this.navigationBusy(),
+    },
+  ]);
+  readonly dayStats = computed(() =>
+    this.dates().map((date) => {
+      const tasks = this.plan()?.tasks.filter((task) => task.date === date) ?? [];
+      const completed = tasks.filter((task) => task.status === TaskStatus.Completed).length;
+      return {
+        total: tasks.length,
+        completed,
+        percentage: tasks.length ? Math.round((100 * completed) / tasks.length) : 0,
+      };
+    }),
+  );
+  planAction(action: string) {
+    if (action === 'edit-plan' || action === 'workload' || action === 'delete-plan')
+      this.managePlan(action);
+  }
+  offsetWeek(direction: number) {
+    const week = this.selectedPeriod();
+    if (!week || this.navigationBusy()) return;
+    const date = new Date(week + 'T12:00:00Z');
+    date.setUTCDate(date.getUTCDate() + direction * 7);
+    this.browseTo(date.toISOString().slice(0, 10));
+  }
   constructor() {
     this.route.queryParamMap
       .pipe(
-        map((params) => params.get('week')),
+        map((params) => [params.get('week'), params.get('weekId'), params.get('task')].join('|')),
         distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((id) => this.loadWeeks(id ?? undefined));
+      .subscribe(() => this.loadWeeks(this.route.snapshot.queryParamMap.get('week') ?? undefined));
     watchPlanningChanges(() => {
       if (this.skipPlanningEvent) {
         this.skipPlanningEvent = false;
@@ -196,6 +234,8 @@ export class WeeklyPlan {
           this.weeks.set(weeks);
           this.loading.set(false);
           const id =
+            weeks.find((week) => week.weekId === this.route.snapshot.queryParamMap.get('weekId'))
+              ?.id ??
             weeks.find((week) => week.id === (preferredId ?? this.selectedId()))?.id ??
             this.currentWeek()?.id ??
             weeks[0]?.id;
@@ -216,7 +256,11 @@ export class WeeklyPlan {
   }
   selectWeek(id: string, preserve = false, requestedDate?: string) {
     if (this.busyTask()) return;
+    this.browseRequest?.unsubscribe();
     this.browsing.set(null);
+    this.browseDate.set(
+      requestedDate ?? this.weeks().find((week) => week.id === id)?.startDate ?? '',
+    );
     this.message.set('');
     this.xpAwarded.set(0);
     this.detailRequest?.unsubscribe();
@@ -240,6 +284,17 @@ export class WeeklyPlan {
             );
           else if (!preserve) this.selected.set(Math.max(0, this.todayIndex()));
           this.detailLoading.set(false);
+          const taskId = this.route.snapshot.queryParamMap.get('task');
+          const task = snapshot.plan.tasks.find((item) => item.id === taskId);
+          if (task) {
+            this.selected.set(Math.max(0, weekDates(snapshot.plan.startDate).indexOf(task.date)));
+            setTimeout(() => {
+              if (this.destroyRef.destroyed) return;
+              const row = document.getElementById('weekly-task-' + task.id);
+              row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              row?.focus({ preventScroll: true });
+            }, 0);
+          }
         },
         error: (error) => {
           this.detailLoading.set(false);
@@ -255,10 +310,7 @@ export class WeeklyPlan {
   }
   jumpToToday() {
     if (this.loading() || this.detailLoading() || this.busyTask()) return;
-    const week = this.currentWeek();
-    if (!week) return;
-    if (this.plan()?.id !== week.id) this.selectWeek(week.id);
-    else this.selectDay(this.todayIndex());
+    if (this.today()) this.browseTo(this.today()!);
   }
   changeWeek(event: Event) {
     this.selectWeek((event.target as HTMLSelectElement).value);
@@ -358,6 +410,7 @@ export class WeeklyPlan {
         task,
         date: task.date,
         focusGoals: kind === 'link-goal',
+        taskLinksOnly: kind === 'link-goal',
       });
   }
   managePlan(kind: 'edit-plan' | 'workload' | 'delete-plan') {
@@ -366,15 +419,22 @@ export class WeeklyPlan {
   }
   browseWeek(event: Event) {
     const date = (event.target as HTMLInputElement).value;
+    this.browseTo(date);
+  }
+  browseTo(date: string) {
+    if (!date || this.navigationBusy()) return;
     this.browseDate.set(date);
     this.browseRequest?.unsubscribe();
-    if (!date || this.busyTask()) return;
+    this.detailRequest?.unsubscribe();
+    this.detailLoading.set(true);
+    this.error.set(null);
     this.browseRequest = this.planning
       .context(date)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (context) => {
           if (context.plan) {
+            this.browseRequest = undefined;
             this.selectWeek(context.plan.id, false, date);
           } else {
             this.detailRequest?.unsubscribe();
@@ -385,7 +445,10 @@ export class WeeklyPlan {
             this.detailLoading.set(false);
           }
         },
-        error: (error) => this.error.set(planError(error)),
+        error: (error) => {
+          this.detailLoading.set(false);
+          this.error.set(planError(error));
+        },
       });
   }
 }

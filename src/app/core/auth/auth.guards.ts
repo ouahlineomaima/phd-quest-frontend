@@ -29,7 +29,15 @@ export const journeyGuard: CanActivateFn = (_route, target) => {
     state = auth.state();
   return state.kind === 'authenticated' &&
     state.initialization.state === 'not_requested' &&
-    !/^\/app\/(setup|account)(?:[/?]|$)/.test(target.url)
+    !/^\/app\/(setup|account|settings|help)(?:[/?]|$)/.test(target.url)
     ? router.createUrlTree(['/app/setup'])
     : true;
+};
+export const initializationGuard: CanActivateFn = async () => {
+  const auth = inject(AuthSession),
+    router = inject(Router);
+  await auth.refreshAccount();
+  const state = auth.state();
+  if (state.kind !== 'authenticated') return router.parseUrl('/auth/access');
+  return state.initialization.canInitialize || router.parseUrl('/app/dashboard');
 };

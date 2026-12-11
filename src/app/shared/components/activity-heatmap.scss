@@ -1,0 +1,127 @@
+﻿:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+  --minimum-cell: 12px;
+  --gap: 4px;
+}
+.heatmap-scroll {
+  overflow-x: auto;
+  padding: 3px 3px 8px;
+}
+.heatmap {
+  --row-size: max(
+    var(--minimum-cell),
+    clamp(12px, calc((100cqw - 38px) / var(--weeks) - var(--gap)), 22px)
+  );
+  display: grid;
+  grid-template-columns: 28px repeat(var(--weeks), minmax(var(--minimum-cell), 1fr));
+  gap: var(--gap);
+  width: 100%;
+  min-width: calc(28px + var(--weeks) * (var(--minimum-cell) + var(--gap)));
+}
+.heatmap.compact {
+  --row-size: max(
+    var(--minimum-cell),
+    clamp(12px, calc((100cqw - 38px) / var(--weeks) - var(--gap)), 18px)
+  );
+}
+.week-column,
+.weekday-labels {
+  display: grid;
+  grid-template-rows: 20px repeat(7, var(--row-size));
+  gap: var(--gap);
+  min-width: 0;
+}
+.weekday-labels {
+  color: var(--muted);
+  font-size: 10px;
+}
+.weekday-labels span {
+  display: flex;
+  align-items: center;
+}
+.month-label {
+  font-size: 10px;
+  line-height: 20px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.heat-cell,
+.padding-cell {
+  width: 100%;
+  height: var(--row-size);
+  border-radius: 3px;
+}
+.heat-cell {
+  display: inline-block;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  padding: 0;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+.heat-cell[data-level='1'] {
+  background: color-mix(in srgb, var(--success) 28%, var(--surface));
+}
+.heat-cell[data-level='2'] {
+  background: color-mix(in srgb, var(--success) 48%, var(--surface));
+}
+.heat-cell[data-level='3'] {
+  background: color-mix(in srgb, var(--success) 73%, var(--surface));
+}
+.heat-cell[data-level='4'] {
+  background: var(--success);
+}
+.heat-cell[data-period='before-history'],
+.heat-cell[data-period='no-history'] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 2px,
+    var(--border) 2px,
+    var(--border) 3px
+  );
+  border-style: dashed;
+}
+.heat-cell[data-period='future'] {
+  background: transparent;
+  border-style: dotted;
+  opacity: 0.6;
+}
+.heat-cell.today {
+  border-color: var(--primary);
+}
+.heat-cell.selected {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 1px;
+}
+.heat-cell:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  margin-top: var(--space-8);
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.heat-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.heat-legend .heat-cell {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  cursor: default;
+  border-radius: 2px;
+}
+@media (pointer: coarse) {
+  :host {
+    --minimum-cell: 24px;
+  }
+}

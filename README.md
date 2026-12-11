@@ -1,25 +1,32 @@
 # PhD Quest frontend
 
+**Feature 4 is closed locally: all 43 original checks, 14 refinements and 22 final manual checks passed (user validated).** See [final acceptance](docs/feature-4/FINAL-ACCEPTANCE.md) and the sibling backend production release plan. Normal local UX demo is restored on 4200/3000; the social acceptance dataset is retained. Publication and production rollout require separate authorization.
+
+**Feature 3.13: all ten UX/UI reviews and refinements are accepted locally.**
+[Final acceptance and release notes](docs/feature-3.13/FINAL-ACCEPTANCE.md),
+[consolidated Design System](docs/feature-3.13/DESIGN-SYSTEM.md) and
+[isolated UX demo](docs/feature-3.13/UX-DEMO.md). Production publication/upgrade is a separate action.
+
 [Cloudflare Pages production operations](docs/deployment/README.md) — **Feature 3.12 is completed and user accepted.** See [production closure](docs/deployment/RELEASE-STATUS.md).
 
 Angular 22 standalone/signals frontend for an authenticated PhD research workspace. Supported runtime: Node.js 24.15+ within 24.x, declared in package engines and `.nvmrc`. The [NestJS/MongoDB backend](https://github.com/ouahlineomaima/phd-quest-backend) supplies authoritative records, native email/password and Google authentication, and workspace-scoped research. **https://phd-quest.pages.dev is the authoritative daily application**, with same-origin `/api` through Pages Functions to Render and Atlas. Local 4200/3000 configuration remains preserved for development; local research copies must not overwrite production.
 
 ## Features and navigation
 
-| Route                                              | Purpose                                                                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `/dashboard`                                       | Current week, research and achievement summaries                                                           |
-| `/weekly-plan`                                     | Manual Sunday-start plans, objectives/tasks, workload budgets, safe JSON merge, completion and time        |
-| `/focus`                                           | Manual-control server timer, timestamp recovery, saved sessions, corrections and explicit time application |
-| `/supervisor-meetings`, `/supervisor-meetings/:id` | Profiles, meeting notes, actions, history and linked activity                                              |
-| `/skills`                                          | Categories, prerequisites, evidence, manual proficiency/history and readiness                              |
-| `/roadmap`                                         | Independent Level 0 Preparation Camp plus twelve chapters, imports, editable titles and manual validation  |
-| `/goals`                                           | Cross-week task links, derived progress, manual completion/reopening and archive                           |
-| `/achievements`                                    | Persisted awards and explicit eligibility reconciliation                                                   |
-| `/settings`                                        | Appearance and guarded backup export/preview/restore                                                       |
-| `/help`                                            | Onboarding, workflow guide, planning prompts and JSON examples                                             |
+| Route                                              | Purpose                                                                                                              |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard`                                       | Current week, research and achievement summaries                                                                     |
+| `/weekly-plan`                                     | Manual Sunday-start plans, objectives/tasks, workload budgets, safe JSON merge, completion and time                  |
+| `/focus`                                           | Manual-control server timer, timestamp recovery, saved sessions, corrections and explicit time application           |
+| `/supervisor-meetings`, `/supervisor-meetings/:id` | Profiles, meeting notes, actions, history and linked activity                                                        |
+| `/skills`                                          | Categories, prerequisites, evidence, manual proficiency/history and readiness                                        |
+| `/roadmap`                                         | Separate Preparation Camp, configurable years/levels, guarded management, future goal planning and manual validation |
+| `/goals`                                           | Cross-week task links, derived progress, manual completion/reopening and archive                                     |
+| `/achievements`                                    | Permanent awards, authoritative progress and automatic synchronization                                               |
+| `/settings`                                        | Appearance and guarded backup export/preview/restore                                                                 |
+| `/help`                                            | Onboarding, workflow guide, planning prompts and JSON examples                                                       |
 
-The root redirects to Dashboard; unknown routes show a styled 404. Shell/pages are lazy-loaded. Task/goal/checkpoint progress does not automatically confirm goals, checkpoints, skill proficiency or meeting-action status, and Focus does not automatically complete tasks or award XP.
+The public root serves the landing page. Authenticated research uses /app; the listed legacy aliases redirect there, and unknown research routes show a styled 404. Shell/pages are lazy-loaded. Task/goal/checkpoint progress does not automatically confirm goals, checkpoints, skill proficiency or meeting-action status, and Focus does not automatically complete tasks or award XP.
 
 Weekly tasks and Focus share one backend-persisted manual timer. It continues across tab switches, inactivity, closed browsers, network loss and computer sleep until explicit Pause or Stop. Reopening restores the same session from its server timestamp. Stopped sessions retain measured duration and allow corrected whole minutes before explicit application. Historical Focus applications remain separate; new confirmed applications add to task actual minutes. See the backend [Focus guide](https://github.com/ouahlineomaima/phd-quest-backend/blob/main/docs/FOCUS.md) for recovery and compatibility details.
 
@@ -50,6 +57,8 @@ Skills/Meetings pages own navigation/filter/selection state; page-scoped facades
 The backend protects existing records with quoted `If-Match` versions. Missing/stale versions return 428/409; the UI retains drafts and never silently retries with a new token. Refresh open editors after restore. Checkpoint associations combine public IDs with immutable identities; legacy identity-less links remain unverified until explicitly removed/saved/relinked. Manual proficiency/history and manual actions remain independent.
 
 ## Themes and accessibility
+
+Review 10 organizes Manage account into Profile, Connected Accounts, and Security & Sessions. Names use explicit focused editors; email, verification and ownership remain read-only. Journey setup is visible only when the authoritative initialization status permits it; Settings retains backup restoration. Help & Guide is searchable by topic and retains the AI Agent Toolkit and downloads.
 
 Application notifications share one top-right toast host and `ToastService`. Existing feature signals use the shared notification adapter; command handlers can call the same service directly. Success messages dismiss after six seconds, informational messages after ten seconds, and errors stay until dismissed. Hover and keyboard focus pause expiration. The host remains usable above native action dialogs and fits both themes and mobile screens. Field validation, recovery actions and conflict inspection remain beside their forms.
 
@@ -91,3 +100,19 @@ The Node 24 GitHub Actions workflow runs `npm ci` and `npm run verify` without p
 Manual planning uses one shared editor from Weekly Plan and the global Quick create menu (New task, New weekly plan, New goal). Weekly, Monthly and Research Goals use the same cards, editor, details and management actions. Weekly Goals sit beside daily focus; broader goals contributing through the week's tasks start collapsed. Goals can exist before a plan. Filters select scope, period and status. Out-of-period task associations and rescheduling require explicit eligible promotion or unlinking; validation remains manual.
 
 Task cards expose actions through a three-dot menu, description editing through Edit task, and independently collapsible Deliverable & linked goals sections expanded by default. Shared violet-outline creation controls and responsive execution controls preserve timer continuity. Planning retains precise duration inputs, advisory XP/custom rewards, protected history and atomic workload adjustments. Legacy JSON `objectives` remains the v1 transport for Weekly Goal titles; no new root `goals` property is accepted. Version-1 restore previews disclose deterministic legacy migration and preserve source history. See Help → Weekly planning and the backend backup guide for recovery instructions.
+
+## Activity review — Feature 3.14
+
+Feature 3.14 adds the local [Activity page, streak calendar and shared heatmaps](docs/feature-3.14/ACTIVITY.md),
+including independent date navigation and recorded-history coverage. Production publication
+remains deferred. Feature 3.14 and its navigation refinements are completed and manually
+accepted locally; see the acceptance record linked above.
+
+## Deferred improvements
+
+- Personal Settings & Customization: password changes and permanent account deletion. Existing forgot-password recovery and session revocation remain supported.
+- Every future feature, fix or UX change requires the same-cycle Help & Guide impact assessment and report required by AGENTS.md.
+
+## Local closure and release policy
+
+Feature 3.13 is closed locally, including the complete AI Agent Toolkit content audit on 7 December 2026. ChatGPT, Claude and Gemini are examples of compatible agents; copied prompts do not require a particular platform. Production deployment is intentionally deferred. Continue development on main with uncommitted changes until explicit commit approval; commit, push, PR, merge and deployment each require explicit approval.

@@ -1,4 +1,5 @@
 import { TaskStatus } from '../../../shared/models/domain.enums';
+import type { ResourceImportPreview, ResourceResolutions } from '../../resources/resource.models';
 import type { Goal } from '../../../core/services/research-api';
 import type { GoalDraft } from '../../goals/goal.models';
 import type { GoalType } from '../../../shared/models/domain.enums';
@@ -57,9 +58,10 @@ export interface WorkloadDraft {
   estimates?: { taskId: string; estimatedMinutes: number }[];
 }
 export interface PlanningCommand {
+  resourceResolutions?: ResourceResolutions;
   requestId: string;
   kind: PlanningKind | GoalPlanningKind;
-  goal?: GoalDraft;
+  goal?: GoalDraft | Pick<GoalDraft, 'title' | 'linkedTaskIds'>;
   goalId?: string;
   goalVersion?: string;
   goalAction?: 'complete' | 'reopen' | 'archive';
@@ -85,6 +87,7 @@ export interface PlanningCommand {
   confirmation?: string;
 }
 export interface PlanningPreview {
+  resourceImport?: ResourceImportPreview | null;
   command: PlanningCommand;
   revision: number;
   digest: string;
@@ -131,6 +134,8 @@ export interface PlanningContext {
   plan: SavedWeeklyPlan | null;
 }
 export interface EditorRequest {
+  taskLinksOnly?: boolean;
+  linksOnly?: boolean;
   kind: Exclude<PlanningKind, 'import'> | GoalPlanningKind;
   goal?: Goal;
   goalAction?: 'complete' | 'reopen' | 'archive';
@@ -142,6 +147,52 @@ export interface EditorRequest {
   date?: string;
   requestId: string;
 }
+export function planningLabels(
+  request: Pick<EditorRequest, 'kind' | 'linksOnly' | 'taskLinksOnly' | 'goalAction'>,
+): { intent: string; confirm: string } {
+  let intent: string;
+  if (request.linksOnly || request.taskLinksOnly) intent = 'Save links';
+  else if (request.kind === 'goal-action')
+    intent =
+      request.goalAction === 'archive'
+        ? 'Archive goal'
+        : request.goalAction === 'reopen'
+          ? 'Reopen goal'
+          : 'Validate goal';
+  else {
+    const labels: Partial<Record<EditorRequest['kind'], string>> = {
+      'create-goal': 'Create goal',
+      'edit-goal': 'Save changes',
+      'create-task': 'Create task',
+      'edit-task': 'Save changes',
+      'duplicate-task': 'Duplicate task',
+      'move-task': 'Reschedule task',
+      'create-plan': 'Create plan',
+      'edit-plan': 'Save changes',
+      workload: 'Save workload',
+      'delete-task': 'Delete task',
+      'delete-plan': 'Delete plan',
+      'upsert-objective': 'Save objective',
+      'delete-objective': 'Delete objective',
+      'validate-objective': 'Validate objective',
+      'reopen-objective': 'Reopen objective',
+    };
+    intent = labels[request.kind] ?? 'Save changes';
+  }
+  const confirmations: Record<string, string> = {
+    'Create goal': 'Confirm goal creation',
+    'Create task': 'Confirm task creation',
+    'Create plan': 'Confirm plan creation',
+    'Save changes': 'Confirm changes',
+    'Save links': 'Confirm links',
+    'Validate goal': 'Confirm validation',
+    'Archive goal': 'Confirm archive',
+    'Reopen goal': 'Confirm reopening',
+    'Reschedule task': 'Confirm reschedule',
+  };
+  return { intent, confirm: confirmations[intent] ?? 'Confirm ' + intent.toLowerCase() };
+}
+
 export function rebaseTaskDraft(
   original: SavedTask,
   latest: SavedTask,

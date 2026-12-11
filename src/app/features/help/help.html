@@ -2,722 +2,1401 @@
   eyebrow="A practical companion"
   title="Help & Guide"
   subtitle="From your first research plan to a steady weekly rhythm. Learn the workflow, then make it your own."
-  ><pq-badge tone="accent">Guide + planning toolkit</pq-badge></pq-page-header
+  ><pq-badge tone="accent">Guide + AI Agent Toolkit</pq-badge></pq-page-header
 >
+<label class="help-search"
+  ><pq-icon name="search" /><input
+    type="search"
+    aria-label="Search Help and Guide"
+    placeholder="Search topics, workflows and prompts..."
+    [value]="search()"
+    (input)="search.set($any($event.target).value)"
+/></label>
+@if (search().trim()) {
+  <p class="muted small" role="status">{{ results().length }} matching sections</p>
+}
 <div class="help-layout">
   <pq-card class="contents"
-    ><p class="eyebrow">In this guide</p>
+    ><p class="eyebrow">Browse help</p>
+    <label class="mobile-topics"
+      >Topic<select
+        aria-label="Help topic"
+        [value]="selected()"
+        (change)="select($any($event.target).value)"
+      >
+        @for (section of sections; track section[0]) {
+          <option [value]="section[0]" [selected]="selected() === section[0]">
+            {{ section[1] }}
+          </option>
+        }
+      </select></label
+    >
     <nav aria-label="Help sections">
       @for (section of sections; track section[0]) {
-        <a [href]="'/app/help#' + section[0]">{{ section[1] }}</a>
+        <button
+          type="button"
+          [hidden]="search().trim() && !matches(section[0])"
+          [attr.aria-current]="!search().trim() && selected() === section[0] ? 'page' : null"
+          (click)="select(section[0])"
+        >
+          {{ section[1] }}
+        </button>
       }
     </nav></pq-card
   >
   <div class="stack help-prose">
-    <section tabindex="-1" id="welcome" aria-labelledby="welcome-title">
+    @if (search().trim() && !results().length) {
       <pq-card
-        ><h2 id="welcome-title">Welcome to PhD Quest</h2>
-        <p>
-          PhD Quest is a local-first research planning workspace for doctoral students across
-          disciplines. It connects a long-term roadmap with weekly tasks, goals and evidence of
-          progress.
-        </p>
-        <p>
-          Your research belongs to your signed-in personal workspace. Signing out clears the private
-          browser view while running timers continue on the server. You choose whether to share
-          information with any external tool.
-        </p>
-        <p>
-          <strong>Research progress and gamification measure different things.</strong> Academic
-          checkpoints represent outcomes you judge and validate. XP and player levels recognize
-          engagement. PhD Quest supports planning and reflection; academic decisions remain with
-          you, your supervisor and your institution.
-        </p></pq-card
+        ><h2>No matching help</h2>
+        <p>Try another term, such as goals, break, backup or sessions.</p></pq-card
       >
-    </section>
-    <section tabindex="-1" id="getting-started" aria-labelledby="getting-started-title">
-      <pq-card
-        ><h2 id="getting-started-title">Getting started</h2>
-        <ol>
-          <li>Sign in with your verified email and password, or continue with Google.</li>
-          <li>
-            Open <a class="text-link" routerLink="/app/setup">Journey setup</a> to choose the
-            default journey, restore a backup or continue without defaults. Your choice is saved for
-            this personal workspace.
-          </li>
-          <li>
-            Open <a class="text-link" href="http://localhost:4300">http://localhost:4300</a> after
-            the services are healthy. The authenticated API is at http://localhost:3100/api.
-          </li>
-          <li>
-            Use your chosen roadmap, or plan a personalized journey with the toolkit and import its
-            JSON on <a class="text-link" routerLink="/app/roadmap">Roadmap</a>.
-          </li>
-          <li>
-            Generate a Sunday-Saturday plan, preview it on
-            <a class="text-link" routerLink="/app/weekly-plan">Weekly plan</a>, and confirm the
-            import.
-          </li>
-          <li>
-            Jump to today, work through tasks and optionally record actual minutes. Add goals and
-            connections when they are useful.
-          </li>
-        </ol>
-        <p>
-          Source repositories:
-          <a class="text-link" href="https://github.com/ouahlineomaima/phd-quest-backend"
-            >Backend</a
+    }
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="welcome"
+      [hidden]="!visible('welcome')"
+      aria-labelledby="welcome-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'welcome' || !!search().trim()"
+      >
+        <summary><h2 id="welcome-title">Welcome to PhD Quest</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              PhD Quest is a research planning workspace for doctoral students across disciplines.
+              It connects a long-term roadmap with weekly tasks, goals and evidence of progress.
+            </p>
+            <p>
+              Your research belongs to your signed-in personal workspace. Signing out clears the
+              private browser view while running timers continue on the server. You choose whether
+              to share information with any external tool.
+            </p>
+            <p>
+              <strong>Research progress and gamification measure different things.</strong> Academic
+              checkpoints represent outcomes you judge and validate. XP and player levels recognize
+              engagement. PhD Quest supports planning and reflection; academic decisions remain with
+              you, your supervisor and your institution.
+            </p></pq-card
           >
-          /
-          <a class="text-link" href="https://github.com/ouahlineomaima/phd-quest-frontend"
-            >Frontend</a
-          >. Installation and runtime instructions live in the repository documentation.
-        </p></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="roadmap-guide" aria-labelledby="roadmap-guide-title">
-      <pq-card
-        ><h2 id="roadmap-guide-title">Your three-year research roadmap</h2>
-        <p>
-          The journey begins with an independent Level 0: Preparation Camp, followed by twelve
-          ordered research chapters (1-12): four per year. Level 0 has no academic year. It counts
-          as a journey chapter (13 chapters in total) and is current until explicitly completed. Its
-          default plan is November-December 2026: prepare Notion, Zotero and Google Drive,
-          understand research workflows, establish documentation habits, confirm your subject and
-          approve the working system. The planned preparation period runs through December 31, 2026.
-          Validate the readiness checkpoint and explicitly complete Preparation Camp to unlock the
-          next unfinished research chapter. Dates never automatically validate or complete a
-          chapter. Titles, descriptions, objectives and checkpoint definitions can be personalized
-          through a version-1 roadmap JSON file.
-        </p>
-        <ol>
-          <li>
-            Use
-            <a class="text-link" href="/app/help#prompt-journey-setup"
-              >Set up my research journey</a
-            >
-            to discuss a feasible proposal. Approve it before generating JSON.
-          </li>
-          <li>
-            Use
-            <a class="text-link" href="/app/help#prompt-roadmap-json"
-              >Generate my three-year roadmap JSON</a
-            >, then save the complete .json file.
-          </li>
-          <li>
-            On Roadmap, choose <strong>Import roadmap</strong>. Select a file no larger than 500 KiB
-            and review Preparation Camp and all twelve research chapters, checkpoint totals and the
-            existing progress that will be reset.
-          </li>
-          <li>
-            Type <code>REPLACE ROADMAP</code> exactly and confirm when you intend to replace the
-            current map.
-          </li>
-        </ol>
-        <p class="important">
-          <strong
-            >Replacement resets research-level completion, checkpoint validation, evidence and
-            checkpoint-to-goal links.</strong
-          >
-          It preserves weekly plans, tasks, XP, activity, goals and their task links, and historical
-          achievements. Export a full backup first if you may need the previous roadmap progress.
-        </p>
-        <p>
-          Older version-1 roadmap files with levels 1-12 still work; import adds the default
-          Preparation Camp. New files may include all thirteen levels (0-12), with no year field in
-          JSON. The journey title and ID are currently preview-only metadata. Level titles,
-          descriptions, objectives and checkpoints are persisted and included in backups. Historical
-          achievements do not imply completion of the replacement roadmap.
-        </p>
-        <h3>Advance through evidence, not XP</h3>
-        <p>
-          Open Preparation Camp or the current research chapter to review its checkpoints.
-          Preparation Camp is the first chapter to complete; completing it unlocks the next
-          unfinished research chapter. The three research years then retain their ordered
-          progression. Validate each required checkpoint yourself when the academic evidence is
-          sufficient. Then explicitly confirm chapter completion to unlock the next chapter. Chapter
-          12 completes the map; it does not create another level.
-        </p>
-        <p>
-          A checkpoint reaching 100% linked progress is still unvalidated until you validate it.
-          Corrections can undo validation within the current chapter. Completed chapters cannot have
-          checkpoints reversed, and future chapters remain locked. Open any chapter to edit its
-          title (up to 160 characters) and description, then choose Save title & description. Use
-          Edit year title beside Year 1, 2 or 3 to rename the year heading. Title edits preserve
-          checkpoint identities, goal links and progression. Custom year headings are included in
-          backups; importing a replacement roadmap resets them to defaults.
-        </p></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="weekly-guide" aria-labelledby="weekly-guide-title">
-      <pq-card
-        ><h2 id="weekly-guide-title">Weekly planning and daily work</h2>
-        <p>
-          Each saved plan covers Sunday through Saturday. Use New Task, New Plan or the header's
-          Quick Create button from any page. Creating a task for a missing week creates that plan
-          atomically when you confirm; opening editors and previewing dates do not save records.
-          Empty plans are supported. Existing JSON files of at most 500 KiB remain supported.
-        </p>
-        <ul>
-          <li>
-            <strong>Plan precisely:</strong> use hours/minutes fields or duration shortcuts. New
-            tasks initially follow the XP suggestion until you customize the reward. Use Suggested
-            XP resumes that choice. Stored rewards remain unchanged when editing existing tasks
-            unless you explicitly change them.
-          </li>
-          <li>
-            <strong>Review workload:</strong> weekly capacity is an estimated-time budget,
-            defaulting to six hours. Planned workload includes every task, even completed and
-            optional tasks. Remaining capacity and actual research time are separate metrics. Actual
-            time may exceed the budget.
-          </li>
-          <li>
-            <strong>Make room atomically:</strong> Manage Workload adjusts capacity and pending task
-            estimates in one save. A full week offers the same editor while adding, duplicating,
-            rescheduling or importing work; review again after adjusting. Cancel leaves persisted
-            values unchanged. Non-pending estimates are protected and workload changes never alter
-            XP rewards.
-          </li>
-          <li>
-            <strong>Plan outcomes as Goals:</strong> add Weekly Goals directly to the selected
-            Sunday–Saturday period, even before a plan or tasks exist. Monthly Goals use actual task
-            dates within one calendar month; Research Goals may span weeks and months. Use the one
-            Contributing goals selector to choose task links explicitly. Goal progress never
-            automatically validates the goal.
-          </li>
-          <li>
-            <strong>Manage tasks safely:</strong> the task menu offers Edit, Duplicate, Reschedule
-            Link to goal and protected Delete. Edit task also edits its description, including
-            completed tasks without changing protected XP or estimates. Duplicates receive new IDs
-            and no time/history or inherited research links. Rescheduling keeps the existing task
-            and migrates current goal, skill and meeting references. An out-of-period goal requires
-            an explicit eligible promotion or unlink choice; review and confirm these changes
-            atomically. Timer/completion history and destination ID collisions can block a move.
-          </li>
-          <li>
-            <strong>Protect history:</strong> XP and estimates are read-only for non-pending tasks.
-            Reopened tasks keep their originally awarded reward. Task and plan deletion require
-            explicit confirmation and are blocked by protected history or unresolved references.
-          </li>
-          <li>
-            <strong>Find your day:</strong> use the Sunday-Saturday buttons or
-            <strong>Jump to today</strong>. Today follows the server's configured calendar timezone,
-            initially Africa/Casablanca. Other weeks do not falsely highlight today.
-          </li>
-          <li>
-            <strong>Complete a task:</strong> optionally enter whole actual minutes from 0 to 1,440,
-            then choose <strong>Complete task</strong>. The app waits for server confirmation and
-            disables conflicting controls while saving.
-          </li>
-          <li>
-            <strong>Reopen deliberately:</strong> reopening returns a task to pending and reduces
-            task-linked progress. It preserves earned XP and activity history. Recompletion does not
-            award the same task's XP again.
-          </li>
-          <li>
-            <strong>Recorded time:</strong> actual minutes remain recorded after reopening. Leaving
-            the duration blank on recompletion keeps the previous recorded amount.
-          </li>
-          <li>
-            <strong>Read weekly totals:</strong> completed/total tasks, percentage, planned minutes,
-            recorded minutes and earned XP are separate values. Optional tasks are still included in
-            weekly completion. Scheduled dates and actual completion dates may differ.
-          </li>
-        </ul>
-        <p class="important">
-          <strong>Import merges; it never replaces the whole week.</strong> Review retained records,
-          incoming tasks, metadata, protected-field conflicts and workload. Tasks match by stable ID
-          within their week. Identical ordered legacy objective lists can be recognized as repeats;
-          otherwise objective identities require an explicit preserve/new choice. Repeated
-          identifiable imports do not duplicate records. Metadata-only mode preserves tasks and
-          objectives. Optional Research Goal proposals require explicit confirmation. Stale previews
-          must be reviewed again.
-        </p></pq-card
-      >
-      <p class="muted small">
-        Older plans without stored capacity display the six-hour default. Existing overallocated
-        weeks remain readable and allow completion, actual-time recording and overload-reducing
-        adjustments; new allocations must fit the final capacity. Version-1 backups preserve the new
-        optional planning fields and restore older records without rewriting historical progress.
-      </p>
-    </section>
-    <section tabindex="-1" id="connected-guide" aria-labelledby="connected-guide-title">
-      <pq-card
-        ><h2 id="connected-guide-title">Goals and connected research progress</h2>
-        <div
-          class="connection-flow"
-          aria-label="A checkpoint links goals, and goals link weekly tasks"
-        >
-          <span>Roadmap checkpoint</span><pq-icon name="arrow" /><span>Linked goals</span
-          ><pq-icon name="arrow" /><span>Linked weekly tasks</span>
         </div>
-        <ol>
-          <li>
-            On <a class="text-link" routerLink="/app/goals">Goals</a>, add or edit a goal. In
-            <strong>Linked tasks (optional)</strong>, choose a week, search tasks and select the
-            work that contributes. Switch weeks to select more tasks; earlier selections remain.
-            Remove links when needed, then save.
-          </li>
-          <li>
-            Open a checkpoint in the current research chapter. Expand
-            <strong>Link goals (optional)</strong>, choose existing goals and select
-            <strong>Save goal links</strong>. Link editing is available in Preparation Camp while it
-            is in preparation, and in the current research chapter.
-          </li>
-          <li>
-            Read derived progress separately from the goal's completion status and checkpoint's
-            validation state. Goal chapter references alone are not checkpoint links.
-          </li>
-        </ol>
-        <h3>Weekly, Monthly and Research Goals</h3>
-        <p>
-          Use All, Weekly, Monthly and Research filters on Goals, with week or month filters as
-          needed. Weekly Plan shows the selected period’s Weekly goals beside daily focus. Broader
-          contributing goals is collapsed by default and includes only Monthly or Research Goals
-          with actual task contributions in that week. Its percentage is overall goal progress.
-        </p>
-        <p>
-          When a link or reschedule falls outside a goal’s period, review the offered promotion
-          choices. Weekly-to-Monthly is offered only when the original week and every contribution
-          fit one unambiguous calendar month; otherwise use Research. Cancel changes nothing.
-          Promotion preserves the goal’s identity, validation, history and external references.
-          Removing contributions never downgrades a goal automatically.
-        </p>
-        <p>
-          The violet Add task button uses the selected day. Add goal uses the selected week. The
-          global violet Quick create menu opens New task, New weekly plan or New goal without
-          leaving your current page or stopping a timer. Task actions are in the three-dot menu;
-          DELIVERABLE &amp; LINKED GOALS starts expanded and remembers your per-card choice during
-          normal updates.
-        </p>
-        <p>
-          Older weekly objectives are preserved as read-only source history and migrated into
-          unified Goals through stable mappings. Historical validations do not create new XP, streak
-          activity or achievements. Old version-1 backups and JSON plans remain supported: the JSON
-          <code>objectives</code> array now supplies Weekly Goal titles; there is no conversion step
-          in the planning UI.
-        </p>
-        <h3>A concrete example</h3>
-        <p>
-          <strong>Checkpoint:</strong> Complete initial literature review.<br /><strong
-            >Goal:</strong
-          >
-          Analyze 12 research papers.<br /><strong>First-week tasks:</strong> Read paper A;
-          summarize paper B; compare papers C and D.
-        </p>
-        <p>
-          These tasks are an initial slice of the twelve-paper goal. Add the remaining work as tasks
-          and link it explicitly. Task percentages count tasks equally, not papers or academic
-          quality; finishing these three starter tasks alone does not establish that all twelve
-          papers have been analyzed.
-        </p>
-        <ul>
-          <li>
-            A goal with four linked tasks and three completed shows 75%. The same task may
-            contribute once to several goals. Weekly Goals contain tasks from their week; Monthly
-            Goals may span weeks within their calendar month; Research Goals may span any period.
-          </li>
-          <li>
-            A checkpoint averages its linked goals equally. Goals at 100%, 50% and 0% contribute 50%
-            together. Whole percentages are rounded; the backend uses exact task fractions before
-            rounding the final checkpoint mean.
-          </li>
-          <li>
-            Reopening a task recalculates percentages downward. It does not undo manually confirmed
-            goal completion or checkpoint validation.
-          </li>
-          <li>
-            A goal without task links remains a manual goal. A standalone completed goal contributes
-            100% to a linked checkpoint; an active one contributes 0%. Archived standalone goals
-            retain the completion state they had when archived. Task-linked goals continue to
-            reflect their tasks.
-          </li>
-          <li>
-            A checkpoint without goal links remains manually validated. Relationships are optional
-            and are created inside the app, not embedded in weekly-plan or roadmap JSON imports.
-          </li>
-        </ul>
-        <p class="important">
-          <strong>100% progress does not automatically mean completed or validated.</strong>
-          Complete goals and validate checkpoints only when you judge their intended outcomes
-          achieved.
-        </p></pq-card
-      >
+      </details>
     </section>
-    <section tabindex="-1" id="focus-guide" aria-labelledby="focus-guide-title">
-      <pq-card
-        ><h2 id="focus-guide-title">Research Focus Timer</h2>
-        <p>
-          Start a stopwatch directly from a Weekly Plan task, or open
-          <a class="text-link" routerLink="/app/focus">Focus</a> for a countdown (25, 50 or 1-180
-          custom minutes) or stopwatch. Choose a task or work independently. Pause and resume as
-          needed; stopping saves measured history and lets you review it before applying any task
-          time.
-        </p>
-        <p>
-          The shell's mini timer follows you between pages and tabs using one server-persisted
-          session. Once started, it continues while you work in another tab or application, close
-          PhD Quest, disconnect or put the computer to sleep. Reopening includes the time away from
-          the persisted running timestamp. Only explicit Pause or Stop changes the running state.
-          Countdown targets do not stop the timer; measured time continues until your command.
-          Paused time is excluded, and previously paused sessions stay paused until resumed.
-        </p>
-        <p>
-          Short (5-minute) and long (15-minute) breaks use the same engine, without saved history or
-          task time. A break is optional; after four saved target-reaching countdowns, consider a
-          longer break. No notifications or notification permissions are used.
-        </p>
-        <p>
-          Saved history includes seconds, mode, task reference and application state. Statistics use
-          the session's end date in the application's timezone and Sunday-Saturday weeks, rounding
-          the summed seconds down to minutes.
-        </p>
-        <p>
-          <strong>Apply time to task</strong> requires confirmation. Review the original measured
-          duration and optionally correct the effective whole minutes (0–1440). Each session adds
-          the accepted duration to the task's existing actual time at most once, including on
-          pending tasks. The preview shows the resulting total. Manual edits remain available.
-          Earlier legacy applications remain separate and are never added retroactively. Choose
-          <strong>Save without applying</strong> to preserve history/correction without changing
-          task time; review it later from history. Measured seconds are never rewritten.
-        </p>
-        <p>
-          Focus sessions and breaks never complete tasks, goals or checkpoints, award XP, or update
-          streaks. Focus history and applied markers are preserved in full backups; old backups
-          without focus history remain supported. Manual-timer backups preserve lifecycle state and
-          timing anchors with fresh editor tokens. Older heartbeat-era active backups keep their
-          paused-restore policy. Older local recovery data remains available for explicit save or
-          discard. Importing a roadmap does not remove saved focus sessions.
-        </p></pq-card
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="getting-started"
+      [hidden]="!visible('getting-started')"
+      aria-labelledby="getting-started-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'getting-started' || !!search().trim()"
       >
-    </section>
-    <section tabindex="-1" id="gamification-guide" aria-labelledby="gamification-guide-title">
-      <pq-card
-        ><h2 id="gamification-guide-title">XP, player levels and streaks</h2>
-        <p>
-          Tasks carry planned XP rewards. Their first confirmed completion awards that XP once; a
-          zero reward awards none. The +N XP message uses the server's awarded amount. Reopening or
-          recompleting an already rewarded task does not remove or award that XP again.
-        </p>
-        <p>
-          <strong>Player level</strong> is calculated from total earned XP. The sidebar and Weekly
-          Plan show total XP, progress toward the next player level and XP remaining.
-          <strong>Research level</strong> is your position in the twelve-chapter academic roadmap.
-          XP never unlocks research chapters. Goals, checkpoint validation, roadmap imports and
-          achievements grant no additional XP.
-        </p>
-        <p>
-          A calendar day qualifies for a streak when at least one task is completed on that actual
-          day in the configured timezone. <strong>Active today</strong> means today's qualifying
-          activity is recorded; <strong>Continue today</strong> means the streak is maintained
-          through yesterday; <strong>Start a streak</strong> means no current streak is maintained.
-          A missed day breaks the current streak, while the longest streak is retained. Reopening
-          does not erase historical activity.
-        </p>
-        <p>
-          <a class="text-link" routerLink="/app/achievements">Achievements</a> recognize saved task,
-          planning, goal and research milestones. Unlocks remain historical even if progress is
-          later reopened or a roadmap is replaced. Weekly completion is simply the saved week's task
-          status summary, not a score of scientific quality.
-        </p></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="recovery-guide" aria-labelledby="recovery-guide-title">
-      <pq-card
-        ><h2 id="recovery-guide-title">Backup and recovery</h2>
-        <ol>
-          <li>
-            Open <a class="text-link" routerLink="/app/settings">Settings</a> and choose
-            <strong>Export backup</strong>. Keep the downloaded JSON in a separate, safe location
-            you control; retain dated copies when useful.
-          </li>
-          <li>
-            To recover, choose <strong>Restore backup</strong> and select a full-workspace backup,
-            not a roadmap or weekly-plan import file. Review its date, version, timezone and record
-            counts.
-          </li>
-          <li>
-            Type <code>REPLACE ALL DATA</code> exactly and confirm. This replaces the entire
-            application dataset, including plans, XP, activity, roadmap, goals, relationships,
-            achievements and saved focus sessions. There is no merge mode.
-          </li>
-          <li>
-            After success, choose <strong>Open restored dashboard</strong>. If the connection was
-            interrupted during confirmation, reload and inspect the saved state before retrying; the
-            server may already have committed.
-          </li>
-        </ol>
-        <p>
-          Version-1 backups without Level 0 still restore: a new, uncompleted Preparation Camp is
-          added. Saved research work is preserved, and later chapter progression pauses until camp
-          completion. New backups preserve camp progress and links. Version-1 backups are limited to
-          20 MiB. The destination application's calendar timezone must match the backup. Configure
-          the matching timezone on a fresh installation before recovery; the app has no timezone
-          editor and restore does not change configuration files. Theme preference remains on the
-          device.
-        </p>
-        <p class="important">
-          <strong>Do not delete the MongoDB volume.</strong> It contains your saved research data.
-          Normal container restarts and ordinary Compose shutdown preserve it. Never use
-          <code>docker compose down -v</code> or manually remove the volume as a recovery step.
-          Export your current state before restoring if it must be retained.
-        </p></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="troubleshooting" aria-labelledby="troubleshooting-title">
-      <pq-card>
-        <h2>Temporary connection or request limits</h2>
-        <p>
-          Background synchronization waits during a temporary request limit or service interruption
-          and resumes automatically. A request limit does not sign you out. Keep your current work
-          visible and wait before checking access again.
-        </p>
-        <p>
-          Rapidly switching tabs reuses a recent access check rather than checking sign-in on every
-          return. Reloading still confirms your account and workspace before opening private pages.
-        </p>
-        <p>
-          Timers keep their server-recorded state while a tab is hidden or disconnected. Returning
-          to the tab refreshes the display; an idle visible tab discovers timers started on another
-          device within about two minutes. Pausing and stopping always require your explicit action.
-        </p>
-        <p>
-          If a save or other action loses its response, inspect the latest record before retrying
-          it. The application never automatically repeats a research change.
-        </p>
-      </pq-card>
-      <pq-card
-        ><h2 id="troubleshooting-title">Troubleshooting</h2>
-        <details>
-          <summary>The application does not open / services are stopped</summary>
-          <p>
-            Check your connection and retry. For a local installation, follow the authenticated
-            runtime instructions in the repository documentation.
-          </p>
-          <p>
-            Use http://localhost:4300 by default. If you deliberately changed the port in runtime
-            settings, use that configured port.
-          </p>
-        </details>
-        <details>
-          <summary>Roadmap JSON is rejected</summary>
-          <p>
-            Use version 1, three research years and thirteen ordered levels (0-12), or a legacy file
-            containing twelve ordered levels (1-12). Level 0 is independent of the research years.
-            Every level needs objectives and at least one required checkpoint. IDs must be lowercase
-            hyphenated slugs; no saved progress, XP, database IDs or relationships are allowed. Read
-            the preview's field errors and compare the downloadable example. Keep the file within
-            500 KiB.
-          </p>
-        </details>
-        <details>
-          <summary>Weekly-plan JSON is rejected / the week already exists</summary>
-          <p>
-            Use real Sunday-Saturday dates with weekId equal to startDate, unique task IDs within
-            the week and only supported fields. Durations and rewards are integers. A duplicate
-            saved week cannot replace existing data; choose the existing plan to continue or prepare
-            a new week deliberately.
-          </p>
-        </details>
-        <details>
-          <summary>The roadmap replacement warning appears</summary>
-          <p>
-            This is expected: roadmap import replaces all chapters and resets academic roadmap
-            progress and checkpoint-to-goal links. Keep a backup if you may need the old state.
-            Cancel if that is not your intention; preview alone makes no changes.
-          </p>
-        </details>
-        <details>
-          <summary>A preview is stale or a confirmation conflicts</summary>
-          <p>
-            Another workspace action or an earlier confirmation may have changed the destination
-            revision. Preview the selected file again, review current counts and explicitly confirm
-            again only if replacement is still intended. Do not bypass the confirmation.
-          </p>
-        </details>
-        <details>
-          <summary>A backup restore fails</summary>
-          <p>
-            Use the complete exported backup, check its timezone/version/size and read the reported
-            record errors. Missing sections, duplicate or dangling references and invalid history
-            are rejected. Failed transactions roll back replacement. If the connection dropped after
-            submission, inspect the workspace before retrying.
-          </p>
-        </details>
-        <details>
-          <summary>A task or goal connection is missing</summary>
-          <p>
-            Save the weekly plan before selecting its tasks in a goal. Choose the correct week and
-            search for the task. Save goal links separately inside Preparation Camp's checkpoint or
-            the current research chapter's checkpoint; a chapter reference alone is not a checkpoint
-            link. Roadmap replacement clears checkpoint links but preserves goals and their task
-            links. Archived goals cannot be edited or reopened; create a new goal if work resumes.
-          </p>
-        </details></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="meetings-guide" aria-labelledby="meetings-guide-title">
-      <pq-card
-        ><h2 id="meetings-guide-title">Supervisor meetings</h2>
-        <p>
-          Open <a class="text-link" routerLink="/app/supervisor-meetings">Supervisor meetings</a>,
-          choose Supervisors, and add your local supervisor profiles. Schedule a meeting with one or
-          more active supervisors. Dates and times use the configured application timezone, shown
-          beside the editor.
-        </p>
-        <p>
-          Use Agenda, Discussion notes, Supervisor feedback and Decisions independently. Preparation
-          tasks capture work before the conversation; Follow-up tasks capture work resulting from
-          feedback. Either phase can be added or edited before or after a meeting is completed.
-        </p>
-        <p>
-          Link an action to existing weekly tasks across multiple weeks. Progress is calculated from
-          available tasks and changes when those tasks are completed or reopened. Unavailable
-          historical links are shown explicitly. Action status stays manual, even at 100%;
-          completing an action does not complete weekly tasks, award XP, or change focus time.
-          Completing a meeting does not complete its actions.
-        </p>
-        <p>
-          Optionally connect meetings to goals and roadmap checkpoints or add HTTP/HTTPS document
-          links. These associations do not complete goals or validate checkpoints. Use All actions
-          to filter phase, status, meeting, due date and overdue work.
-        </p>
-        <p>
-          Archive profiles and meetings when they no longer belong in your active workspace.
-          Historical meetings keep archived supervisor names, notes and actions. Archived records
-          remain accessible through the history filters and are read-only. Full-workspace backups
-          include supervisor profiles, meetings and both action phases; older backups restore with
-          empty meeting collections.
-        </p></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="skills-guide" aria-labelledby="skills-guide-title">
-      <pq-card
-        ><h2 id="skills-guide-title">Research Skill Tree</h2>
-        <p>
-          Open <a class="text-link" routerLink="/app/skills">Research Skill Tree</a> and explicitly
-          choose Initialize Skill Tree to create six research branches and 24 starter skills.
-          Opening the page never initializes data. You can also create custom categories and
-          specialized skills. Edit their sort order to rearrange branches or move a skill by
-          changing its category.
-        </p>
-        <p>
-          Confirmed proficiency is a self-assessment: Level 0 Not started, 1 Beginner, 2 Developing,
-          3 Proficient, 4 Advanced. Confirm an increase, decrease or skipped level explicitly, with
-          an optional justification. Every actual change is retained in proficiency history; no XP
-          is awarded. These competency levels are independent of Research Roadmap chapters.
-        </p>
-        <p>
-          Prerequisite connections recommend foundations. A prerequisite at Level 2 or above is
-          developed; recommendations never lock a skill. Cycles and self-references are rejected.
-          Choose a skill node to inspect its recommended path, or use List view to search and
-          filter.
-        </p>
-        <p>
-          Link existing tasks across weeks, research goals or roadmap checkpoints. For each
-          association select General development or a target proficiency Level 1?4. Change an
-          individual target using its selector later. A source can be linked to multiple skills, but
-          only once within each skill. Links never change the source activity.
-        </p>
-        <p>
-          Targeted readiness groups all source types assigned to the same level. Ready to review
-          appears only when at least one activity is available, all assigned activities are
-          complete, and none are missing. Reopened activities remove readiness. General development
-          follows Option B: separate weekly-task, goal and checkpoint indicators; these never block
-          a targeted level. Missing links are shown as unverified. Completing activities does not
-          automatically increase proficiency.
-        </p>
-        <p>
-          Add optional evidence notes or safe HTTP/HTTPS links to document your assessment. Evidence
-          never changes proficiency. Archive categories or skills to retain evidence, links,
-          prerequisites and history as read-only records. Skills under archived categories are
-          excluded from active summaries and appear in archived views. Full backups preserve the
-          tree and initialization state; old backups restore an empty, uninitialized tree without
-          silently generating defaults.
-        </p></pq-card
-      >
-    </section>
-    <section tabindex="-1" id="toolkit" aria-labelledby="toolkit-title">
-      <pq-card
-        ><h2 id="toolkit-title">ChatGPT Planning Toolkit</h2>
-        <p>
-          Copy a complete prompt and paste it into ChatGPT yourself. PhD Quest does not connect to
-          an AI API, send your data automatically or require an API key. Supply the context you
-          choose to share. File download availability depends on the ChatGPT environment; each
-          generation prompt includes a JSON-copy alternative.
-        </p>
-        <p>
-          Suggested sequence: discuss and approve a journey, generate its roadmap file, plan a week,
-          then review and adapt. The generation prompts contain the full import contract even when
-          the repository is unavailable to ChatGPT.
-        </p></pq-card
-      >
-      <div class="prompt-list">
-        @for (prompt of prompts; track prompt.id) {
-          <article tabindex="-1" [id]="'prompt-' + prompt.id" class="ui-card prompt-card">
-            <div class="prompt-top">
-              <h3>{{ prompt.title }}</h3>
-              <button
-                class="button primary"
-                [attr.aria-label]="'Copy ' + prompt.title"
-                (click)="copy(prompt.id, prompt.text)"
+        <summary><h2 id="getting-started-title">Getting started</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <ol>
+              <li>Sign in with your verified email and password, or continue with Google.</li>
+              <li>
+                Open your profile menu (the avatar in the global header) for Settings and Help &amp;
+                Guide, above Sign out. Research pages remain in the sidebar.
+              </li>
+              <li>
+                Journey setup appears in the profile menu only while initialization is eligible.
+                Choose the default journey, restore a backup or continue without defaults.
+                Initialized and explicitly restored workspaces do not offer initialization again.
+                Backup restoration remains available in
+                <a class="text-link" routerLink="/app/settings">Settings</a>.
+              </li>
+              <li>
+                Use the address provided for your installation. Local development uses
+                localhost:4200 with its API on port 3000. Hosted and local workspaces use separate
+                databases; changes do not synchronize automatically between environments.
+              </li>
+              <li>
+                Use your chosen roadmap, or plan a personalized journey with the toolkit and import
+                its JSON on <a class="text-link" routerLink="/app/roadmap">Roadmap</a>.
+              </li>
+              <li>
+                Generate a Sunday-Saturday plan, preview it on
+                <a class="text-link" routerLink="/app/weekly-plan">Weekly plan</a>, and confirm the
+                import.
+              </li>
+              <li>
+                Jump to today, work through tasks and optionally record actual minutes. Add goals
+                and connections when they are useful.
+              </li>
+            </ol>
+            <p>
+              Source repositories:
+              <a class="text-link" href="https://github.com/ouahlineomaima/phd-quest-backend"
+                >Backend</a
               >
-                {{ copied() === prompt.id ? 'Copied' : 'Copy complete prompt' }}
-              </button>
-            </div>
-            <p>{{ prompt.purpose }}</p>
-            <p class="muted small"><strong>When to use:</strong> {{ prompt.when }}</p>
-            <p class="muted small"><strong>Expected output:</strong> {{ prompt.expected }}</p>
-            <details class="prompt-text">
-              <summary>Read full prompt</summary>
-              <pre tabindex="0"><code>{{prompt.text}}</code></pre>
-            </details>
-          </article>
-        }
-      </div>
+              /
+              <a class="text-link" href="https://github.com/ouahlineomaima/phd-quest-frontend"
+                >Frontend</a
+              >. Installation and runtime instructions live in the repository documentation.
+            </p></pq-card
+          >
+        </div>
+      </details>
     </section>
-    <section tabindex="-1" id="examples" aria-labelledby="examples-title">
-      <pq-card
-        ><h2 id="examples-title">Download JSON examples</h2>
-        <p>
-          These are generic sample files, not your personal research plan. Downloads do not import
-          anything. Personalize the content and dates, then use the appropriate import preview.
-        </p>
-        <div class="download-grid">
-          <div>
-            <h3>Three-year roadmap</h3>
-            <p class="muted small">
-              Complete version-1 example with independent Preparation Camp (level 0), twelve ordered
-              research chapters and required checkpoints. The initial academic guidance is
-              intentionally generic.
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="roadmap-guide"
+      [hidden]="!visible('roadmap-guide')"
+      aria-labelledby="roadmap-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'roadmap-guide' || !!search().trim()"
+      >
+        <summary><h2 id="roadmap-guide-title">Your flexible research roadmap</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              The journey begins with an independent Level 0: Preparation Camp, followed by
+              configurable research years and levels. The default has twelve research levels, four
+              per year. Level 0 has no academic year. It counts as a journey level (13 levels in the
+              default template) and is current until explicitly completed. Its default plan is
+              November-December 2026: prepare Notion, Zotero and Google Drive, understand research
+              workflows, establish documentation habits, confirm your subject and approve the
+              working system. The planned preparation period runs through December 31, 2026.
+              Validate the readiness checkpoint and explicitly complete Preparation Camp to unlock
+              the next unfinished research level. Dates never automatically validate or complete a
+              level. Titles, descriptions, objectives and checkpoint definitions can be personalized
+              through Manage roadmap or a version-2 roadmap JSON file.
             </p>
-            <a
-              class="button"
-              href="/help/examples/roadmap.v1.example.json"
-              download="roadmap.v1.example.json"
-              ><pq-icon name="download" />Download roadmap example</a
-            >
-          </div>
-          <div>
-            <h3>Weekly plan</h3>
-            <p class="muted small">
-              Version-1 Sunday-Saturday example for November 15-21, 2026: three tasks, 120 planned
-              minutes. Change all week/task dates together for your intended week; a saved week
-              cannot be reimported.
+            <ol>
+              <li>
+                Use
+                <a class="text-link" href="/app/help#prompt-journey-setup"
+                  >Set up my research journey</a
+                >
+                to discuss a feasible proposal. Approve it before generating JSON.
+              </li>
+              <li>
+                Use
+                <a class="text-link" href="/app/help#prompt-roadmap-json"
+                  >Generate my research roadmap JSON</a
+                >, then save the complete .json file.
+              </li>
+              <li>
+                On Roadmap, choose <strong>Import roadmap</strong>. Select a file no larger than 500
+                KiB and review Preparation Camp and all research levels, checkpoint totals and the
+                existing progress that will be reset.
+              </li>
+              <li>
+                Type <code>REPLACE ROADMAP</code> exactly and confirm when you intend to replace the
+                current map.
+              </li>
+            </ol>
+            <p class="important">
+              <strong
+                >Replacement resets research-level completion, checkpoint validation, evidence and
+                checkpoint-to-goal links.</strong
+              >
+              It preserves weekly plans, tasks, XP, activity, goals and their task links, and
+              historical achievements. Export a full backup first if you may need the previous
+              roadmap progress.
             </p>
-            <a
-              class="button"
-              href="/help/examples/weekly-plan.v1.example.json"
-              download="weekly-plan.v1.example.json"
-              ><pq-icon name="download" />Download weekly example</a
+            <p>
+              Older version-1 roadmap files with levels 1-12 still work; import adds the default
+              Preparation Camp. Version-2 files define ordered years and preparation/research phases
+              using file-local year IDs. The journey title and ID are currently preview-only
+              metadata. Level titles, descriptions, objectives and checkpoints are persisted and
+              included in backups. Historical achievements do not imply completion of the
+              replacement roadmap.
+            </p>
+            <p>
+              Click any level to open its lateral drawer: Overview contains information and inline
+              editing; Checkpoints contains compact expandable cards with required status, evidence,
+              manual validation and goal management. Manage roadmap adds years, appends eligible
+              levels and creates, edits or safely deletes checkpoints. Completed levels are
+              protected; empty years and eligible levels can be deleted only after the guarded
+              preview. There is no level reordering. Completion requires at least one required
+              checkpoint and validation of every required checkpoint.
+            </p>
+            <h3>Advance through evidence, not XP</h3>
+            <p>
+              Open Preparation Camp or the current research level to review its checkpoints.
+              Preparation Camp is the first level to complete; completing it unlocks the next
+              unfinished research level. Research levels then retain their ordered progression.
+              Validate each required checkpoint yourself when the academic evidence is sufficient.
+              Then explicitly confirm level completion to unlock the next level. Completing the
+              final level finishes the map. Appending another level requires explicit activation.
+            </p>
+            <p>
+              A checkpoint reaching 100% linked progress is still unvalidated until you validate it.
+              Corrections can undo validation within the current level. Completed levels cannot have
+              checkpoints reversed, and future levels remain locked for validation. Future goal
+              linking remains available. Open any level to edit its title (up to 160 characters) and
+              description, then choose Save changes. Double-click a year title or use its accessible
+              edit control to rename it. Title edits preserve checkpoint identities, goal links and
+              progression. Custom year headings are included in backups; importing a replacement
+              roadmap replaces them with the imported year titles.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="weekly-guide"
+      [hidden]="!visible('weekly-guide')"
+      aria-labelledby="weekly-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'weekly-guide' || !!search().trim()"
+      >
+        <summary><h2 id="weekly-guide-title">Weekly planning and daily work</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Each saved plan covers Sunday through Saturday. Use New Task, New Plan or the header's
+              Quick Create button from any page. Creating a task for a missing week creates that
+              plan atomically when you confirm; opening editors and previewing dates do not save
+              records. Empty plans are supported. Existing JSON files of at most 500 KiB remain
+              supported.
+            </p>
+            <ul>
+              <li>
+                <strong>Plan precisely:</strong> use hours/minutes fields or duration shortcuts. New
+                tasks initially follow the XP suggestion until you customize the reward. Use
+                Suggested XP resumes that choice. Stored rewards remain unchanged when editing
+                existing tasks unless you explicitly change them.
+              </li>
+              <li>
+                <strong>Review workload:</strong> weekly capacity is an estimated-time budget,
+                defaulting to six hours. Planned workload includes every task, even completed and
+                optional tasks. Remaining capacity and actual research time are separate metrics.
+                Actual time may exceed the budget.
+              </li>
+              <li>
+                <strong>Make room atomically:</strong> Manage Workload adjusts capacity and pending
+                task estimates in one save. A full week offers the same editor while adding,
+                duplicating, rescheduling or importing work; review again after adjusting. Cancel
+                leaves persisted values unchanged. Non-pending estimates are protected and workload
+                changes never alter XP rewards.
+              </li>
+              <li>
+                <strong>Plan outcomes as Goals:</strong> add Weekly Goals directly to the selected
+                Sunday–Saturday period, even before a plan or tasks exist. Monthly Goals use actual
+                task dates within one calendar month; Research Goals may span weeks and months. Use
+                the one Contributing goals selector to choose task links explicitly. Goal progress
+                never automatically validates the goal.
+              </li>
+              <li>
+                <strong>Manage tasks safely:</strong> the task menu offers Edit, Duplicate,
+                Reschedule Link to goals and protected Delete. Edit task also edits its description,
+                including completed tasks without changing protected XP or estimates. Duplicates
+                receive new IDs and no time/history or inherited research links. Rescheduling keeps
+                the existing task and migrates current goal, skill and meeting references. An
+                out-of-period goal requires an explicit eligible promotion or unlink choice; review
+                and confirm these changes atomically. Timer/completion history and destination ID
+                collisions can block a move.
+              </li>
+              <li>
+                <strong>Protect history:</strong> XP and estimates are read-only for non-pending
+                tasks. Reopened tasks keep their originally awarded reward. Task and plan deletion
+                require explicit confirmation and are blocked by protected history or unresolved
+                references.
+              </li>
+              <li>
+                <strong>Find your day:</strong> use the Sunday-Saturday buttons or
+                <strong>Today</strong>. Today follows the server's configured calendar timezone,
+                initially Africa/Casablanca. Other weeks do not falsely highlight today.
+              </li>
+              <li>
+                <strong>Complete a task:</strong> optionally enter whole actual minutes from 0 to
+                1,440, then choose <strong>Complete task</strong>. The app waits for server
+                confirmation and disables conflicting controls while saving.
+              </li>
+              <li>
+                <strong>Reopen deliberately:</strong> reopening returns a task to pending and
+                reduces task-linked progress. It preserves earned XP and activity history.
+                Recompletion does not award the same task's XP again.
+              </li>
+              <li>
+                <strong>Recorded time:</strong> actual minutes remain recorded after reopening.
+                Leaving the duration blank on recompletion keeps the previous recorded amount.
+              </li>
+              <li>
+                <strong>Read weekly totals:</strong> completed/total tasks, percentage, planned
+                minutes, recorded minutes and earned XP are separate values. Optional tasks are
+                still included in weekly completion. Scheduled dates and actual completion dates may
+                differ.
+              </li>
+            </ul>
+            <p class="important">
+              <strong>Import merges; it never replaces the whole week.</strong> Review retained
+              records, incoming tasks, metadata, protected-field conflicts and workload. Tasks match
+              by stable ID within their week. Identical ordered legacy objective lists can be
+              recognized as repeats; otherwise objective identities require an explicit preserve/new
+              choice. Repeated identifiable imports do not duplicate records. Metadata-only mode
+              preserves tasks and objectives. Optional Research Goal proposals require explicit
+              confirmation. Stale previews must be reviewed again.
+            </p></pq-card
+          >
+          <p class="muted small">
+            Older plans without stored capacity display the six-hour default. Existing overallocated
+            weeks remain readable and allow completion, actual-time recording and overload-reducing
+            adjustments; new allocations must fit the final capacity. Version-1 backups preserve the
+            new optional planning fields and restore older records without rewriting historical
+            progress.
+          </p>
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="connected-guide"
+      [hidden]="!visible('connected-guide')"
+      aria-labelledby="connected-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'connected-guide' || !!search().trim()"
+      >
+        <summary><h2 id="connected-guide-title">Goals and connected research progress</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <div
+              class="connection-flow"
+              aria-label="A checkpoint links goals, and goals link weekly tasks"
             >
+              <span>Roadmap checkpoint</span><pq-icon name="arrow" /><span>Linked goals</span
+              ><pq-icon name="arrow" /><span>Linked weekly tasks</span>
+            </div>
+            <ol>
+              <li>
+                On <a class="text-link" routerLink="/app/goals">Goals</a>, add or edit a goal. In
+                <strong>Linked tasks (optional)</strong>, choose a week, search tasks and select the
+                work that contributes. Switch weeks to select more tasks; earlier selections remain.
+                Remove links when needed, then save.
+              </li>
+              <li>
+                Open a checkpoint in a current or future research level. Expand
+                <strong>Link goals (optional)</strong>, choose existing goals and select
+                <strong>Save links</strong> beside the Unsaved changes indicator. Goal linking is
+                available in current and future levels; validation remains restricted to the current
+                level. Cancel restores the persisted selections; a failed save retains the draft.
+              </li>
+              <li>
+                Read derived progress separately from the goal's completion status and checkpoint's
+                validation state. Goal level references alone are not checkpoint links.
+              </li>
+            </ol>
+            <h3>Weekly, Monthly and Research Goals</h3>
+            <p>
+              Use All, Weekly, Monthly and Research filters on Goals, with week or month filters as
+              needed. Weekly Plan shows the selected period’s Weekly goals beside daily focus.
+              Broader contributing goals is collapsed by default and includes only Monthly or
+              Research Goals with actual task contributions in that week. Its percentage is overall
+              goal progress.
+            </p>
+            <p>
+              When a link or reschedule falls outside a goal’s period, review the offered promotion
+              choices. Weekly-to-Monthly is offered only when the original week and every
+              contribution fit one unambiguous calendar month; otherwise use Research. Cancel
+              changes nothing. Promotion preserves the goal’s identity, validation, history and
+              external references. Removing contributions never downgrades a goal automatically.
+            </p>
+            <p>
+              The violet Add task button uses the selected day. Add goal uses the selected week. The
+              global Quick create menu opens New task, New weekly plan or New goal without leaving
+              your current page or stopping a timer. Task actions are in the three-dot menu;
+              deliverable and linked-goal details remember your per-card choice during normal
+              updates.
+            </p>
+            <p>
+              Older weekly objectives are preserved as read-only source history and migrated into
+              unified Goals through stable mappings. Historical validations do not create new XP,
+              streak activity or achievements. Old version-1 backups and JSON plans remain
+              supported: the JSON
+              <code>objectives</code> array now supplies Weekly Goal titles; there is no conversion
+              step in the planning UI.
+            </p>
+            <p>
+              Open a goal drawer for Overview, Activities and Relationships. Link activities opens
+              inline task selection in Activities; filter by eligible week, search or selected
+              tasks, then Save links or Cancel. The full Create/Edit goal form also supports links.
+              The task-side Link to goals dialog remains separate. Metadata edits preserve existing
+              links unless you change them. Validation and archiving keep explicit confirmation
+              steps.
+            </p>
+            <h3>A concrete example</h3>
+            <p>
+              <strong>Checkpoint:</strong> Complete initial literature review.<br /><strong
+                >Goal:</strong
+              >
+              Analyze 12 research papers.<br /><strong>First-week tasks:</strong> Read paper A;
+              summarize paper B; compare papers C and D.
+            </p>
+            <p>
+              These tasks are an initial slice of the twelve-paper goal. Add the remaining work as
+              tasks and link it explicitly. Task percentages count tasks equally, not papers or
+              academic quality; finishing these three starter tasks alone does not establish that
+              all twelve papers have been analyzed.
+            </p>
+            <ul>
+              <li>
+                A goal with four linked tasks and three completed shows 75%. The same task may
+                contribute once to several goals. Weekly Goals contain tasks from their week;
+                Monthly Goals may span weeks within their calendar month; Research Goals may span
+                any period.
+              </li>
+              <li>
+                A checkpoint averages its linked goals equally. Goals at 100%, 50% and 0% contribute
+                50% together. Whole percentages are rounded; the backend uses exact task fractions
+                before rounding the final checkpoint mean.
+              </li>
+              <li>
+                Reopening a task recalculates percentages downward. It does not undo manually
+                confirmed goal completion or checkpoint validation.
+              </li>
+              <li>
+                A goal without task links remains a manual goal. A standalone completed goal
+                contributes 100% to a linked checkpoint; an active one contributes 0%. Archived
+                standalone goals retain the completion state they had when archived. Task-linked
+                goals continue to reflect their tasks.
+              </li>
+              <li>
+                A checkpoint without goal links remains manually validated. Relationships are
+                optional and are created inside the app, not embedded in weekly-plan or roadmap JSON
+                imports.
+              </li>
+            </ul>
+            <p class="important">
+              <strong>100% progress does not automatically mean completed or validated.</strong>
+              Complete goals and validate checkpoints only when you judge their intended outcomes
+              achieved.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="focus-guide"
+      [hidden]="!visible('focus-guide')"
+      aria-labelledby="focus-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'focus-guide' || !!search().trim()"
+      >
+        <summary><h2 id="focus-guide-title">Research Focus Timer</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Start a stopwatch directly from a Weekly Plan task, or open
+              <a class="text-link" routerLink="/app/focus">Focus</a> for a countdown (15, 25, 50 or
+              1-180 custom minutes) or stopwatch. Choose a task or work independently. Pause and
+              resume as needed; stopping saves measured history and lets you review it before
+              applying any task time.
+            </p>
+            <p>
+              The shell's mini timer follows you between pages and tabs using one server-persisted
+              session. Once started, it continues while you work in another tab or application,
+              close PhD Quest, disconnect or put the computer to sleep. Reopening includes the time
+              away from the persisted running timestamp. Only explicit Pause or Stop changes the
+              running state. Countdown targets do not stop the timer; measured time continues until
+              your command. Paused time is excluded, and previously paused sessions stay paused
+              until resumed.
+            </p>
+            <p>
+              Start a short (5-minute) or long (15-minute) break while idle, running or paused.
+              During a Focus break, the parent activity, accumulated duration and countdown are
+              preserved. Breaks use a cyan circle and coffee icon; Focus uses violet. The icon
+              controls below the circle pause, resume or end the foreground timer. New breaks finish
+              naturally at their target, including while the browser is closed. Every break leaves
+              Focus paused until you explicitly resume. Legacy standalone breaks remain manual. End
+              an active break before discarding Focus. Breaks never contribute research history,
+              statistics or task time. Completion uses an in-app toast with duplicate prevention
+              across tabs; no browser notification permission is required.
+            </p>
+            <p>
+              Saved history shows readable durations, dates, mode, activity and application state.
+              Search and filter before paging; history uses 10, 20 or 50 rows per page. Statistics
+              use the session's end date in the application's timezone and Sunday-Saturday weeks,
+              rounding the summed seconds down to minutes.
+            </p>
+            <p>
+              <strong>Apply time to task</strong> requires confirmation. Review the original
+              measured duration and optionally correct the effective whole minutes (0–1440). Each
+              session adds the accepted duration to the task's existing actual time at most once,
+              including on pending tasks. The preview shows the resulting total. Manual edits remain
+              available. Earlier legacy applications remain separate and are never added
+              retroactively. Choose <strong>Save only</strong> or
+              <strong>Save correction</strong> to preserve history/correction without changing task
+              time; review it later from history. Measured seconds are never rewritten.
+            </p>
+            <p>
+              Focus sessions and breaks never complete tasks, goals or checkpoints, award XP, or
+              update streaks. Focus history and applied markers are preserved in full backups; old
+              backups without focus history remain supported. Explicit restore freezes elapsed time
+              at export, restores unfinished Focus and breaks paused, and creates fresh edit
+              versions. No storage time is added; an already expired break restores completed.
+              Backups containing break metadata require the updated application; never strip those
+              fields to downgrade. Older local recovery data remains available for explicit save or
+              discard. Importing a roadmap does not remove saved focus sessions.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="gamification-guide"
+      [hidden]="!visible('gamification-guide')"
+      aria-labelledby="gamification-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'gamification-guide' || !!search().trim()"
+      >
+        <summary><h2 id="gamification-guide-title">XP, player levels and streaks</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Tasks carry planned XP rewards. Their first confirmed completion awards that XP once;
+              a zero reward awards none. The +N XP message uses the server's awarded amount.
+              Reopening or recompleting an already rewarded task does not remove or award that XP
+              again.
+            </p>
+            <p>
+              <strong>Player level</strong> is calculated from total earned XP. The global header
+              shows streak, XP and player level; open their controls for details. The flame is
+              bright after qualifying activity today and faded otherwise. The Dashboard summarizes
+              research and workload. <strong>Research level</strong> is your position in the ordered
+              academic roadmap. XP never unlocks research levels. Goals, checkpoint validation,
+              roadmap imports and achievements grant no additional XP.
+            </p>
+            <p>
+              A calendar day qualifies for a streak when at least one task is completed on that
+              actual day in the configured timezone. <strong>Active today</strong> means today's
+              qualifying activity is recorded; <strong>Continue today</strong> means the streak is
+              maintained through yesterday; <strong>Start a streak</strong> means no current streak
+              is maintained. A missed day breaks the current streak, while the longest streak is
+              retained. Reopening does not erase historical activity.
+            </p>
+            <p>
+              <a class="text-link" routerLink="/app/achievements">Achievements</a> recognize saved
+              task, planning, goal and research milestones. Unlocks remain historical even if
+              progress is later reopened or a roadmap is replaced. Weekly completion is simply the
+              saved week's task status summary, not a score of scientific quality.
+            </p>
+            <p>
+              Achievements synchronize automatically after relevant successful actions. Use All,
+              Unlocked or Locked; recent unlocks appear first. Locked progress uses authoritative
+              evidence where available, and unlocks are permanent. The global notification shows
+              genuinely new unlocks, not historical collection loading. No manual eligibility or
+              refresh action is needed.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="activity-guide"
+      [hidden]="!visible('activity-guide')"
+      aria-labelledby="activity-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'activity-guide' || !!search().trim()"
+      >
+        <summary><h2 id="activity-guide-title">Activity, streak calendar and heatmap</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Open <a routerLink="/app/activity">Activity</a> from Progress in the sidebar. Current
+              and longest streak are lifetime statistics. Active days and consistency use the
+              selected heatmap year. Qualifying task completion transitions, including recompletion,
+              establish streak eligibility; Focus, XP and validation alone do not qualify.
+            </p>
+            <p>
+              The yearly heatmap has Sunday–Saturday rows. Use the compact metric controls on the
+              right to choose XP earned, Tasks or Focus without another request. Its year arrows and
+              dropdown are independent of the monthly calendar's month/year selectors. Both year
+              dropdowns have exactly 41 options, from the current application year minus 20 through
+              plus 20. Arrows stop at those bounds; future years remain browsable and show
+              future-date cells. Both views select daily details inside the monthly calendar card
+              without moving the other view. The weekly streak always shows the current
+              Sunday–Saturday week. Today returns the calendar and selected day to today without
+              changing the heatmap year.
+            </p>
+            <details class="pq-disclosure">
+              <summary>Metrics, intensity and consistency</summary>
+              <p>
+                XP is recorded earnings, not potential rewards. Tasks count first completions by
+                week/task identity once, including zero-XP tasks with a retained first marker.
+                Reopening or recompletion does not count another first completion or award XP again.
+                Measured Focus is attributed to session end, includes independent sessions and
+                excludes breaks, discarded and unfinished sessions, correction values and time
+                applied to tasks.
+              </p>
+              <p>
+                Five intensity levels: XP 0 / 1–5 / 6–15 / 16–30 / 31+; tasks 0 / 1 / 2 / 3–4 / 5+;
+                Focus minutes 0 / 1–15 / 16–30 / 31–60 / 61+. Positive fractional Focus minutes
+                round up for intensity only: 30 seconds belongs to 1–15 minutes, while the tooltip
+                and daily totals still show 30 measured seconds. The legend changes with the
+                selected metric.
+              </p>
+              <p>
+                Consistency is qualifying active days divided by eligible elapsed days in the
+                selected year, rounded to two percentage decimals. Future days and days before the
+                earliest retained activity are excluded. A missing denominator shows unavailable,
+                not 0%. Current streak may continue from yesterday when today has no qualifying
+                activity.
+              </p>
+            </details>
+            <details class="pq-disclosure">
+              <summary>Dates, daily records and historical limits</summary>
+              <p>
+                Hover or focus a heatmap day for a structured date heading and the exact selected
+                metric only. Daily details retain the other metrics and streak eligibility. Arrow
+                keys move by day (up/down) or week (left/right); Home/End move to the range edges.
+                Press Enter/Space or tap a date to select it. Stripes mean unavailable history, dots
+                mean future dates, solid zero cells mean no retained dated records, and an outline
+                marks selection.
+              </p>
+              <p>
+                Daily totals are independent of the event filter and page. Event lists use
+                server-side type filtering and pagination, initially five events. Goal/checkpoint
+                validation events appear only for reliable retained first-validation dates; they do
+                not reconstruct every validation/reopening transition. Automatic synchronization
+                follows successful research changes and backup restoration; no manual refresh or
+                mutation is needed.
+              </p>
+              <p>
+                All dates use the application's Africa/Casablanca attribution, not the browser
+                timezone or task's scheduled date. Journey start is explicitly an
+                earliest-retained-activity fallback, not the actual PhD start date. Old backups may
+                lack dated records; deleted zero-XP tasks, removed goals and replaced checkpoints
+                cannot be reconstructed. Zero means no retained records, not proof that no work
+                occurred. Empty journeys show unavailable history and consistency.
+              </p>
+              <p>
+                The Dashboard's compact Research consistency widget sits below Today's focus and
+                shows the rolling last 84 days with the same responsive heatmap and thresholds.
+                Numeric legends include compact unavailable/future indicators. Select a day there
+                and use View activity to open its details.
+              </p>
+            </details>
+          </pq-card>
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="social-guide"
+      [hidden]="!visible('social-guide')"
+      aria-labelledby="social-guide-title"
+      data-help-topic
+    >
+      <details [open]="selected() === 'social-guide' || !!search().trim()">
+        <summary><h2 id="social-guide-title">Friends, competitions and notifications</h2></summary>
+        <div class="guide-content">
+          <h3>Friends and privacy</h3>
+          <p>
+            Open Friends in the Social sidebar group. Add a verified researcher using their exact
+            email address or friend code. Your code can be copied from the Friends page. Discovery
+            is rate limited and is not a public account directory. Requests require explicit
+            acceptance; crossed requests do not automatically connect accounts. Declining imposes a
+            seven-day cooldown. Incoming and outgoing requests are separate.
+          </p>
+          <p>
+            Accepted friends can see your display name, initials avatar and aggregate research
+            statistics only. No private task/goal contents, notes, resources, meetings or detailed
+            activity history is shared. View details opens a researcher drawer; double-click is
+            optional. Removing a friend immediately revokes profile/leaderboard access while
+            preserving existing competition participation.
+          </p>
+          <h3>Friends leaderboards</h3>
+          <p>
+            Compare XP earned, unique first-completed tasks, finalized measured Focus, longest
+            streak or first-validated goals. Choose This week (Sunday–Saturday), This month or
+            retained All time. Everyone uses the same displayed period timezone.
+            Reopening/recompletion never awards another first completion. Breaks, discarded sessions
+            and corrected effective duration are excluded from measured Focus. Equal scores share
+            ranks. Unavailable history is labelled; zero means no retained qualifying records, not
+            proof that missing history never existed.
+          </p>
+          <h3>Private competitions</h3>
+          <p>
+            Create a Target race (first to a positive target) or Score challenge (highest positive
+            score at the deadline). The creator automatically participates and can invite accepted
+            friends. At least two accepted participants are required at the start; at most twenty
+            invitations/participants are recorded. Choose future dates lasting 1–90 inclusive
+            calendar days. The creator's displayed timezone is captured and fixed. Focus targets use
+            measured seconds; 6000 seconds is100 minutes.
+          </p>
+          <p>
+            Before the start, the creator can edit, invite or cancel. Changes to scoring rules,
+            targets or dates renew invitations and invalidate previous invitee acceptances; accept
+            the current rules explicitly. Metadata-only edits preserve acceptance. No late joining.
+            Leave competition stops your future scoring and forfeits eligibility to win, while
+            keeping participation history and all research activity, XP and progress. A creator
+            leaving before the start cancels it for everyone. A creator may leave an active
+            competition without cancelling it when at least two accepted participants remain; fewer
+            than two cancels it. Cancel competition is a separate action for everyone before the
+            start. Actions appear above the drawer tabs.
+          </p>
+          <p>
+            The drawer has Overview, Leaderboard and Participants tabs. Scheduled accepted
+            participants start at zero without rank. Active scores use server-observed evidence.
+            Finalization pending means the stored outcome is not yet final; do not infer winners
+            from provisional values. Completed results are immutable. Races can share identical
+            authoritative target timestamps; a deadline without a target has no winner. Challenges
+            share the highest positive score; all-zero challenges have none. Competitions never
+            award bonus XP or research progress.
+          </p>
+          <p>
+            Create competition submits the form once. If some invitations fail, the competition and
+            successful invitations stay saved: inspect the latest participants and send only the
+            remaining invitations. Active score challenges compare your score against the current
+            leader; these bars are comparisons, not target completion percentages. Zero scores and
+            tied leaders are shown explicitly.
+          </p>
+          <p>
+            Competitive Focus counts proven running intervals only after finalization within the
+            competition window, excluding breaks, pauses and manual corrections. A session finalized
+            at or after the exclusive deadline does not count. Legacy sessions without proven timing
+            anchors cannot be retroactively scored. Restoring research forfeits unfinished
+            participation for that scoring workspace; friendships, notifications and finalized
+            outcomes remain intact. Configurable task complexity and XP mean friendly competitions
+            are not a strict anti-cheating system.
+          </p>
+          <h3>Notifications and email</h3>
+          <p>
+            The header bell shows recent notifications and unread count; View all notifications
+            opens paginated history. Mark individual notifications read/unread or mark all read.
+            Accept/decline actions recheck current permissions and invitation versions. Resolved or
+            outdated notifications cannot authorize an action. Refresh occurs after actions, every
+            thirty seconds while visible, and when returning to the application. Background refresh
+            preserves visible content, scroll, filters and unsaved drafts. Cancelling a friend
+            request sends a named in-app cancellation and removes the original request's actions,
+            without another email. Add friend sends directly using an email or friend code;
+            operation errors appear as toasts and preserve the entered value. A sleeping service may
+            delay notifications, but does not change authoritative scoring timestamps.
+          </p>
+          <p>
+            A newly earned, server-finalized target-race victory displays a queued trophy toast with
+            View competition, from any research page. Shared victories are labelled. Claims are
+            deduplicated across tabs and reloads; old victories do not replay on sign-in. The
+            permanent completion notification remains in history even if a connection failure
+            prevents a transient celebration from being displayed. No additional XP is granted.
+          </p>
+          <p>
+            Only received friend requests and competition invitations/renewals send email. Other
+            social milestones are in-app. Email failure never undoes a successful invitation. Email
+            links require sign-in and do not accept invitations. Unrestricted delivery requires a
+            verified sending domain and eligible registered accounts; restricted-beta access and
+            email verification remain in force.
+          </p>
+        </div>
+      </details>
+    </section>
+    <section
+      id="recovery-guide"
+      [hidden]="!visible('recovery-guide')"
+      aria-labelledby="recovery-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'recovery-guide' || !!search().trim()"
+      >
+        <summary><h2 id="recovery-guide-title">Backup and recovery</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              The updated application accepts old V1 and V2 full-workspace backups. Backups with
+              flexible roadmap or break metadata require a reader that understands those features.
+              Keep the complete exported file; never remove fields to downgrade it.
+            </p>
+            <ol>
+              <li>
+                Open the profile menu, select
+                <a class="text-link" routerLink="/app/settings">Settings</a> and choose
+                <strong>Export backup</strong>. Keep the downloaded JSON in a separate, safe
+                location you control; retain dated copies when useful.
+              </li>
+              <li>
+                To recover, choose <strong>Restore backup</strong> and select a full-workspace
+                backup, not a roadmap or weekly-plan import file. Review its date, version, timezone
+                and record counts.
+              </li>
+              <li>
+                Type <code>REPLACE ALL DATA</code> exactly and confirm. This replaces the entire
+                workspace research dataset, including plans, XP, activity, roadmap, goals,
+                relationships, achievements and saved focus sessions. Account credentials, sign-in
+                identities and other workspaces are not replaced. There is no merge mode.
+              </li>
+              <li>
+                After success, choose <strong>Open restored dashboard</strong>. If the connection
+                was interrupted during confirmation, reload and inspect the saved state before
+                retrying; the server may already have committed.
+              </li>
+            </ol>
+            <p>
+              Version-1 backups without Level 0 still restore: a new, uncompleted Preparation Camp
+              is added. Saved research work is preserved, and later level progression pauses until
+              camp completion. New backups preserve camp progress and links. Version-1 backups are
+              limited to 20 MiB. The destination application's calendar timezone must match the
+              backup. Configure the matching timezone on a fresh installation before recovery; the
+              app has no timezone editor and restore does not change configuration files. Theme
+              preference remains on the device.
+            </p>
+            <p class="important">
+              <strong>Do not delete the MongoDB volume.</strong> It contains your saved research
+              data. Normal container restarts and ordinary Compose shutdown preserve it. Never use
+              <code>docker compose down -v</code> or manually remove the volume as a recovery step.
+              Export your current state before restoring if it must be retained.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="troubleshooting"
+      [hidden]="!visible('troubleshooting')"
+      aria-labelledby="troubleshooting-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'troubleshooting' || !!search().trim()"
+      >
+        <summary><h2 id="troubleshooting-title">Troubleshooting</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <details>
+              <summary>Temporary connection or request limits</summary>
+              <p>
+                Background synchronization waits during a temporary request limit or service
+                interruption and resumes automatically. A request limit does not sign you out. Keep
+                your current work visible and wait before checking access again.
+              </p>
+              <p>
+                Social updates refresh silently while the page is visible. Tabs showing the same
+                view coordinate their background checks when the browser supports it; returning to a
+                tab or completing an action refreshes its current state. Temporary service limits
+                can delay updates without clearing your view or drafts.
+              </p>
+              <p>
+                Rapidly switching tabs reuses a recent access check rather than checking sign-in on
+                every return. Reloading still confirms your account and workspace before opening
+                private pages.
+              </p>
+              <p>
+                Timers keep their server-recorded state while a tab is hidden or disconnected.
+                Returning to the tab refreshes the display; an idle visible tab discovers timers
+                started on another device within about two minutes. Focus never pauses or stops
+                merely because a tab is hidden or disconnected.
+              </p>
+              <p>
+                If a save or other action loses its response, inspect the latest record before
+                retrying it. The application never automatically repeats a research change.
+              </p>
+            </details>
+            <details>
+              <summary>The application does not open / services are stopped</summary>
+              <p>
+                Check your connection and retry. For a local installation, follow the authenticated
+                runtime instructions in the repository documentation.
+              </p>
+              <p>
+                Use http://localhost:4200 for local development. If you deliberately changed the
+                port in runtime settings, use that configured port.
+              </p>
+            </details>
+            <details>
+              <summary>Roadmap JSON is rejected</summary>
+              <p>
+                Use version 2 with ordered years, separate Preparation Camp and research levels.
+                Legacy version-1 files with twelve or thirteen levels remain supported. Empty setup
+                levels are allowed, but completion requires a required checkpoint. IDs must be
+                lowercase hyphenated slugs; no saved progress, XP, database IDs or relationships are
+                allowed. Read the preview's field errors and compare the downloadable example. Keep
+                the file within 500 KiB.
+              </p>
+            </details>
+            <details>
+              <summary>Weekly-plan JSON is rejected / the week already exists</summary>
+              <p>
+                Use real Sunday-Saturday dates with weekId equal to startDate, unique task IDs
+                within the week and only supported fields. Durations and rewards are integers. A
+                duplicate saved week offers safe merging or metadata-only updates. Review retained
+                tasks, protected fields, workload and identity conflicts before confirming.
+                Unrestricted replacement is not supported.
+              </p>
+            </details>
+            <details>
+              <summary>The roadmap replacement warning appears</summary>
+              <p>
+                This is expected: roadmap import replaces all levels and resets academic roadmap
+                progress and checkpoint-to-goal links. Keep a backup if you may need the old state.
+                Cancel if that is not your intention; preview alone makes no changes.
+              </p>
+            </details>
+            <details>
+              <summary>A preview is stale or a confirmation conflicts</summary>
+              <p>
+                Another workspace action or an earlier confirmation may have changed the destination
+                revision. Preview the selected file again, review current counts and explicitly
+                confirm again only if replacement is still intended. Do not bypass the confirmation.
+              </p>
+            </details>
+            <details>
+              <summary>A backup restore fails</summary>
+              <p>
+                Use the complete exported backup, check its timezone/version/size and read the
+                reported record errors. Missing sections, duplicate or dangling references and
+                invalid history are rejected. Failed transactions roll back replacement. If the
+                connection dropped after submission, inspect the workspace before retrying.
+              </p>
+            </details>
+            <details>
+              <summary>A task or goal connection is missing</summary>
+              <p>
+                Save the weekly plan before selecting its tasks in a goal. Choose the correct week
+                and search for the task. Save goal links separately inside Preparation Camp's
+                checkpoint or a current or future level checkpoint; a level reference alone is not a
+                checkpoint link. Roadmap replacement clears checkpoint links but preserves goals and
+                their task links. Archived goals are read-only; retain their history when planning
+                follow-up work.
+              </p>
+            </details></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="meetings-guide"
+      [hidden]="!visible('meetings-guide')"
+      aria-labelledby="meetings-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'meetings-guide' || !!search().trim()"
+      >
+        <summary><h2 id="meetings-guide-title">Supervision</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Open <a class="text-link" routerLink="/app/supervisor-meetings">Supervision</a>,
+              choose Supervisors, and add your local supervisor profiles. Schedule a meeting with
+              one or more active supervisors. Dates and times use the configured application
+              timezone, shown beside the editor.
+            </p>
+            <p>
+              Use Agenda, Discussion notes, Supervisor feedback and Decisions independently.
+              Preparation tasks capture work before the conversation; Follow-up tasks capture work
+              resulting from feedback. Either phase can be added or edited before or after a meeting
+              is completed.
+            </p>
+            <p>
+              Link an action to existing weekly tasks across multiple weeks. Progress is calculated
+              from available tasks and changes when those tasks are completed or reopened.
+              Unavailable historical links are shown explicitly. Action status stays manual, even at
+              100%; completing an action does not complete weekly tasks, award XP, or change focus
+              time. Completing a meeting does not complete its actions.
+            </p>
+            <p>
+              Optionally connect meetings to goals and roadmap checkpoints or add HTTP/HTTPS
+              document links. These associations do not complete goals or validate checkpoints. Use
+              All actions to filter phase, status, meeting, due date and overdue work.
+            </p>
+            <p>
+              Archive profiles and meetings when they no longer belong in your active workspace.
+              Historical meetings keep archived supervisor names, notes and actions. Archived
+              records remain accessible through the history filters and are read-only.
+              Full-workspace backups include supervisor profiles, meetings and both action phases;
+              older backups restore with empty meeting collections.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="skills-guide"
+      [hidden]="!visible('skills-guide')"
+      aria-labelledby="skills-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'skills-guide' || !!search().trim()"
+      >
+        <summary><h2 id="skills-guide-title">Research Skill Tree</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Open <a class="text-link" routerLink="/app/skills">Research Skill Tree</a> and
+              explicitly choose Initialize Skill Tree to create six research branches and 24 starter
+              skills. Opening the page never initializes data. You can also create custom categories
+              and specialized skills. Edit their sort order to rearrange branches or move a skill by
+              changing its category.
+            </p>
+            <p>
+              Confirmed proficiency is a self-assessment: Level 0 Not started, 1 Beginner, 2
+              Developing, 3 Proficient, 4 Advanced. Confirm an increase, decrease or skipped level
+              explicitly, with an optional justification. Every actual change is retained in
+              proficiency history; no XP is awarded. These competency levels are independent of
+              Research Roadmap levels.
+            </p>
+            <p>
+              Prerequisite connections recommend foundations. A prerequisite at Level 2 or above is
+              developed; recommendations never lock a skill. Cycles and self-references are
+              rejected. Choose a skill node to inspect its recommended path, or use List view to
+              search and filter.
+            </p>
+            <p>
+              Link existing tasks across weeks, research goals or roadmap checkpoints. For each
+              association select General development or a target proficiency Level 1-4. Change an
+              individual target using its selector later. A source can be linked to multiple skills,
+              but only once within each skill. Links never change the source activity.
+            </p>
+            <p>
+              Targeted readiness groups all source types assigned to the same level. Ready to review
+              appears only when at least one activity is available, all assigned activities are
+              complete, and none are missing. Reopened activities remove readiness. General
+              development follows Option B: separate weekly-task, goal and checkpoint indicators;
+              these never block a targeted level. Missing links are shown as unverified. Completing
+              activities does not automatically increase proficiency.
+            </p>
+            <p>
+              Add optional evidence notes or safe HTTP/HTTPS links to document your assessment.
+              Evidence never changes proficiency. Archive categories or skills to retain evidence,
+              links, prerequisites and history as read-only records. Skills under archived
+              categories are excluded from active summaries and appear in archived views. Full
+              backups preserve the tree and initialization state; old backups restore an empty,
+              uninitialized tree without silently generating defaults.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="account-guide"
+      [hidden]="!visible('account-guide')"
+      aria-labelledby="account-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'account-guide' || !!search().trim()"
+      >
+        <summary><h2 id="account-guide-title">Account, sessions and Settings</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <h3>Registration and public policies</h3>
+            <p>
+              When registration is open, you can create an account with email/password or Google
+              without an invitation list. Email accounts must verify their address before sign-in;
+              Google registration retains provider identity checks and may require email
+              verification. Registration availability can be restricted by the operator without
+              preventing existing eligible accounts from signing in.
+            </p>
+            <p>
+              Read the public <a class="text-link" routerLink="/privacy">Privacy policy</a> and
+              <a class="text-link" routerLink="/terms">Terms of use</a>. For account or privacy
+              requests, contact
+              <a class="text-link" href="mailto:support@phd-quest.com">support&#64;phd-quest.com</a
+              >. Permanent account deletion is not currently self-service; privacy requests require
+              operator review.
+            </p>
+          </pq-card>
+          <pq-card
+            ><p>
+              Open Manage account from the global profile menu. Profile shows your display name and
+              workspace name with focused editors. Save changes updates the name only; Cancel or
+              Escape protects unsaved drafts. Email, verification status and workspace role are
+              read-only.
+            </p>
+            <p>
+              Connected Accounts lists email/password and Google methods. Link Google account uses
+              explicit recent-authentication confirmation and the secure popup. Matching email
+              addresses never merge accounts automatically.
+            </p>
+            <p>
+              Security &amp; Sessions shows this browser first, then other sessions ordered by
+              latest activity, five per page. Revoke session ends only that session; Sign out
+              everywhere includes the current browser. Review the intent-specific confirmation. If
+              asked, cancel it, confirm your current password or sign in again with Google, then
+              retry explicitly. Running timers continue through sign-out.
+            </p>
+            <p>
+              Settings and Help &amp; Guide are in the profile menu before Sign out. Settings
+              retains its existing appearance, status and backup tools. Journey setup appears only
+              for initialization-eligible workspaces; direct access rechecks eligibility. Default
+              setup never resets existing research. Restored workspaces keep their explicit restore
+              intent. Backups remain available in Settings even when setup is hidden.
+            </p>
+            <p>
+              Password changes and permanent account deletion are deferred to Personal Settings
+              &amp; Customization. Forgot-password recovery remains available through the sign-in
+              flow.
+            </p></pq-card
+          >
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="toolkit"
+      [hidden]="!visible('toolkit')"
+      aria-labelledby="toolkit-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'toolkit' || !!search().trim()"
+      >
+        <summary><h2 id="toolkit-title">AI Agent Toolkit</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Copy a complete prompt into ChatGPT, Claude, Gemini or another compatible AI agent.
+              PhD Quest does not connect to an AI API, send your data automatically or require an
+              API key. Supply only the context you choose to share. File downloads and code
+              execution depend on the agent's capabilities; each generation prompt includes a
+              JSON-copy alternative.
+            </p>
+            <p>
+              Suggested sequence: discuss and approve a journey, generate its roadmap file, plan a
+              week, then review and adapt. The generation prompts contain the full import contract
+              even when the AI agent cannot access the repository.
+            </p>
+            <p>
+              When starting a new conversation or switching agents, provide your approved summary
+              again; prompts do not transfer context between services. Each copied prompt states its
+              own task and boundaries. Use a complete JSON code block when file downloads are
+              unavailable, and review the result in PhD Quest before confirming an import.
+            </p></pq-card
+          >
+          <div class="prompt-list">
+            @for (prompt of prompts; track prompt.id) {
+              <article tabindex="-1" [id]="'prompt-' + prompt.id" class="ui-card prompt-card">
+                <div class="prompt-top">
+                  <h3>{{ prompt.title }}</h3>
+                  <button
+                    class="button primary"
+                    [attr.aria-label]="'Copy ' + prompt.title"
+                    (click)="copy(prompt.id, prompt.text)"
+                  >
+                    {{ copied() === prompt.id ? 'Copied' : 'Copy complete prompt' }}
+                  </button>
+                </div>
+                <p>{{ prompt.purpose }}</p>
+                <p class="muted small"><strong>When to use:</strong> {{ prompt.when }}</p>
+                <p class="muted small"><strong>Expected output:</strong> {{ prompt.expected }}</p>
+                <details class="prompt-text">
+                  <summary>Read full prompt</summary>
+                  <pre tabindex="0"><code>{{prompt.text}}</code></pre>
+                </details>
+              </article>
+            }
           </div>
         </div>
-        <p class="muted small">
-          Both examples follow the implemented import validators. The app's preview remains the
-          final check before you confirm.
-        </p></pq-card
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="resources-guide"
+      [hidden]="!visible('resources-guide')"
+      aria-labelledby="resources-guide-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'resources-guide' || !!search().trim()"
       >
+        <summary><h2 id="resources-guide-title">Resources and research references</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              Open <a class="text-link" routerLink="/app/resources">Resources</a> under Research in
+              the sidebar. Save useful HTTP/HTTPS references: papers, AI conversations,
+              documentation, notes, files, videos and websites. The app does not upload files, fetch
+              pages or verify external content.
+            </p>
+            <h3>Library and categories</h3>
+            <p>
+              The eight default resource categories become available automatically through a guarded
+              initialization command. Manage categories creates custom categories, changes names,
+              icons or colors, saves ordering, archives or restores. Default categories cannot be
+              permanently deleted. A custom category can be deleted only after all resources,
+              including archived resources, are reassigned. Initialization preserves customized and
+              archived categories. Other appears last in selectors without changing your saved
+              category order.
+            </p>
+            <p>
+              Add resource accepts a title, genuine URL and active category, with optional
+              description. Provider detection uses the URL's hostname; you can override it. Search
+              and filter by category, exact provider name and archive status, or sort and browse
+              backend pages. Open details for Overview, Linked tasks and Linked goals. External
+              links open in a separate tab.
+            </p>
+            <p>
+              Duplicate URLs are detected across the whole workspace, including archived entries.
+              Reuse preserves saved metadata. Reusing an archived resource or restoring it requires
+              an explicit choice. Archiving preserves all links; permanent deletion previews the
+              number of affected associations and requires confirmation. Activities, XP, streaks and
+              progress are not deleted with a resource.
+            </p>
+            <h3>Link references to research</h3>
+            <p>
+              Expand the independent Resources section in a saved weekly task, or open a goal's
+              Resources tab. Link resources opens the shared searchable, paginated selection dialog.
+              Selections persist across pages and filters. Save links adds associations without
+              removing existing links; archived selections require explicit consent. Create and link
+              saves both atomically. Unlink removes just the association. One resource may support
+              many tasks and goals; these references do not change goal contribution progress or
+              completion.
+            </p>
+            <h3>Optional weekly JSON extension</h3>
+            <p>
+              Existing files remain valid. Add resourceImport only when genuine resource URLs have
+              been supplied. Its resources array contains temporary document IDs, title, url,
+              category and optional provider/description. Optional links.tasks entries use taskId
+              and resourceIds; links.goals use goalId and resourceIds. A local task ID resolves
+              within the imported week, or use an existing weekId:taskId. Use a real existing goal
+              ID or objective:N for an imported objective's zero-based verified mapping. Unknown
+              aliases need explicit mapping to an existing goal. Linking never creates or resurrects
+              a task or goal.
+            </p>
+            <p>
+              The Select file → Review &amp; resolve → Confirm workflow shows new/reused resources,
+              proposed categories, new/existing associations and conflicts. Conflicts appear first,
+              expanded in orange, with applicable controls beside the affected entity. Explicitly
+              Create or Map an unknown category and resolve archived resources or category
+              conflicts, then select Review resolutions. A choice is not validated until that
+              backend review succeeds; only then can you Continue to confirm. Green validated
+              details appear below. Existing URL metadata wins and associations are additive.
+              Resolutions belong to the app confirmation, not the JSON file. In metadata-only mode
+              existing activities stay unchanged; optional resource additions are still reviewed.
+            </p>
+            <p>
+              AI agents must never invent article URLs, DOI links, document locations or
+              conversation links. Supply exact URLs yourself, or omit resources. The downloadable
+              resource-format example deliberately contains an empty optional extension; it does not
+              fabricate references.
+            </p>
+            <h3>Backup compatibility</h3>
+            <p>
+              Resources also links and unlinks tasks or goals from the details drawer's
+              corresponding tabs, using searchable paginated selection. Double-click an associated
+              resource, task or goal to open its internal details; the named title or View details
+              button is the keyboard/touch alternative. Only the explicit external-link icon opens
+              the original URL.
+            </p>
+            <p>
+              For JSON goal references, use objective:N (zero-based index in this file's
+              objectives), or open an existing goal and choose Copy goal reference. Paste that exact
+              ID into resourceImport.links.goals[].goalId. A verified legacy objective source ID is
+              also supported. A document alias such as G1 requires an explicit mapping to an
+              existing goal during review; never invent database IDs or match titles.
+            </p>
+            <p>
+              Full-workspace backups include categories, resources and links. Restore remaps owned
+              references and preserves metadata and archive states. Old backups restore an empty
+              resource library and categories, replacing any current library too. Export before
+              replacement. Extended backups require the updated reader; older backend versions
+              cannot safely preserve new links or new Focus/roadmap data. Production deployment
+              remains separately controlled.
+            </p>
+          </pq-card>
+        </div>
+      </details>
+    </section>
+    <section
+      data-help-topic
+      tabindex="-1"
+      id="examples"
+      [hidden]="!visible('examples')"
+      aria-labelledby="examples-title"
+    >
+      <details
+        class="pq-disclosure help-topic"
+        [open]="selected() === 'examples' || !!search().trim()"
+      >
+        <summary><h2 id="examples-title">Download JSON examples</h2></summary>
+        <div class="help-topic-body">
+          <pq-card>
+            <p>
+              These are generic sample files, not your personal research plan. Downloads do not
+              import anything. Personalize the content and dates, then use the appropriate import
+              preview.
+            </p>
+            <div class="download-grid">
+              <div>
+                <h3>Three-year roadmap</h3>
+                <p class="muted small">
+                  Version-2 example of the default three-year template, with independent Preparation
+                  Camp (level 0), twelve ordered research levels and required checkpoints. The
+                  initial academic guidance is intentionally generic.
+                </p>
+                <a
+                  class="button"
+                  href="/help/examples/roadmap.v2.example.json"
+                  download="roadmap.v2.example.json"
+                  ><pq-icon name="download" />Download roadmap example</a
+                >
+              </div>
+              <div>
+                <h3>Weekly plan</h3>
+                <p class="muted small">
+                  Version-1 Sunday-Saturday example for November 15-21, 2026: three tasks, 120
+                  planned minutes. Change all week/task dates together for your intended week; a
+                  saved week can be safely merged after preview and explicit confirmation.
+                </p>
+                <a
+                  class="button"
+                  href="/help/examples/weekly-plan.v1.example.json"
+                  download="weekly-plan.v1.example.json"
+                  ><pq-icon name="download" />Download weekly example</a
+                >
+                <a
+                  class="button"
+                  href="/help/examples/weekly-plan.resources.v1.example.json"
+                  download="weekly-plan.resources.v1.example.json"
+                  ><pq-icon name="download" />Download optional resource-format example</a
+                >
+                <p class="muted small">
+                  Complete resource example: supplied public Google Scholar and OpenAlex URLs, task
+                  associations and an objective:0 goal association. Every task includes priority,
+                  isOptional and deliverable. Keep the separate weekly example for legacy imports.
+                  AI agents must use only genuine URLs you supply, never invent links.
+                </p>
+              </div>
+            </div>
+            <p class="muted small">
+              Both examples follow the implemented import validators. The app's preview remains the
+              final check before you confirm.
+            </p></pq-card
+          >
+        </div>
+      </details>
     </section>
   </div>
 </div>

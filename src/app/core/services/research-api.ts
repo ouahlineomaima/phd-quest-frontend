@@ -49,9 +49,16 @@ export interface Checkpoint {
   mandatory: boolean;
   completed: boolean;
   validatedAt: string | null;
+  firstValidatedAt?: string | null;
   evidence: string;
 }
 export interface ResearchLevel {
+  id: string;
+  phase?: 'preparation' | 'research';
+  yearId?: string | null;
+  order?: number;
+  displayNumber?: number;
+  yearNumber?: number | null;
   yearTitle?: string;
   levelNumber: number;
   year: number | null;
@@ -92,6 +99,7 @@ export interface Goal {
   targetDate: string | null;
   relatedWeekId: string | null;
   relatedRoadmapLevel: number | null;
+  relatedRoadmapLevelId?: string | null;
   completedAt: string | null;
 }
 export interface Achievement {
@@ -101,6 +109,7 @@ export interface Achievement {
   icon: string;
   category: string;
   unlockedAt: string | null;
+  progress?: { current: number; target: number; unit: string; percentage: number } | null;
 }
 @Injectable({ providedIn: 'root' })
 export class ResearchApi {
@@ -126,9 +135,9 @@ export class ResearchApi {
       'supervisor-meetings/actions' + query,
     );
   }
-  get<T>(path: string) {
+  get<T>(path: string, readIdentity?: string) {
     const url = '/api/' + path;
-    return this.recovery.read(url, this.recovery.scopes(url, false), () =>
+    return this.recovery.read(readIdentity ?? url, this.recovery.scopes(url, false), () =>
       this.http.get<T>(url).pipe(timeout(API_WAIT_MS)),
     );
   }

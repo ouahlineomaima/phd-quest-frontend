@@ -71,7 +71,7 @@ export class AuthLifecycle {
         state.kind === 'authenticated' &&
         state.initialization.state === 'not_requested' &&
         path.startsWith('/app') &&
-        !/^\/app\/(setup|account)/.test(path)
+        !/^\/app\/(setup|account|settings|help)(?:[/?]|$)/.test(path)
       )
         await this.router.navigateByUrl('/app/setup');
       else if (state.kind === 'unauthenticated' && path.startsWith('/app'))

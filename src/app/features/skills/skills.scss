@@ -15,9 +15,30 @@
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
-  padding: 25px 30px 40px;
+  padding: var(--space-24) var(--space-24) var(--space-32);
   container-type: inline-size;
   container-name: skills-workspace;
+}
+.skill-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+.skill-page-heading h1 {
+  font-size: 1.5rem;
+}
+.skill-page-heading p {
+  margin-top: var(--space-4);
+}
+.skill-page-heading .actions {
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.category-row > .compact-actions {
+  flex: 0;
+  min-width: 0;
 }
 pq-skill-detail {
   grid-column: 2;
@@ -75,25 +96,25 @@ pq-skill-editors {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin: 24px 0;
+  margin: var(--space-12) 0;
 }
 .filters {
   display: grid;
   grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 26px;
+  margin-bottom: var(--space-16);
 }
 .branches {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: var(--space-16);
 }
 .branch {
   --branch: var(--primary);
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 22px;
+  border-radius: var(--radius-12);
+  padding: var(--space-16);
   background: var(--surface);
 }
 .branch[data-color='cyan'] {
@@ -107,9 +128,9 @@ pq-skill-editors {
 }
 .branch-heading {
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  margin-bottom: 20px;
+  gap: var(--space-12);
+  align-items: center;
+  margin-bottom: var(--space-16);
 }
 .category-icon,
 .seed-mark {
@@ -127,7 +148,7 @@ pq-skill-editors {
   margin-left: 21px;
   padding-left: 20px;
   display: grid;
-  gap: 14px;
+  gap: var(--space-12);
 }
 .skill-node {
   position: relative;
@@ -159,7 +180,7 @@ pq-skill-editors {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 14px;
+  padding: var(--space-12);
   text-align: left;
   background: transparent;
   color: var(--text);
@@ -201,8 +222,8 @@ pq-skill-editors {
   color: var(--xp-gold);
 }
 .connections {
-  border-top: 1px solid var(--border);
-  padding: 10px 14px;
+  border-top: 1px dashed var(--border);
+  padding: var(--space-8) var(--space-12);
   display: grid;
   gap: 6px;
 }
@@ -210,7 +231,7 @@ pq-skill-editors {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   display: flex;
   gap: 8px;
   text-align: left;
@@ -221,7 +242,7 @@ pq-skill-editors {
 }
 .skill-list {
   display: grid;
-  gap: 12px;
+  gap: var(--space-8);
 }
 .list-row {
   border: 1px solid var(--border);
@@ -389,5 +410,191 @@ li {
   }
   .filters label:first-child {
     grid-column: 1 / -1;
+  }
+}
+.branch[data-color='purple'],
+[data-color='purple'] {
+  --branch: var(--primary);
+}
+[data-color='cyan'] {
+  --branch: var(--accent);
+}
+[data-color='gold'] {
+  --branch: var(--xp-gold);
+}
+[data-color='green'] {
+  --branch: var(--success);
+}
+.branch-heading .category-icon {
+  border: 1px solid var(--branch);
+  border-radius: 50%;
+  background: var(--surface-raised);
+}
+.branch-heading h2 {
+  font-size: 1rem;
+}
+.branch-heading p {
+  max-width: 42ch;
+}
+.nodes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.skill-node {
+  display: flex;
+  flex-direction: column;
+}
+.node-select {
+  min-height: 72px;
+}
+.node-select > pq-icon {
+  width: 14px;
+  flex: none;
+}
+.node-select pq-proficiency {
+  margin-top: var(--space-8);
+}
+.level-orb {
+  border-radius: 12px;
+  width: 32px;
+  height: 32px;
+}
+.skill-node::before {
+  top: 35px;
+}
+.connections {
+  min-height: 32px;
+}
+.prerequisite-link {
+  border-left: 2px dashed var(--muted);
+  padding-left: var(--space-8);
+  min-height: 24px;
+}
+.map-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-12);
+}
+.solid-line,
+.dashed-line {
+  display: inline-block;
+  width: 24px;
+  border-top: 2px solid var(--primary);
+}
+.dashed-line {
+  border-top-style: dashed;
+  border-color: var(--muted);
+}
+.list-row {
+  border-left: 3px solid var(--branch);
+}
+.list-row > pq-proficiency {
+  flex-shrink: 0;
+}
+.compact-actions {
+  gap: var(--space-4);
+  margin: 0;
+  justify-content: flex-end;
+}
+.category-row .category-icon {
+  width: 32px;
+  height: 32px;
+}
+.category-preview {
+  padding: var(--space-12);
+  border: 1px solid var(--branch);
+  border-radius: var(--radius-8);
+}
+.order-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  font-size: var(--text-caption);
+}
+.move-up {
+  transform: rotate(180deg);
+}
+.check-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.check-option small {
+  display: block;
+}
+.pq-modal .actions {
+  justify-content: flex-end;
+}
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-16);
+  border-left: 2px solid var(--border);
+}
+.history li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 var(--space-24) var(--space-8);
+}
+.history li::before {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  left: -21px;
+  top: 5px;
+}
+.history strong {
+  font-size: var(--text-body);
+}
+.history p {
+  margin-top: var(--space-8);
+  white-space: pre-wrap;
+}
+@container skills-workspace (max-width: 620px) {
+  .nodes {
+    grid-template-columns: 1fr;
+  }
+  .list-row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 600px) {
+  .list-row > pq-proficiency {
+    margin-left: 44px;
+  }
+}
+@container skills-workspace (max-width: 620px) {
+  .list-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 20px;
+    gap: var(--space-8) var(--space-12);
+  }
+  .list-row > .level-orb {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-self: start;
+  }
+  .list-row > span:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .list-row > pq-proficiency {
+    grid-column: 2;
+    grid-row: 2;
+    margin-left: 0;
+  }
+  .list-row > pq-badge {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+  }
+  .list-row > pq-icon {
+    grid-column: 3;
+    grid-row: 1 / 4;
   }
 }
