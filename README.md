@@ -1,5 +1,7 @@
 # PhD Quest frontend
 
+**Feature 4 is closed locally: all 43 original checks, 14 refinements and 22 final manual checks passed (user validated).** See [final acceptance](docs/feature-4/FINAL-ACCEPTANCE.md) and the sibling backend production release plan. Normal local UX demo is restored on 4200/3000; the social acceptance dataset is retained. Publication and production rollout require separate authorization.
+
 **Feature 3.13: all ten UX/UI reviews and refinements are accepted locally.**
 [Final acceptance and release notes](docs/feature-3.13/FINAL-ACCEPTANCE.md),
 [consolidated Design System](docs/feature-3.13/DESIGN-SYSTEM.md) and

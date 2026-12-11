@@ -75,6 +75,19 @@
       </dl>
     }
     @if (stage() === 'preview') {
+      <p class="notice" role="note">
+        <strong>Competition participation</strong><br />Restoring research data forfeits unfinished
+        competition participation for this workspace. Final results, friendships and notification
+        history remain intact.
+        @if (preview()?.socialImpact; as impact) {
+          <span
+            >{{ impact.competitions }} unfinished participation{{
+              impact.competitions === 1 ? '' : 's'
+            }}
+            affected.</span
+          >
+        }
+      </p>
       <p class="notice">
         This will replace all existing plans, task progress, XP, activity, research milestones,
         goals, achievements, saved focus sessions, supervisors, meetings, resources and the Research

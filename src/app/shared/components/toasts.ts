@@ -2,11 +2,12 @@ import { Component, DestroyRef, afterNextRender, effect, inject, viewChild } fro
 import type { ElementRef } from '@angular/core';
 import { ToastService } from '../../core/services/toast.service';
 import { Icon } from './icon/icon';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'pq-toasts',
   standalone: true,
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   template: `
     <section #stack popover="manual" class="toast-stack" aria-label="Notifications">
       @for (item of toasts.items(); track item.id) {
@@ -24,9 +25,19 @@ import { Icon } from './icon/icon';
           />
           <p [attr.role]="item.tone === 'error' ? 'alert' : 'status'" aria-atomic="true">
             @if (item.achievement; as achievement) {
-              <span class="achievement-label">Achievement unlocked</span>
+              <span class="achievement-label">{{
+                achievement.label ?? 'Achievement unlocked'
+              }}</span>
               <strong>{{ achievement.title }}</strong>
               <span>{{ achievement.description }}</span>
+              @if (achievement.route) {
+                <a
+                  [routerLink]="achievement.route"
+                  [queryParams]="{ competition: achievement.competitionId }"
+                  (click)="toasts.dismiss(item.id)"
+                  >View competition</a
+                >
+              }
             } @else {
               {{ item.message }}
             }

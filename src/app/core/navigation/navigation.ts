@@ -58,6 +58,14 @@ export const NAVIGATION = [
     icon: 'settings',
     group: 'Utility',
   },
+  { path: '/app/friends', title: 'Friends', label: 'Friends', icon: 'meetings', group: 'Social' },
+  {
+    path: '/app/competitions',
+    title: 'Competitions',
+    label: 'Competitions',
+    icon: 'trophy',
+    group: 'Social',
+  },
   {
     path: '/app/help',
     title: 'Help & Guide',
@@ -67,7 +75,7 @@ export const NAVIGATION = [
   },
 ] as const;
 
-export const NAVIGATION_GROUPS = ['Workspace', 'Research', 'Progress'].map((title) => ({
+export const NAVIGATION_GROUPS = ['Workspace', 'Research', 'Progress', 'Social'].map((title) => ({
   title,
   links: NAVIGATION.filter((link) => link.group === title),
 }));

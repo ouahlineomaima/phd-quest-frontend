@@ -1,0 +1,265 @@
+<header class="social-heading">
+  <div>
+    <p class="eyebrow">Social</p>
+    <h1>Friends</h1>
+    <p>Research is personal. Encouragement can be shared.</p>
+  </div>
+  <button class="button primary" (click)="clearAddFeedback(); add.set(true)">
+    <pq-icon name="plus" />Add friend
+  </button>
+</header>
+<div class="social-stats">
+  <div class="social-stat">
+    <strong>{{ summary().friends }}</strong><span>Accepted friends</span>
+  </div>
+  <div class="social-stat">
+    <strong>{{ summary().incoming }}</strong><span>Received requests</span>
+  </div>
+  <div class="social-stat">
+    <strong>{{ summary().outgoing }}</strong><span>Sent requests</span>
+  </div>
+</div>
+<div class="social-code">
+  <span>Your friend code</span><code>{{ data.code() || 'Loading…' }}</code
+  ><button
+    class="icon-button"
+    aria-label="Copy friend code"
+    pqTooltip="Copy friend code"
+    [disabled]="!data.code()"
+    (click)="copy()"
+  >
+    <pq-icon name="copy" />
+  </button>
+</div>
+<pq-section-tabs
+  prefix="friends"
+  label="Friends sections"
+  [tabs]="tabs"
+  [selected]="tab()"
+  (chosen)="choose($event)"
+/>
+<section
+  [id]="'friends-panel-' + tab()"
+  role="tabpanel"
+  [attr.aria-labelledby]="'friends-tab-' + tab()"
+  tabindex="0"
+>
+  <div class="social-toolbar">
+    <input
+      type="search"
+      aria-label="Search friends"
+      placeholder="Search friends…"
+      [value]="search()"
+      (input)="filter($any($event.target).value)"
+    />
+    @if (tab() === 'requests') {
+      <pq-status-chips
+        label="Request direction"
+        [options]="[
+          { value: 'incoming', label: 'Incoming' },
+          { value: 'outgoing', label: 'Outgoing' },
+        ]"
+        [value]="direction()"
+        (changed)="direction.set($event); page.set(1)"
+      />
+    }
+    @if (tab() === 'leaderboard') {
+      <pq-select
+        label="Leaderboard period"
+        [value]="period()"
+        [options]="[
+          { value: 'weekly', label: 'This week' },
+          { value: 'monthly', label: 'This month' },
+          { value: 'all', label: 'All time' },
+        ]"
+        (changed)="period.set($event); page.set(1)"
+      /><pq-select
+        label="Leaderboard metric"
+        [value]="metric()"
+        [options]="metrics"
+        (changed)="metric.set($any($event)); page.set(1)"
+      />
+    }
+  </div>
+  @if (loading()) {
+    <pq-loading label="Loading social activity" />
+  }
+  @if (error()) {
+    <p class="social-error" role="alert">{{ error() }}</p>
+    <button class="button" (click)="data.refresh()">Retry friends</button>
+  }
+  @if (!loading() && !error()) {
+    @if (tab() === 'leaderboard') {
+      @if (league(); as board) {
+        <p class="support">
+          {{ date(board.period.from) }} – {{ date(board.period.to) }} ·
+          {{ board.period.timezone }} · Retained history only
+        </p>
+        <div class="social-list">
+          @for (row of board.items; track row.userId) {
+            <article class="social-item social-row" [class.current]="row.userId === me()">
+              <span class="social-rank">{{ row.rank === null ? '—' : '#' + row.rank }}</span><span
+                class="social-avatar"
+                >{{ row.avatar.text }}</span
+              >
+              <div class="social-grow">
+                <h3>
+                  {{ row.displayName }}
+                  @if (row.userId === me()) {
+                    <span class="social-pill">You</span>
+                  }
+                </h3>
+                <p>
+                  {{
+                    row.coverage.available
+                      ? 'Partial historical coverage'
+                      : 'Historical data unavailable'
+                  }}
+                </p>
+              </div>
+              <strong>{{ value(row.value, metric()) }}</strong><button
+                class="button small"
+                (click)="selected.set(row.userId)"
+              >
+                View details
+              </button>
+            </article>
+          }
+        </div>
+        <p class="support">
+          Equal values share a rank. Zero means no retained qualifying records; missing history is
+          not reconstructed.
+        </p>
+      }
+    } @else {
+      <div class="social-list">
+        @for (row of result().items; track row.id) {
+          <article
+            class="social-item social-row"
+            (dblclick)="tab() === 'friends' && selected.set(row.userId)"
+          >
+            <span class="social-avatar">{{ row.displayName.slice(0, 1) }}</span>
+            <div class="social-grow">
+              <h3>{{ row.displayName }}</h3>
+              <p>
+                {{
+                  tab() === 'friends'
+                    ? 'Connected since '
+                    : direction() === 'incoming'
+                      ? 'Received '
+                      : 'Sent '
+                }}{{ date((row.acceptedAt || row.updatedAt).slice(0, 10)) }}
+              </p>
+            </div>
+            <div class="social-actions">
+              @if (tab() === 'friends') {
+                <button class="button small" (click)="selected.set(row.userId)">View details</button
+                ><pq-action-menu
+                  label="Friend actions"
+                  [actions]="[
+                    { id: 'remove', label: 'Remove friend', icon: 'unlink', danger: true },
+                  ]"
+                  (chosen)="action(row, $event)"
+                />
+              } @else if (direction() === 'incoming') {
+                <button
+                  class="button primary small"
+                  [disabled]="busy()"
+                  (click)="action(row, 'accept')"
+                >
+                  Accept</button
+                ><button class="button small" [disabled]="busy()" (click)="action(row, 'decline')">
+                  Decline
+                </button>
+              } @else {
+                <button class="button small" [disabled]="busy()" (click)="action(row, 'cancel')">
+                  Cancel request
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+    @if (!total()) {
+      <pq-empty-state
+        density="compact"
+        title="No matching researchers"
+        message="Try another search or invite someone you know."
+        icon="meetings"
+      />
+    }
+  }
+  <pq-pagination
+    [total]="total()"
+    [page]="page()"
+    [size]="5"
+    [sizes]="[5]"
+    [disabled]="loading()"
+    (pageChanged)="page.set($event)"
+    entity="researchers"
+  />
+</section>
+@if (add()) {
+  <pq-social-dialog
+    #addDialog
+    title="Add friend"
+    [busy]="busy()"
+    [dirty]="!!query().trim()"
+    (closed)="clearAddFeedback(); add.set(false); query.set('')"
+    ><form
+      id="add-friend-form"
+      class="social-form social-stack"
+      novalidate
+      (submit)="$event.preventDefault(); send()"
+    >
+      <pq-status-chips
+        label="Find a friend by"
+        [value]="method()"
+        [disabled]="busy()"
+        [options]="[
+          { value: 'email', label: 'Email address' },
+          { value: 'code', label: 'Friend code' },
+        ]"
+        (changed)="clearAddFeedback(); method.set($event); query.set('')"
+      /><label
+        >{{ method() === 'email' ? 'Email address' : 'Friend code'
+        }}<input
+          [type]="method() === 'email' ? 'email' : 'text'"
+          [attr.aria-label]="method() === 'email' ? 'Friend email address' : 'Friend code'"
+          required
+          maxlength="254"
+          [value]="query()"
+          [disabled]="busy()"
+          (input)="clearAddFeedback(); query.set($any($event.target).value)"
+      /></label>
+    </form>
+    <div dialog-actions>
+      <button class="button" [disabled]="busy()" (click)="dialog()?.close()">Cancel</button
+      ><button class="button primary" form="add-friend-form" [disabled]="busy()">
+        {{ busy() ? 'Sending…' : 'Send request' }}
+      </button>
+    </div></pq-social-dialog
+  >
+}
+@if (confirmation(); as c) {
+  <pq-social-confirm
+    [title]="labels(c.action)"
+    [action]="labels(c.action)"
+    [danger]="c.action !== 'accept'"
+    [message]="
+      c.action === 'remove'
+        ? 'Removing this friend immediately revokes shared profile and leaderboard access. Existing competition participation stays intact.'
+        : c.action === 'decline'
+          ? 'Declining applies a seven-day cooldown before another request between these accounts.'
+          : 'Confirm this action for ' + c.row.displayName + '.'
+    "
+    [busy]="busy()"
+    [error]="confirmError()"
+    (closed)="confirmation.set(null)"
+    (confirmed)="confirm()"
+  />
+}
+@if (selected()) {
+  <pq-researcher-drawer [userId]="selected()" (closed)="selected.set('')" />
+}

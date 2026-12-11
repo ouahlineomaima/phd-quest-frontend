@@ -1,0 +1,199 @@
+<pq-social-dialog
+  #editorDialog
+  [title]="
+    inviteOnly() ? 'Invite friends' : competition() ? 'Edit competition' : 'Create competition'
+  "
+  [dirty]="dirty()"
+  [busy]="busy()"
+  (closed)="closed.emit()"
+>
+  <form
+    id="competition-form"
+    class="social-stack social-form"
+    pqFormValidation
+    #validation="pqFormValidation"
+    (submit)="$event.preventDefault(); validation.validate() && submit()"
+  >
+    @if (error()) {
+      <p class="social-error" role="alert">{{ error() }}</p>
+    }
+    @if (!inviteOnly() && !persisted()) {
+      <div class="social-fields">
+        <label class="wide"
+          >Name<input
+            aria-label="Competition name"
+            required
+            maxlength="160"
+            [value]="fields().title"
+            [disabled]="busy()"
+            (input)="field('title', $any($event.target).value)" /></label
+        ><label class="wide"
+          >Description (optional)<textarea
+            aria-label="Competition description"
+            rows="2"
+            maxlength="2000"
+            [value]="fields().description"
+            [disabled]="busy()"
+            (input)="field('description', $any($event.target).value)"
+          ></textarea></label
+        ><label
+          ><span class="pq-field-label">Competition type</span
+          ><pq-select
+            label="Competition type"
+            [value]="fields().type"
+            [disabled]="busy()"
+            [options]="[
+              { value: 'race', label: 'Target race' },
+              { value: 'challenge', label: 'Score challenge' },
+            ]"
+            (changed)="field('type', $event)" /></label
+        ><label
+          ><span class="pq-field-label">Metric</span
+          ><pq-select
+            label="Competition metric"
+            [value]="fields().metric"
+            [disabled]="busy()"
+            [options]="metrics"
+            (changed)="metric($event)"
+        /></label>
+        @if (fields().type === 'race') {
+          <label
+            >Target ({{
+              fields().metric === 'focus'
+                ? 'measured seconds'
+                : fields().metric === 'streak'
+                  ? 'consecutive days'
+                  : fields().metric === 'xp'
+                    ? 'XP points'
+                    : 'count'
+            }})<input
+              type="number"
+              aria-label="Competition target"
+              required
+              min="1"
+              max="1000000000"
+              step="1"
+              [value]="fields().target"
+              [disabled]="busy()"
+              (input)="field('target', $any($event.target).value)"
+            />
+            @if (fields().metric === 'focus') {
+              <small class="support"
+                >60 seconds = 1 minute. Only finalized measured time counts.</small
+              >
+            }
+          </label>
+        }
+        <label
+          >Scheduled start<input
+            type="date"
+            aria-label="Scheduled start"
+            required
+            [value]="fields().startDate"
+            [disabled]="busy()"
+            (input)="field('startDate', $any($event.target).value)" /></label
+        ><label
+          >Deadline<input
+            type="date"
+            aria-label="Competition deadline"
+            required
+            [min]="fields().startDate"
+            [value]="fields().endDate"
+            [disabled]="busy()"
+            (input)="field('endDate', $any($event.target).value)"
+        /></label>
+        <div>
+          <p class="support">Fixed creator timezone</p>
+          <strong>{{ fields().timezone }}</strong>
+          <p class="support">Future start, 1–90 inclusive calendar days.</p>
+        </div>
+      </div>
+      <p class="social-notice">{{ condition() }}</p>
+    }
+    @if (inviteOnly() || !competition()) {
+      <section class="social-stack">
+        <h3>Invite friends</h3>
+        <pq-friend-picker
+          [selected]="selected()"
+          [excluded]="excluded()"
+          [disabled]="busy() || uncertain()"
+          (changed)="selected.set($event); review.set(false)"
+        />
+      </section>
+    }
+    @if (review() && competition() && !persisted()) {
+      <section class="social-notice" role="status">
+        <strong
+          >Confirm
+          {{ inviteOnly() ? 'invitations' : competition() ? 'changes' : 'competition' }}</strong
+        >
+        <p>{{ condition() }}</p>
+        @if (rulesChanged()) {
+          <p>
+            Changing rules or dates invalidates previous invitee acceptances. Participants must
+            explicitly accept the renewed invitation before the start.
+          </p>
+        }
+        @if (selected().length) {
+          <p>
+            {{ selected().length }} selected friends will receive an invitation. Creation and each
+            invitation are separate confirmed operations; successful invitations remain saved if
+            another fails.
+          </p>
+        }
+        <p>No XP or research progress is awarded by the competition itself.</p>
+      </section>
+    }
+    @if (uncertain()) {
+      <p class="social-notice">
+        Check saved state before retrying. This operation has not been retried automatically.
+      </p>
+      @if (persisted()) {
+        <button class="button" type="button" [disabled]="busy()" (click)="inspect()">
+          Inspect latest participants
+        </button>
+      }
+    }
+  </form>
+  <div dialog-actions>
+    <button
+      type="button"
+      class="button"
+      [disabled]="busy()"
+      (click)="review() ? review.set(false) : dialog()?.close()"
+    >
+      {{ review() ? 'Back' : 'Cancel' }}
+    </button>
+    @if (review()) {
+      <button
+        class="button primary"
+        [disabled]="busy() || uncertain() || (inviteOnly() && !selected().length)"
+        (click)="confirm()"
+      >
+        {{
+          busy()
+            ? 'Saving…'
+            : inviteOnly()
+              ? 'Confirm invitations'
+              : competition()
+                ? 'Confirm changes'
+                : 'Confirm competition'
+        }}
+      </button>
+    } @else {
+      <button
+        class="button primary"
+        form="competition-form"
+        [disabled]="busy() || uncertain() || (inviteOnly() && !selected().length)"
+      >
+        {{
+          persisted() || inviteOnly()
+            ? 'Send invitations'
+            : competition()
+              ? 'Save changes'
+              : 'Create competition'
+        }}
+      </button>
+    }
+  </div>
+</pq-social-dialog>

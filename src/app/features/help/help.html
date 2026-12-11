@@ -703,6 +703,115 @@
     <section
       data-help-topic
       tabindex="-1"
+      id="social-guide"
+      [hidden]="!visible('social-guide')"
+      aria-labelledby="social-guide-title"
+      data-help-topic
+    >
+      <details [open]="selected() === 'social-guide' || !!search().trim()">
+        <summary><h2 id="social-guide-title">Friends, competitions and notifications</h2></summary>
+        <div class="guide-content">
+          <h3>Friends and privacy</h3>
+          <p>
+            Open Friends in the Social sidebar group. Add a verified researcher using their exact
+            email address or friend code. Your code can be copied from the Friends page. Discovery
+            is rate limited and is not a public account directory. Requests require explicit
+            acceptance; crossed requests do not automatically connect accounts. Declining imposes a
+            seven-day cooldown. Incoming and outgoing requests are separate.
+          </p>
+          <p>
+            Accepted friends can see your display name, initials avatar and aggregate research
+            statistics only. No private task/goal contents, notes, resources, meetings or detailed
+            activity history is shared. View details opens a researcher drawer; double-click is
+            optional. Removing a friend immediately revokes profile/leaderboard access while
+            preserving existing competition participation.
+          </p>
+          <h3>Friends leaderboards</h3>
+          <p>
+            Compare XP earned, unique first-completed tasks, finalized measured Focus, longest
+            streak or first-validated goals. Choose This week (Sunday–Saturday), This month or
+            retained All time. Everyone uses the same displayed period timezone.
+            Reopening/recompletion never awards another first completion. Breaks, discarded sessions
+            and corrected effective duration are excluded from measured Focus. Equal scores share
+            ranks. Unavailable history is labelled; zero means no retained qualifying records, not
+            proof that missing history never existed.
+          </p>
+          <h3>Private competitions</h3>
+          <p>
+            Create a Target race (first to a positive target) or Score challenge (highest positive
+            score at the deadline). The creator automatically participates and can invite accepted
+            friends. At least two accepted participants are required at the start; at most twenty
+            invitations/participants are recorded. Choose future dates lasting 1–90 inclusive
+            calendar days. The creator's displayed timezone is captured and fixed. Focus targets use
+            measured seconds; 6000 seconds is100 minutes.
+          </p>
+          <p>
+            Before the start, the creator can edit, invite or cancel. Changes to scoring rules,
+            targets or dates renew invitations and invalidate previous invitee acceptances; accept
+            the current rules explicitly. Metadata-only edits preserve acceptance. No late joining.
+            Leave competition stops your future scoring and forfeits eligibility to win, while
+            keeping participation history and all research activity, XP and progress. A creator
+            leaving before the start cancels it for everyone. A creator may leave an active
+            competition without cancelling it when at least two accepted participants remain; fewer
+            than two cancels it. Cancel competition is a separate action for everyone before the
+            start. Actions appear above the drawer tabs.
+          </p>
+          <p>
+            The drawer has Overview, Leaderboard and Participants tabs. Scheduled accepted
+            participants start at zero without rank. Active scores use server-observed evidence.
+            Finalization pending means the stored outcome is not yet final; do not infer winners
+            from provisional values. Completed results are immutable. Races can share identical
+            authoritative target timestamps; a deadline without a target has no winner. Challenges
+            share the highest positive score; all-zero challenges have none. Competitions never
+            award bonus XP or research progress.
+          </p>
+          <p>
+            Create competition submits the form once. If some invitations fail, the competition and
+            successful invitations stay saved: inspect the latest participants and send only the
+            remaining invitations. Active score challenges compare your score against the current
+            leader; these bars are comparisons, not target completion percentages. Zero scores and
+            tied leaders are shown explicitly.
+          </p>
+          <p>
+            Competitive Focus counts proven running intervals only after finalization within the
+            competition window, excluding breaks, pauses and manual corrections. A session finalized
+            at or after the exclusive deadline does not count. Legacy sessions without proven timing
+            anchors cannot be retroactively scored. Restoring research forfeits unfinished
+            participation for that scoring workspace; friendships, notifications and finalized
+            outcomes remain intact. Configurable task complexity and XP mean friendly competitions
+            are not a strict anti-cheating system.
+          </p>
+          <h3>Notifications and email</h3>
+          <p>
+            The header bell shows recent notifications and unread count; View all notifications
+            opens paginated history. Mark individual notifications read/unread or mark all read.
+            Accept/decline actions recheck current permissions and invitation versions. Resolved or
+            outdated notifications cannot authorize an action. Refresh occurs after actions, every
+            thirty seconds while visible, and when returning to the application. Background refresh
+            preserves visible content, scroll, filters and unsaved drafts. Cancelling a friend
+            request sends a named in-app cancellation and removes the original request's actions,
+            without another email. Add friend sends directly using an email or friend code;
+            operation errors appear as toasts and preserve the entered value. A sleeping service may
+            delay notifications, but does not change authoritative scoring timestamps.
+          </p>
+          <p>
+            A newly earned, server-finalized target-race victory displays a queued trophy toast with
+            View competition, from any research page. Shared victories are labelled. Claims are
+            deduplicated across tabs and reloads; old victories do not replay on sign-in. The
+            permanent completion notification remains in history even if a connection failure
+            prevents a transient celebration from being displayed. No additional XP is granted.
+          </p>
+          <p>
+            Only received friend requests and competition invitations/renewals send email. Other
+            social milestones are in-app. Email failure never undoes a successful invitation. Email
+            links require sign-in and do not accept invitations. Unrestricted delivery requires a
+            verified sending domain and eligible registered accounts; restricted-beta access and
+            email verification remain in force.
+          </p>
+        </div>
+      </details>
+    </section>
+    <section
       id="recovery-guide"
       [hidden]="!visible('recovery-guide')"
       aria-labelledby="recovery-guide-title"

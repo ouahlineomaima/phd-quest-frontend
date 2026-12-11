@@ -20,6 +20,7 @@ import { AuthSession } from '../auth/auth-session';
 import { ResearchScope, PRIVATE_RESEARCH_PROVIDERS } from '../auth/research-scope';
 import { AccountMenu } from '../../features/account/account-menu';
 import { ResourceData } from '../../features/resources/resource-data';
+import { NotificationBell } from '../../features/social/notification-bell';
 
 @Component({
   selector: 'pq-shell',
@@ -36,6 +37,7 @@ import { ResourceData } from '../../features/resources/resource-data';
     ThemeSwitch,
     Popover,
     Tooltip,
+    NotificationBell,
   ],
   providers: PRIVATE_RESEARCH_PROVIDERS,
   templateUrl: './shell.html',
@@ -102,7 +104,9 @@ export class Shell {
           ? 'Account'
           : path === '/app/setup'
             ? 'Journey setup'
-            : 'Page not found');
+            : path === '/app/notifications'
+              ? 'Notifications'
+              : 'Page not found');
       this.page.set(name);
       this.meetingDetail.set(/^\/app\/supervisor-meetings\/[a-f0-9]{24}$/.test(path));
       title.setTitle(`${name} - PhD Quest`);

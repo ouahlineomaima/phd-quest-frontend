@@ -382,3 +382,46 @@ and panel on resize; recompute on nested scrolling and dismiss when the anchor l
 the viewport. Generic action menus retain their existing width. Up/down ordering uses
 the same chevron geometry, reversed. A category-in-use refusal is contextual toast
 feedback and leaves the category list, order and edit state intact.
+
+## Feature 4 — private social surfaces
+
+Social navigation adds Friends and Competitions as independent pages; notification history
+is reached from the existing header bell panel, not another sidebar entry. Preserve shell
+dimensions, typography, collapse control, mobile drawer and profile menu. Use compact
+three-value summaries, five-item server pagination, shared search/select/chips and accessible
+View details actions alongside optional double-click. User/competition avatars and icons use
+existing semantic colors; never imply permission to open private research from participation.
+
+Use the existing native lateral drawer with fixed header/footer and independently scrolling
+body. Competition sections are Overview, Leaderboard, Participants. Feature-local SocialDialog
+centralizes that lifecycle and dirty-state protection; it is not a parallel overlay system.
+Projected footer action groups use existing right-aligned spacing and destructive variants.
+Forms capture their opening version; polling cannot replace a draft's optimistic version.
+Rule-renewal consequences precede explicit confirmation. Separate invitation commands may
+partially succeed: retain remaining selections and inspect authoritative state before retrying.
+
+Show server rank, coverage, units and lifecycle flags. Zero and unavailable differ. Scheduled
+rows have no competitive rank; target races have progress bars, challenges have scores only.
+Pending materialization never declares winners. Final result recognition is conditional on
+server finalization and permitted participant visibility, not client score comparisons.
+
+Persistent recipient notifications are distinct from global floating toasts. The bell panel
+and paginated history share readable timestamps, read states and revalidated contextual actions.
+Poll once per30 seconds while visible, refresh on return/actions, queue behind an in-flight
+read, dispose with private generation, and avoid refreshing unrelated lists for read-state
+changes. Use global toasts for confirmed user commands; keep actionable failures in context.
+
+Tooltip focus/handoff presentation runs in a microtask in the same frame. Native popover
+focus restoration can occur during another show/hide operation; never synchronously open a
+nested tooltip there. Existing owner/generation guards cancel pending presentation after
+handoff, leave, Escape or destruction. The300ms pointer delay and viewport rules remain.
+
+## Feature 4: silent refresh and social actions
+
+Treat first/query loading separately from background transport refresh. Keep visible content and stable persisted row identities, preserve tabs/scroll/pagination/drafts and do not replace equal response state. Ignore display-only as-of clock changes when deciding whether content changed. Retain content on transient refresh failures; clear protected content on authoritative access revocation. Cancel superseded reads, reject responses from older mutation/account epochs, and dispose account-scoped listeners on logout. Keep scheduling separate from consumption so polling can later be replaced. No unchanged-refresh spinner or success toast.
+
+Use one compact contextual action group above drawer tabs for invitation/management actions, driven by server permissions. Use Leave competition for personal departure and Cancel competition for creator cancellation. Direct non-destructive creation need not have a second confirmation screen; destructive actions and rule-change warnings keep explicit confirmation.
+
+Comparative score bars use the leader as a reference and no completion percentage, with textual units, rank denominator, gap, ties/zero/unavailable states. Decorative bars are aria-hidden; authoritative numbers remain readable. Target-race progress stays distinct.
+
+New competition victories reuse the global queued achievement-style trophy toast with an intent label, competition title, target/metric and View competition action. Persistent server claims prevent duplicate celebrations across tabs/reloads. Transient feedback never substitutes for the durable notification/result.

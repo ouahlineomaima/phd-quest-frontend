@@ -13,6 +13,8 @@ import type { SupervisorMeetings } from './features/supervisor-meetings/supervis
 import type { Focus } from './features/focus/focus';
 import type { Account } from './features/account/account';
 import type { Resources } from './features/resources/resources';
+import type { Friends } from './features/social/friends';
+import type { Competitions } from './features/social/competitions';
 const leaveSupervision = (component: SupervisorMeetings) => {
   const auth = inject(AuthSession);
   return (
@@ -126,6 +128,38 @@ export const routes: Routes = [
         loadComponent: () => import('./features/roadmap/roadmap').then((m) => m.Roadmap),
       },
       { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
+      {
+        path: 'friends',
+        canDeactivate: [
+          (c: Friends) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              auth.generation() !== c.accountGeneration ||
+              c.canLeave()
+            );
+          },
+        ],
+        loadComponent: () => import('./features/social/friends').then((m) => m.Friends),
+      },
+      {
+        path: 'competitions',
+        canDeactivate: [
+          (c: Competitions) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              auth.generation() !== c.accountGeneration ||
+              c.canLeave()
+            );
+          },
+        ],
+        loadComponent: () => import('./features/social/competitions').then((m) => m.Competitions),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () => import('./features/social/notifications').then((m) => m.Notifications),
+      },
       {
         path: 'resources',
         title: 'Resources — PhD Quest',

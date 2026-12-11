@@ -53,6 +53,7 @@ export class Help {
     ['skills-guide', 'Research Skill Tree'],
     ['gamification-guide', 'Gamification'],
     ['activity-guide', 'Activity & streak calendar'],
+    ['social-guide', 'Friends, competitions & notifications'],
     ['recovery-guide', 'Backup & recovery'],
     ['account-guide', 'Account & sessions'],
     ['troubleshooting', 'Troubleshooting'],

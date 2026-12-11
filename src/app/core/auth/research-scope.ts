@@ -22,6 +22,8 @@ import { TaskCardDetailsState } from '../../features/weekly-plan/components/plan
 import { ActivityData } from '../services/activity.service';
 import { ResourceData } from '../../features/resources/resource-data';
 import { EntityNavigation } from '../navigation/entity-navigation';
+import { SocialData } from '../../features/social/social-data';
+import { NotificationsState } from '../../features/social/notifications-state';
 
 @Injectable()
 export class ResearchScope {
@@ -95,9 +97,16 @@ export class ResearchScope {
           tap((event: HttpEvent<unknown>) => {
             if (!this.active()) throw new StaleAuthentication();
             if (!(event instanceof HttpResponse)) return;
+            const social = /^\/api\/(friends|competitions|notifications)(?:[/?]|$)/.test(
+              request.url,
+            );
+            const state = this.auth.state();
             if (
               request.url !== '/api/health' &&
-              (event.headers.get('X-PhDQ-Workspace') !== this.workspaceId ||
+              ((social
+                ? state.kind !== 'authenticated' ||
+                  event.headers.get('X-PhDQ-User') !== state.user.id
+                : event.headers.get('X-PhDQ-Workspace') !== this.workspaceId) ||
                 event.headers.get('X-PhDQ-Session') !== this.sessionId)
             ) {
               void this.auth.bootstrap(true);
@@ -111,7 +120,7 @@ export class ResearchScope {
               typeof event.body.digest === 'string'
             )
               this.proofs.set(event.body.digest, this.revision());
-            if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !preview) {
+            if (!social && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !preview) {
               this.auth.notifyResearchChange();
               const path = request.url.split('?')[0];
               const silent = [
@@ -150,6 +159,8 @@ export const PRIVATE_RESEARCH_PROVIDERS: Provider[] = [
   AchievementsState,
   ActivityData,
   ResourceData,
+  SocialData,
+  NotificationsState,
   EntityNavigation,
   HealthService,
   PlanningApi,

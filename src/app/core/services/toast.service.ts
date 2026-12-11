@@ -12,6 +12,9 @@ interface AchievementNotice {
   title: string;
   description: string;
   icon: string;
+  label?: string;
+  route?: string;
+  competitionId?: string;
 }
 interface Expiry {
   remaining: number;
@@ -39,7 +42,10 @@ export class ToastService {
     if (this.items().some((item) => item.achievement)) return null;
     const achievement = this.achievementQueue.shift();
     if (!achievement) return null;
-    const id = this.show('Achievement unlocked: ' + achievement.title, 'success');
+    const id = this.show(
+      (achievement.label ?? 'Achievement unlocked') + ': ' + achievement.title,
+      'success',
+    );
     if (id !== null)
       this.messages.update((items) =>
         items.map((item) => (item.id === id ? { ...item, achievement } : item)),

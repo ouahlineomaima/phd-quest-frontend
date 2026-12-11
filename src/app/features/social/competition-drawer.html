@@ -1,0 +1,230 @@
+<pq-social-dialog
+  [drawer]="true"
+  eyebrow="Competition details"
+  [title]="record()?.title || 'Competition'"
+  [busy]="busy() || !!editor()"
+  (closed)="closed.emit()"
+>
+  @if (loading() && !record()) {
+    <pq-loading label="Loading competition" />
+  }
+  @if (error()) {
+    <p class="social-error" role="alert">{{ error() }}</p>
+    <button class="button" (click)="data.refresh()">Retry competition</button>
+  }
+  @if (record(); as c) {
+    <div class="social-stack">
+      <div class="social-row">
+        <pq-badge
+          density="compact"
+          [tone]="
+            c.state === 'completed' ? 'success' : c.state === 'cancelled' ? 'muted' : 'primary'
+          "
+          >{{ c.state }}</pq-badge><span class="social-pill">{{
+          c.type === 'race' ? 'Target race' : 'Score challenge'
+        }}</span
+        ><span class="social-pill"
+          >{{ c.acceptedCount }} accepted / {{ c.participantCount }} invited</span
+        >
+      </div>
+      <h3>{{ objective(c) }}</h3>
+      <p class="support">{{ dates(c) }} · {{ c.timezone }}</p>
+      @if (c.settlementPending) {
+        <div class="social-notice">
+          <strong>Synchronizing lifecycle</strong>
+          <p>
+            Scores are provisional until finalization. Winners will be shown only after the saved
+            result is confirmed.
+          </p>
+          <button class="button small" [disabled]="busy()" (click)="reconcile()">
+            Check finalization
+          </button>
+        </div>
+      }
+      @if (c.finalized && c.state === 'completed') {
+        <div class="social-notice">
+          <strong class="social-winner">{{
+            c.winnerNames.length
+              ? 'Winner' +
+                ((c.winnerNames.length || 0) > 1 ? 's' : '') +
+                ': ' +
+                c.winnerNames.join(', ')
+              : c.winners.length
+                ? 'Winner details available to accepted participants'
+                : 'No winner'
+          }}</strong>
+          <p>{{ reason(c.reason) }}</p>
+        </div>
+      }
+      @if (c.state === 'cancelled') {
+        <p class="social-notice">{{ reason(c.reason) }}</p>
+      }
+      <div class="social-actions">
+        @if (c.permittedActions.edit) {
+          <button class="button" (click)="editor.set('edit')">
+            <pq-icon name="edit" />Edit competition
+          </button>
+        }
+        @if (c.permittedActions.accept) {
+          <button class="button primary" (click)="request('accept')">Accept invitation</button>
+        }
+        @if (c.permittedActions.decline) {
+          <button class="button" (click)="request('decline')">Decline invitation</button>
+        }
+        @if (c.permittedActions.withdraw) {
+          <button class="button" (click)="request('withdraw')">Leave competition</button>
+        }
+        @if (c.permittedActions.edit) {
+          <button class="button destructive" (click)="request('cancel')">Cancel competition</button>
+        }
+      </div>
+      <pq-section-tabs
+        prefix="competition-details"
+        label="Competition detail sections"
+        [tabs]="tabs"
+        [selected]="tab()"
+        (chosen)="tab.set($event)"
+      />
+      <section
+        [id]="'competition-details-panel-' + tab()"
+        role="tabpanel"
+        [attr.aria-labelledby]="'competition-details-tab-' + tab()"
+        tabindex="0"
+        class="social-stack"
+      >
+        @if (tab() === 'overview') {
+          <p>{{ c.description || 'No description added.' }}</p>
+          <dl class="social-metrics">
+            <div>
+              <dt>Created by</dt>
+              <dd>{{ c.creatorName }}</dd>
+            </div>
+            <div>
+              <dt>Your score</dt>
+              <dd>{{ value(c.currentUser.score, c.metric) }}</dd>
+            </div>
+            <div>
+              <dt>Winning condition</dt>
+              <dd>
+                {{
+                  c.type === 'race'
+                    ? 'First eligible target achievement'
+                    : 'Highest positive score at deadline'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Your participation</dt>
+              <dd>
+                {{
+                  c.currentUser.status === 'withdrawn' ? 'Left competition' : c.currentUser.status
+                }}
+              </dd>
+            </div>
+          </dl>
+          <p class="support">
+            Only prospective, server-observed activity counts. Finalized measured Focus excludes
+            breaks, discarded time and manual duration corrections. Equal authoritative
+            scores/timestamps can share a rank or victory.
+          </p>
+        }
+        @if (tab() === 'leaderboard') {
+          @if (c.state === 'scheduled') {
+            <p class="support">
+              Accepted participants start at zero. Competitive ranks begin at the start.
+            </p>
+          }
+          @for (p of c.participants; track p.userId) {
+            @if (p.status === 'accepted' || p.eligible || p.status === 'withdrawn') {
+              <article class="social-item" [class.current]="p.userId === me()">
+                <div class="social-row">
+                  <span class="social-rank">{{ p.rank === null ? '—' : '#' + p.rank }}</span>
+                  <div class="social-grow">
+                    <h3>
+                      {{ p.displayName }}
+                      @if (p.userId === me()) {
+                        <small class="social-pill">You</small>
+                      }
+                      @if (c.finalized && p.winner) {
+                        <span class="social-winner"><pq-icon name="trophy" />Winner</span>
+                      }
+                    </h3>
+                    <p>
+                      {{ p.status === 'withdrawn' ? 'Left competition' : p.status
+                      }}{{ p.status === 'withdrawn' ? ' · Not eligible for ranking' : '' }}
+                    </p>
+                  </div>
+                  <strong>{{ value(p.score, c.metric) }}</strong>
+                </div>
+                @if (c.type === 'race') {
+                  <div class="social-progress">
+                    <span>{{ value(p.score, c.metric) }} / {{ value(c.target, c.metric) }}</span
+                    ><pq-progress
+                      [value]="c.target ? (p.score / c.target) * 100 : 0"
+                      [label]="p.displayName + ' target progress'"
+                    />
+                  </div>
+                }
+              </article>
+            }
+          }
+          @if (!c.participants.length) {
+            <p class="support">Accept the invitation to view the competition leaderboard.</p>
+          }
+        }
+        @if (tab() === 'participants') {
+          <div class="social-row">
+            <h3>Participants</h3>
+            @if (c.permittedActions.invite) {
+              <button class="button small social-actions" (click)="editor.set('invite')">
+                Invite friends
+              </button>
+            }
+          </div>
+          @for (p of c.participants; track p.userId) {
+            <article class="social-item social-row">
+              <span class="social-avatar">{{ p.displayName.slice(0, 1) }}</span>
+              <div class="social-grow">
+                <h3>{{ p.displayName }}</h3>
+                <p>{{ p.userId === c.creatorId ? 'Creator · ' : '' }}{{ p.status }}</p>
+              </div>
+            </article>
+          }
+          <p class="support">
+            Participation does not grant access to private researcher profiles or research records.
+            Removing a friendship preserves existing participation.
+          </p>
+        }
+      </section>
+    </div>
+  }
+  <div dialog-actions>
+    <button class="button" [disabled]="busy() || !!editor()" (click)="closed.emit()">Close</button>
+  </div></pq-social-dialog
+>
+@if (editor() && record()) {
+  <pq-competition-editor
+    [competition]="record()"
+    [inviteOnly]="editor() === 'invite'"
+    (closed)="editor.set(null)"
+    (saved)="editor.set(null); data.refresh()"
+  />
+}
+@if (confirm()) {
+  <pq-social-confirm
+    [title]="actionLabel(confirm())"
+    [action]="actionLabel(confirm())"
+    [danger]="confirm() !== 'accept'"
+    [message]="
+      confirm() === 'withdraw'
+        ? 'Leaving stops your future competition scoring and forfeits eligibility to win. Participation history is preserved; research activity, XP and progress are unaffected. If the creator leaves before the start, the competition is cancelled for everyone. During an active competition, the creator may leave without cancelling it if at least two accepted participants remain; fewer than two cancels it.'
+        : confirm() === 'cancel'
+          ? 'This cancels the scheduled competition for all invited participants.'
+          : 'Confirm your response to the current competition rules.'
+    "
+    [busy]="busy()"
+    [error]="actionError()"
+    (closed)="confirm.set('')"
+    (confirmed)="act()"
+  />
+}

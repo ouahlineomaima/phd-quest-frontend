@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 const paths: Record<string, readonly string[]> = {
+  bell: ['M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4'],
   'arrow-up': ['M12 20V4M5 11l7-7 7 7'],
   external: ['M14 3h7v7M21 3 10 14M10 3H3v18h18v-7'],
   unlink: ['M9 15l6-6M8 16l-2 2a4 4 0 0 1-6-6l4-4M16 8l2-2a4 4 0 0 1 6 6l-4 4M3 3l18 18'],

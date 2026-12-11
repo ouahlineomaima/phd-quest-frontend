@@ -114,7 +114,10 @@ export class Tooltip {
       if (!this.panel.matches(':popover-open')) this.panel.showPopover();
       this.position();
     };
-    if (immediate || handoff || this.panel?.matches(':popover-open')) present();
+    // Focus may be restored while the browser is still showing/hiding another
+    // native popover. Present after that operation completes, in the same frame.
+    // The generation/owner checks also cancel superseded microtasks.
+    if (immediate || handoff || this.panel?.matches(':popover-open')) queueMicrotask(present);
     else this.showTimer = setTimeout(present, 300);
   }
   private deferHide() {

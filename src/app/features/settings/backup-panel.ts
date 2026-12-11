@@ -12,6 +12,11 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { watchResearchChanges } from '../../core/auth/research-scope';
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 interface BackupPreview {
+  socialImpact?: {
+    policy: 'withdraw-unfinished-competitions';
+    competitions: number;
+    message: string;
+  };
   exportedAt: string;
   schemaVersion: number;
   settings: { timezone: string };
