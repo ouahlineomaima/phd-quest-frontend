@@ -199,7 +199,9 @@ async function main() {
       assert.equal(requests.length, publicStart, 'legal pages must not bootstrap private data');
       await page.getByRole('switch', { name: 'Dark theme', exact: true }).click();
       await page.setViewportSize({ width: 390, height: 844 });
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+      );
       await page.setViewportSize({ width: 1366, height: 650 });
 
       stage = 'B4 two tabs and account isolation';
