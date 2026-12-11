@@ -1,6 +1,6 @@
 # Feature 3.12 — Pages production operations
 
-Feature 4 final local closure: B4/B5 and Privacy/Terms are owner approved; Resend sending/outgoing and Cloudflare incoming-support delivery passed by owner report. Production configuration/deployment remain unchanged. See [release closure](../feature-4/RELEASE-CLOSURE.md) for exact future settings/order and the blocked fresh full production backup.
+Feature 4 final local closure: B4/B5 and Privacy/Terms are owner approved; Resend sending/outgoing and Cloudflare incoming-support delivery passed by owner report. Production configuration/deployment remain unchanged. See [release closure](../feature-4/RELEASE-CLOSURE.md) for exact future settings/order and the accepted temporary research-only backup exception.
 
 **Features 3.10, 3.11 and 3.12 are completed and user accepted.** The deployed application **https://phd-quest.pages.dev** is authoritative for daily research. Pages, Render, API proxy and the guarded Atlas transfer are accepted; the user reports all eight final manual checks passed, including Google login and preserved research progress. Local 4200/3000 configuration and all recovery material remain preserved. See [closure](RELEASE-STATUS.md). This documentation publication uses `main` and PRs to `production`; it does not merge or redeploy them.
 
