@@ -1,20 +1,34 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthSession, StaleAuthentication, authError } from '../../core/auth/auth-session';
+import {
+  AuthSession,
+  StaleAuthentication,
+  AuthFlowError,
+  authError,
+} from '../../core/auth/auth-session';
 import { newPasswordProblem, safeReturnUrl } from '../../core/auth/auth.models';
 import { ToastService } from '../../core/services/toast.service';
 import { GooglePopup } from '../../core/auth/google-popup';
+import { SecurityChallenge } from '../../shared/components/security-challenge';
 
 type Screen = 'welcome' | 'login' | 'register' | 'verify' | 'forgot' | 'reset' | 'complete';
 @Component({
   selector: 'pq-auth-page',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, SecurityChallenge],
   templateUrl: './auth-page.html',
   styleUrl: './auth-page.scss',
 })
 export class AuthPage {
   readonly auth = inject(AuthSession);
+  readonly formChallenge = viewChild<SecurityChallenge>('formChallengeWidget');
+  readonly googleChallenge = viewChild<SecurityChallenge>('googleChallengeWidget');
+  private usedChallenge?: SecurityChallenge;
+  private challengeBody(widget: SecurityChallenge | undefined) {
+    this.usedChallenge = widget;
+    if (!widget?.canSubmit()) throw new AuthFlowError('CHALLENGE_REQUIRED');
+    return widget.token() ? { challengeToken: widget.token() } : {};
+  }
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
@@ -70,6 +84,10 @@ export class AuthPage {
       }
     } finally {
       if (this.active) this.busy.set(false);
+      if (this.active) {
+        void this.usedChallenge?.reset(true);
+      }
+      this.usedChallenge = undefined;
     }
   }
   async submit(event: Event) {
@@ -94,6 +112,7 @@ export class AuthPage {
           break;
         case 'register':
           await this.auth.action('register', {
+            ...this.challengeBody(this.formChallenge()),
             email: this.email(),
             displayName: this.name(),
             password: this.password(),
@@ -103,7 +122,7 @@ export class AuthPage {
             this.password.set('');
             this.confirmation.set('');
             this.success.set(
-              'If this address is eligible, a verification email is on its way. Open the link and confirm your email before signing in.',
+              'If this address is eligible, check your inbox and spam folder for verification. If no email arrives, sending may be temporarily limited; wait and request a fresh verification link. Confirm your email before signing in.',
             );
           }
           break;
@@ -119,10 +138,13 @@ export class AuthPage {
           }
           break;
         case 'forgot':
-          await this.auth.action('password/forgot', { email: this.email() });
+          await this.auth.action('password/forgot', {
+            email: this.email(),
+            ...this.challengeBody(this.formChallenge()),
+          });
           if (this.active)
             this.success.set(
-              'If this address is eligible, you will receive a password reset link. Check your inbox and spam folder.',
+              'If this address is eligible, check your inbox and spam folder for a reset link. If no email arrives, wait and explicitly request a fresh link later.',
             );
           break;
         case 'reset':
@@ -146,19 +168,23 @@ export class AuthPage {
   async resend(event: Event) {
     event.preventDefault();
     await this.run(async () => {
-      await this.auth.action('email/resend', { email: this.email() });
+      await this.auth.action('email/resend', {
+        email: this.email(),
+        ...this.challengeBody(this.formChallenge()),
+      });
       if (this.active)
         this.success.set(
-          'If this address is eligible, a fresh verification link is on its way. Previous links may no longer work.',
+          'If this address is eligible, check for a fresh verification link. Sending may be temporarily limited; wait before requesting another link. Previous links may no longer work.',
         );
     });
   }
   async google() {
     await this.run(async () => {
+      const proof = this.challengeBody(this.googleChallenge());
       this.auth.announcements.next('changing');
       try {
         const body = await this.googlePopup.open(
-          () => this.auth.action('google/start', { returnPath: '/auth/complete' }),
+          () => this.auth.action('google/start', { returnPath: '/auth/complete', ...proof }),
           () => this.active,
         );
         if (

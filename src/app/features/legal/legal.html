@@ -27,7 +27,9 @@
     <header class="legal-heading">
       <p class="eyebrow">PHD QUEST · OPEN BETA</p>
       <h1>{{ privacy() ? 'Privacy policy' : 'Terms of use' }}</h1>
-      <p class="legal-date">Last updated: 11 December 2026</p>
+      <p class="legal-date">
+        Last updated: {{ privacy() ? '12 December 2026' : '11 December 2026' }}
+      </p>
       <p>
         {{
           privacy()
@@ -125,6 +127,16 @@
         <section>
           <h2>5. Cookies and browser storage</h2>
           <p>
+            When enabled, Cloudflare Turnstile protects registration, password recovery,
+            verification-email requests and Google sign-in initiation. Cloudflare may process
+            network, browser and interaction information to distinguish abuse from legitimate use.
+            Our server sends the challenge response and trusted client IP to Cloudflare for
+            validation; it does not send your password or research content to Turnstile.
+            Pre-clearance is disabled. Normal password login and existing authenticated sessions are
+            not challenged. Blocking the security widget can prevent the protected operations when
+            verification is required.
+          </p>
+          <p>
             Essential cookies support your session, browser-bound authentication flows and
             request-forgery protection. Production authentication cookies use Secure and HttpOnly
             protections. Browser storage remembers preferences such as your theme and carries
@@ -145,7 +157,7 @@
                 href="https://www.cloudflare.com/privacypolicy/"
                 target="_blank"
                 rel="noopener noreferrer"
-                >Cloudflare Pages and Functions</a
+                >Cloudflare Pages, Functions and Turnstile</a
               >
               deliver the website and proxy application API traffic.
             </li>
@@ -190,9 +202,15 @@
           <h2>7. Retention and backups</h2>
           <p>
             Account and research records remain stored during use of the service unless changed or
-            removed through supported operations or operator action. There is currently no automatic
-            account deletion or published fixed account-data retention schedule. Removing an item
-            does not promise immediate erasure of every historical or recovery copy.
+            removed through supported operations or operator action. When pending-account cleanup is
+            enabled, accounts that have never been verified become eligible for removal after seven
+            days, only if they have no workspace, research, social history or protected
+            dependencies. Cleanup is periodic, may be delayed by hosting sleep and retains uncertain
+            records. This policy does not delete verified accounts or legitimate research.
+            Disabled/dry-run rollout does not remove accounts; older recovery copies and provider
+            logs are separate. There is no general fixed retention period or self-service permanent
+            account deletion. Removing an item does not promise immediate erasure of every
+            historical or recovery copy.
           </p>
           <p>
             Sessions, action tokens and rate-limit records have expiry rules; database cleanup can

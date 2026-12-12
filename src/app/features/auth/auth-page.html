@@ -155,7 +155,20 @@
           (input)="confirmation.set(text($event))"
         />
       }
-      <button type="submit" class="button primary full submit" [disabled]="busy()">
+      @if (screen === 'register' || screen === 'forgot') {
+        <pq-security-challenge
+          #formChallengeWidget
+          [action]="screen === 'register' ? 'register' : 'forgot'"
+        />
+      }
+      <button
+        type="submit"
+        class="button primary full submit"
+        [disabled]="
+          busy() ||
+          ((screen === 'register' || screen === 'forgot') && !formChallenge()?.canSubmit())
+        "
+      >
         {{
           busy()
             ? 'Please wait…'
@@ -174,7 +187,13 @@
   }
   @if (screen === 'login' && !success()) {
     <div class="divider"><span>or continue with</span></div>
-    <button type="button" class="button full google" (click)="google()" [disabled]="busy()">
+    <pq-security-challenge #googleChallengeWidget action="google" />
+    <button
+      type="button"
+      class="button full google"
+      (click)="google()"
+      [disabled]="busy() || !googleChallenge()?.canSubmit()"
+    >
       <span class="google-letter" aria-hidden="true">G</span> Continue with Google
     </button>
     <p class="switch">New to PhD Quest? <a routerLink="/register">Create an account</a></p>
@@ -182,7 +201,13 @@
   }
   @if (screen === 'register') {
     <div class="divider"><span>or sign up with</span></div>
-    <button type="button" class="button full google" (click)="google()" [disabled]="busy()">
+    <pq-security-challenge #googleChallengeWidget action="google" />
+    <button
+      type="button"
+      class="button full google"
+      (click)="google()"
+      [disabled]="busy() || !googleChallenge()?.canSubmit()"
+    >
       <span class="google-letter" aria-hidden="true">G</span> Sign up with Google
     </button>
     <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
@@ -199,7 +224,13 @@
         [value]="email()"
         (input)="email.set(text($event))"
         placeholder="Your email address"
-      /><button class="button full" type="submit" [disabled]="busy()">
+      />
+      <pq-security-challenge #formChallengeWidget action="resend" />
+      <button
+        class="button full"
+        type="submit"
+        [disabled]="busy() || !formChallenge()?.canSubmit()"
+      >
         Resend verification email
       </button>
     </form>

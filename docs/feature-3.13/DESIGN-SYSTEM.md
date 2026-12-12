@@ -425,3 +425,7 @@ Use one compact contextual action group above drawer tabs for invitation/managem
 Comparative score bars use the leader as a reference and no completion percentage, with textual units, rank denominator, gap, ties/zero/unavailable states. Decorative bars are aria-hidden; authoritative numbers remain readable. Target-race progress stays distinct.
 
 New competition victories reuse the global queued achievement-style trophy toast with an intent label, competition title, target/metric and View competition action. Persistent server claims prevent duplicate celebrations across tabs/reloads. Transient feedback never substitutes for the durable notification/result.
+
+## Feature 4.2: managed security verification
+
+Use the shared `pq-security-challenge` only for protected public operations: signup, recovery, verification resend and Google initiation. Keep normal password login usable independently of widget loading. Render the official managed widget explicitly, using current theme and flexible sizing; keep status, expiry and explicit retry messages accessible. Never store or copy challenge tokens to persistent storage, reset after a protected attempt, ignore stale callbacks and dispose widgets on theme/action changes or destruction. Fail closed on configuration/provider failures when required. Opening a Google popup must remain inside the original user gesture. No automatic mutation replay after a challenge/network failure.

@@ -23,10 +23,20 @@ export function authError(error: unknown): string {
     return 'The service could not be reached. Check the current state before retrying an action.';
   if (error.status === 0)
     return 'The connection was interrupted. Check the current state before retrying an action.';
-  if (error.status === 429)
-    return 'Requests are temporarily limited. Background synchronization will wait before checking access again. Your session has not been signed out.';
   const body: unknown = error.error;
   const code = body && typeof body === 'object' && 'code' in body ? body.code : '';
+  if (code === 'CHALLENGE_REQUIRED')
+    return 'Complete a fresh security check, then explicitly try this action again.';
+  if (code === 'CHALLENGE_UNAVAILABLE' || code === 'CHALLENGE_BUSY')
+    return 'Security verification is temporarily unavailable. Wait briefly, then retry the security check.';
+  if (code === 'REGISTRATION_CAPACITY')
+    return 'New account capacity has been reached for today. Try again after midnight UTC. Existing accounts can still sign in.';
+  if (code === 'REGISTRATION_BUSY')
+    return 'Account creation is temporarily busy. Wait a minute, then explicitly try again.';
+  if (code === 'EMAIL_TEMPORARILY_UNAVAILABLE')
+    return 'Email delivery is temporarily limited. Please wait and request a fresh verification or recovery link later. Existing verified accounts can still sign in.';
+  if (error.status === 429)
+    return 'Requests are temporarily limited. Background synchronization will wait before checking access again. Your session has not been signed out.';
   if (code === 'INVALID_CREDENTIALS') return 'The email or password is incorrect.';
   if (code === 'OIDC_CANCELLED') return 'Google sign-in was closed or expired. You can try again.';
   if (code === 'POPUP_BLOCKED') return 'Allow the sign-in popup, then try again.';
