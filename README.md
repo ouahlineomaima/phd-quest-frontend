@@ -116,3 +116,7 @@ accepted locally; see the acceptance record linked above.
 ## Local closure and release policy
 
 Feature 3.13 is closed locally, including the complete AI Agent Toolkit content audit on 7 December 2026. ChatGPT, Claude and Gemini are examples of compatible agents; copied prompts do not require a particular platform. Production deployment is intentionally deferred. Continue development on main with uncommitted changes until explicit commit approval; commit, push, PR, merge and deployment each require explicit approval.
+
+### Feature 4.2 security configuration
+
+The public challenge configuration comes from `/api/auth/protection`; no secret or new frontend environment binding is needed. All keys, policy limits and confirmed email usage offsets are backend settings. See [prepared security implementation](docs/feature-4.2/REGISTRATION-SECURITY.md) for staged compatibility and the separate verification gate. No deployment or runtime restart is implied.

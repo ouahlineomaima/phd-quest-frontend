@@ -12,6 +12,7 @@
     "test:stage3": "node scripts/verify.mjs unit --suite=stage3",
     "test": "node scripts/verify.mjs unit",
     "test:auth": "node --test test/auth/*.test.cjs",
+    "test:security": "node --test test/auth/security-challenge.test.cjs",
     "test:auth:browser": "node --test test/auth/auth.browser.cjs",
     "verify": "node scripts/verify.mjs",
     "test:browser": "node ../phd-quest-backend/scripts/verify.mjs browser",

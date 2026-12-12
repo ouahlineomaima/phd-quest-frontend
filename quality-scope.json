@@ -4,6 +4,7 @@
     "src/app/features/social/**/*.ts",
     "src/app/core/navigation/entity-navigation.ts",
     "src/app/shared/components/select.ts",
+    "src/app/shared/components/security-challenge.ts",
     "src/app/features/resources/**/*.ts",
     "src/app/features/activity/**/*.ts",
     "src/app/core/services/activity.service.ts",
