@@ -130,6 +130,57 @@
   position: relative;
   min-width: 0;
 }
+.checkpoint-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-12);
+}
+.checkpoint-toolbar > button {
+  flex-shrink: 0;
+}
+.has-management {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+}
+.has-management > .checkpoint-card {
+  border: 0;
+}
+.checkpoint-drop-target {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+.checkpoint-drag-handle {
+  cursor: grab;
+}
+.checkpoint-drag-handle:active {
+  cursor: grabbing;
+}
+.checkpoint-drag-handle pq-icon {
+  transform: rotate(90deg);
+}
+.checkpoint-delete {
+  display: inline-flex;
+  border-radius: var(--radius-8);
+}
+.checkpoint-delete:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+.outcome-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+}
+@media (max-width: 520px) {
+  .outcome-editor {
+    grid-template-columns: 1fr;
+  }
+  .outcome-editor > .actions {
+    justify-content: flex-end;
+  }
+}
 .checkpoint-header-actions {
   position: absolute;
   z-index: 1;
@@ -141,7 +192,9 @@
 .has-management > .checkpoint-card > summary {
   position: relative;
   min-height: calc(var(--control-sm) + var(--space-16));
-  padding-right: calc(2 * var(--control-sm) + var(--space-32) + var(--space-16));
+  padding-right: calc(
+    5 * var(--control-sm) + 4 * var(--space-4) + var(--space-32) + var(--space-16)
+  );
 }
 .has-management > .checkpoint-card > summary::after {
   position: absolute;
@@ -162,12 +215,27 @@
   border-bottom: 1px solid var(--border);
 }
 @media (pointer: coarse), (max-width: 760px) {
+  .checkpoint-header-actions {
+    position: static;
+    justify-content: flex-end;
+    padding: var(--space-4) var(--space-8);
+    border-bottom: 1px solid var(--border);
+  }
   .has-management > .checkpoint-card > summary {
-    min-height: calc(var(--control-touch) + var(--space-16));
-    padding-right: calc(2 * var(--control-touch) + var(--space-32) + var(--space-16));
+    min-height: var(--control-touch);
+    padding-right: var(--space-32);
   }
   .has-management > .checkpoint-card > summary::after {
-    top: calc(var(--control-touch) / 2 + var(--space-8) - 4px);
+    top: var(--space-16);
+  }
+}
+@media (max-width: 420px) {
+  .checkpoint-toolbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .checkpoint-toolbar > button {
+    margin-left: auto;
   }
 }
 .level:nth-child(even) {

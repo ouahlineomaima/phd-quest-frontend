@@ -216,10 +216,16 @@
               Click any level to open its lateral drawer: Overview contains information and inline
               editing; Checkpoints contains compact expandable cards with required status, evidence,
               manual validation and goal management. Manage roadmap adds years, appends eligible
-              levels and creates, edits or safely deletes checkpoints. Completed levels are
-              protected; empty years and eligible levels can be deleted only after the guarded
-              preview. There is no level reordering. Completion requires at least one required
-              checkpoint and validation of every required checkpoint.
+              levels and safely deletes eligible levels. In Overview, Edit level lets you add, edit,
+              remove and reorder expected outcomes. In Checkpoints, use Add checkpoint or a card's
+              edit/delete icons directly. Drag a card by its handle or use the keyboard-accessible
+              Move up/down buttons to reorder. These actions start a shared draft automatically;
+              Save changes persists the entire draft and Cancel editing discards it. Validated
+              checkpoints must be explicitly invalidated before deletion; saving removals asks for
+              one confirmation and preserves linked goals and tasks. Empty years and eligible levels
+              can be deleted only after the guarded preview. There is no level reordering.
+              Completion requires at least one required checkpoint and validation of every required
+              checkpoint.
             </p>
             <h3>Advance through evidence, not XP</h3>
             <p>
@@ -232,13 +238,24 @@
             </p>
             <p>
               A checkpoint reaching 100% linked progress is still unvalidated until you validate it.
-              Corrections can undo validation within the current level. Completed levels cannot have
-              checkpoints reversed, and future levels remain locked for validation. Future goal
-              linking remains available. Open any level to edit its title (up to 160 characters) and
-              description, then choose Save changes. Double-click a year title or use its accessible
-              edit control to rename it. Title edits preserve checkpoint identities, goal links and
-              progression. Custom year headings are included in backups; importing a replacement
-              roadmap replaces them with the imported year titles.
+              Corrections can undo validation in the current or a historically completed level.
+              Adding an unvalidated required checkpoint, making an unvalidated checkpoint required,
+              or invalidating a required checkpoint in a completed level marks it Needs
+              revalidation. Historical completion dates, subsequent levels and the current journey
+              position stay unchanged. Optional checkpoints do not trigger this condition. Removing
+              a pending checkpoint does not clear it: validate all remaining required checkpoints
+              and choose Revalidate level explicitly. Revalidation never advances another level or
+              awards XP. Metadata edits and reordering preserve checkpoint identities, links and
+              history. A validated checkpoint must first be explicitly invalidated before deletion.
+              Saving a deletion requests one confirmation and removes only that checkpoint and its
+              goal links; goals and tasks stay intact. Skill Tree or meeting references still block
+              deletion until resolved. Keep at least one required checkpoint. Future levels remain
+              locked for validation; goal linking is available in all levels. Open any level to edit
+              its title (up to 160 characters) and description, then choose Save changes.
+              Double-click a year title or use its accessible edit control to rename it. Title edits
+              preserve checkpoint identities, goal links and progression. Custom year headings are
+              included in backups; importing a replacement roadmap replaces them with the imported
+              year titles.
             </p></pq-card
           >
         </div>
@@ -860,6 +877,13 @@
               backup. Configure the matching timezone on a fresh installation before recovery; the
               app has no timezone editor and restore does not change configuration files. Theme
               preference remains on the device.
+            </p>
+            <p>
+              Updated backups preserve the separate Needs revalidation condition and its validation
+              update date, alongside historical completion. Existing version-1/version-2 backups
+              remain readable and do not acquire this condition automatically. Restore newer backups
+              with an application version supporting historical level revalidation; older readers
+              may reject these fields. Do not remove them to force a downgrade.
             </p>
             <p class="important">
               <strong>Do not delete the MongoDB volume.</strong> It contains your saved research

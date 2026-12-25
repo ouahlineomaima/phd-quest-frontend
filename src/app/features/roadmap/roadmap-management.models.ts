@@ -24,6 +24,8 @@ export interface RoadmapCommand {
     | 'delete-level'
     | 'add-checkpoint'
     | 'edit-checkpoint'
+    | 'edit-checkpoints'
+    | 'revalidate-level'
     | 'delete-checkpoint'
     | 'link-goals'
     | 'validate-checkpoint'
@@ -39,4 +41,12 @@ export interface RoadmapCommand {
   evidence?: string;
   activate?: boolean;
   confirm?: boolean;
+  objectives?: string[];
+  checkpoints?: {
+    checkpointIdentity?: string;
+    title: string;
+    description: string;
+    mandatory: boolean;
+  }[];
+  deleteCheckpointIds?: string[];
 }

@@ -108,6 +108,7 @@ test('roadmap evidence saves preserve validation and checkpoint link edits omit 
     calls = [];
   Object.assign(editor, {
     evidence: () => ({ checkpoint: 'Draft evidence' }),
+    editingCheckpoints: () => false,
     save: (...args) => calls.push(args),
     goalsLoaded: () => true,
     goalLoading: () => false,
@@ -138,11 +139,22 @@ test('roadmap evidence saves preserve validation and checkpoint link edits omit 
   });
   editor.checkpoint({ ...level, status: 'completed' }, checkpoint);
   editor.saveGoalLinks({ ...level, status: 'completed' }, checkpoint);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 4, 'historical validation corrections and goal links are supported');
+  assert.deepEqual(calls[2][0], {
+    type: 'validate-checkpoint',
+    levelId: 'stable-level',
+    checkpointIdentity: 'immutable-uuid',
+    completed: false,
+    evidence: 'Draft evidence',
+  });
+  assert.deepEqual(calls[3][0], calls[1][0], 'historical link edits still omit unrelated fields');
   editor.checkpoint({ ...level, status: 'locked' }, checkpoint);
-  assert.equal(calls.length, 2, 'future levels cannot validate checkpoints');
+  assert.equal(calls.length, 4, 'future levels cannot validate checkpoints');
   editor.saveGoalLinks({ ...level, status: 'locked' }, checkpoint);
-  assert.equal(calls.length, 3, 'future-level planning supports goal links');
+  assert.equal(calls.length, 5, 'future-level planning supports goal links');
+  editor.editingCheckpoints = () => true;
+  editor.checkpoint(level, checkpoint);
+  assert.equal(calls.length, 5, 'validation cannot race an unsaved structural draft');
 });
 test('intent action labels retain explicit subsequent confirmation for every planning command', () => {
   for (const [request, intent, confirm] of [
