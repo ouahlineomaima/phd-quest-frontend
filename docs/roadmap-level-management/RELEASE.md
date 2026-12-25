@@ -14,6 +14,8 @@ Help & Guide, the roadmap AI prompt and the shared Design System describe these 
 
 Accepted evidence: frontend production build, affected lint/format checks, five initial browser groups and seven focused direct-action browser checks passed; dark desktop and light mobile were verified using separately owned synthetic fixtures. All six final UX checks are PASS, user validated. Accepted backend evidence covers 11 existing scenarios, 8 new integration scenarios, build and affected quality checks. Publication does not repeat these campaigns. GitHub Safe verification results are tracked on the production PRs and reported separately.
 
+Publication CI identified one obsolete unit fixture: it omitted the structural-edit signal and still expected all completed-level validation/link commands to be blocked. The test now supplies that signal and asserts the accepted historical behavior while retaining future-validation protection, link-payload isolation and the structural-draft validation guard. Only this failed regression and the changed test's quality checks are rerun locally; application source, accepted behavior and security controls are unchanged.
+
 Only accepted roadmap source, type extensions, Help & Guide, Design System, focused browser coverage and release documentation are published. Feasibility files, private guides, synthetic databases, screenshots, build outputs and recovery material are excluded. Main was fast-forwarded through the already-deployed production merge commit `3bba90e7aa3b85e045242015b6706de3d612a43b`, whose file tree matched the preceding main exactly; no history was rewritten.
 
 ## Deployment and recovery
