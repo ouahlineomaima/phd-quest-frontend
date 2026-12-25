@@ -53,6 +53,8 @@ export interface Checkpoint {
   evidence: string;
 }
 export interface ResearchLevel {
+  needsRevalidation?: boolean;
+  validationUpdatedAt?: string;
   id: string;
   phase?: 'preparation' | 'research';
   yearId?: string | null;
