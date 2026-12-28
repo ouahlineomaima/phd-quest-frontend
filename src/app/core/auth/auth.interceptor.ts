@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import type { HttpInterceptorFn } from '@angular/common/http';
 import { catchError, throwError, tap, takeUntil } from 'rxjs';
 import {
@@ -12,6 +12,7 @@ import {
 } from './auth-session';
 import { ToastService } from '../services/toast.service';
 import { SyncRecovery } from '../services/sync-recovery';
+import { PresentationContext } from '../services/presentation-context';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/')) return next(request);
@@ -19,6 +20,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     toasts = inject(ToastService),
     recovery = inject(SyncRecovery);
   const generation = auth.generation();
+  const presentation = inject(PresentationContext);
   const owner = request.context.get(PRIVATE_GENERATION);
   if (owner !== null && (owner !== generation || auth.state().kind !== 'authenticated'))
     return throwError(() => new StaleAuthentication());
@@ -28,11 +30,21 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     ? { 'X-PhDQ-Auth': '1', 'Content-Type': 'application/json' }
     : {};
   if (mutation && csrf) headers['X-CSRF-Token'] = csrf;
+  if (auth.state().kind === 'authenticated' && !request.url.startsWith('/api/auth/'))
+    headers['X-PhDQ-Presentation-Tab'] = presentation.tab;
   let response = next(request.clone({ withCredentials: true, setHeaders: headers }));
   if (owner !== null) response = response.pipe(takeUntil(auth.ended$));
   return response.pipe(
-    tap(() => {
+    tap((event) => {
       if (generation !== auth.generation()) throw new StaleAuthentication();
+      if (
+        event instanceof HttpResponse &&
+        event.ok &&
+        mutation &&
+        !/^\/api\/(?:auth|notifications|friends|competitions)(?:\/|$)/.test(request.url) &&
+        !/(?:preview|export|snapshot)/.test(request.url)
+      )
+        presentation.committed.next(request.url.slice(5));
     }),
     catchError((error: unknown) => {
       if (generation === auth.generation())

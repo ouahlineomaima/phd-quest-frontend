@@ -14,6 +14,7 @@ import type {
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { timeout } from 'rxjs';
+import { PresentationContext } from './presentation-context';
 import { API_WAIT_MS } from './api-timeout';
 import { SyncRecovery } from './sync-recovery';
 export interface GoalProgress {
@@ -115,6 +116,9 @@ export interface Achievement {
 }
 @Injectable({ providedIn: 'root' })
 export class ResearchApi {
+  private readonly presentation = inject(PresentationContext);
+  readonly presentationTab = this.presentation.tab;
+  readonly committed = this.presentation.committed;
   private readonly http = inject(HttpClient);
   private readonly recovery = inject(SyncRecovery);
   skills() {
@@ -140,14 +144,19 @@ export class ResearchApi {
   get<T>(path: string, readIdentity?: string) {
     const url = '/api/' + path;
     return this.recovery.read(readIdentity ?? url, this.recovery.scopes(url, false), () =>
-      this.http.get<T>(url).pipe(timeout(API_WAIT_MS)),
+      this.http
+        .get<T>(url, { headers: { 'X-PhDQ-Presentation-Tab': this.presentationTab } })
+        .pipe(timeout(API_WAIT_MS)),
     );
   }
   change<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: unknown, version?: string) {
     return this.http
       .request<T>(method, '/api/' + path, {
         body,
-        ...(version ? { headers: { 'If-Match': JSON.stringify(version) } } : {}),
+        headers: {
+          'X-PhDQ-Presentation-Tab': this.presentationTab,
+          ...(version ? { 'If-Match': JSON.stringify(version) } : {}),
+        },
       })
       .pipe(timeout(API_WAIT_MS));
   }

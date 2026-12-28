@@ -37,6 +37,22 @@
   --toast-color: var(--xp-gold);
   background: linear-gradient(110deg, var(--gold-soft), transparent 70%), var(--surface);
 }
+.toast.reminder-toast {
+  --toast-color: color-mix(in srgb, var(--xp-gold) 70%, var(--muted));
+  background: linear-gradient(110deg, var(--gold-soft), transparent 80%), var(--surface);
+}
+.reminder-toast p > span,
+.reminder-toast p > strong {
+  display: block;
+}
+.reminder-toast .reminder-label {
+  color: var(--toast-color);
+  font-size: var(--text-caption);
+}
+.reminder-toast strong {
+  color: var(--text);
+  font-size: var(--text-body);
+}
 .achievement-toast p > span,
 .achievement-toast p > strong {
   display: block;
@@ -86,5 +102,51 @@
 @media (prefers-reduced-motion: reduce) {
   .toast {
     animation: none;
+  }
+}
+
+.achievement-toast {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--xp-gold);
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.65;
+}
+.confetti i {
+  position: absolute;
+  left: 55%;
+  top: 45%;
+  width: 5px;
+  height: 8px;
+  background: var(--xp-gold);
+  animation: confetti-burst 1.2s ease-out both;
+  transform: rotate(var(--angle));
+}
+.confetti i:nth-child(3n) {
+  background: var(--accent);
+}
+.confetti i:nth-child(3n + 1) {
+  background: var(--text);
+}
+@keyframes confetti-burst {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-120px) rotate(160deg) scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
   }
 }

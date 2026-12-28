@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
-import { of, switchMap, catchError, tap, filter } from 'rxjs';
+import { of, switchMap, catchError, tap, filter, finalize } from 'rxjs';
 import { SocialData } from './social-data';
 import type { Notice, NoticePage } from './social.models';
 import { researchError } from '../../core/services/research-api';
@@ -7,7 +7,9 @@ import { SyncRecovery } from '../../core/services/sync-recovery';
 import { ToastService } from '../../core/services/toast.service';
 import { metricValue, metricLabel } from './social.models';
 import { setChanged } from './silent-refresh';
+import { NotificationDelivery } from './notification-delivery';
 import { socialFingerprint } from './social-sync';
+import { ResearchApi } from '../../core/services/research-api';
 
 @Injectable()
 export class NotificationsState {
@@ -21,12 +23,21 @@ export class NotificationsState {
   private readonly recovery = inject(SyncRecovery);
   private readonly destroy = inject(DestroyRef);
   private readonly toast = inject(ToastService);
-  private polling?: { refresh(): void; destroy(): void };
+  private readonly delivery = inject(NotificationDelivery);
+  private polling?: { refresh(): void; destroy(): void; isLeader?(): boolean };
   private ready = false;
   private since = '';
   private signature = '';
   private contextSignature = '';
+  private readonly actionFeedback: ((settled: boolean) => void)[] = [];
   constructor() {
+    const local = inject(ResearchApi).committed.subscribe(() => {
+      // Subscription runs before the action's success handler and DOM rendering.
+      if (this.actionFeedback.length >= 20) this.actionFeedback.shift()?.(false);
+      this.actionFeedback.push(this.toast.beginActionFeedback());
+      this.polling?.refresh();
+    });
+    this.destroy.onDestroy(() => local.unsubscribe());
     this.polling = this.data.watch(
       'notifications',
       () => this.load(),
@@ -47,6 +58,7 @@ export class NotificationsState {
     });
     this.destroy.onDestroy(() => {
       this.polling?.destroy();
+      this.actionFeedback.splice(0).forEach((finish) => finish(false));
       this.recent.set([]);
       this.page.set(null);
       this.unread.set(0);
@@ -56,6 +68,9 @@ export class NotificationsState {
     this.polling?.refresh();
   }
   private load() {
+    const feedback = this.actionFeedback.splice(0);
+    let settled = false,
+      healthy = true;
     const epoch = this.data.epoch;
     const noticeRevision = this.data.noticeRevision();
     this.loading.set(!this.ready);
@@ -69,37 +84,87 @@ export class NotificationsState {
     return boundary.pipe(
       switchMap(() => this.data.notices(1, 'all', this.since)),
       switchMap((page) => {
+        this.delivery.configure(page.experience);
+        const ids = [
+          ...(page.ownPresentationIds ?? []),
+          ...(this.polling?.isLeader?.() === false ? [] : (page.presentationIds ?? [])),
+        ];
+        if (
+          this.destroy.destroyed ||
+          epoch !== this.data.epoch ||
+          !ids.length ||
+          this.recovery.delay(['write'])
+        ) {
+          if (ids.length && this.recovery.delay(['write'])) healthy = false;
+          return of(page);
+        }
+        return this.data.claimPresentations(ids, this.since).pipe(
+          tap((result) => {
+            if (!this.destroy.destroyed && epoch === this.data.epoch)
+              for (const notice of result.items) this.delivery.present(notice);
+          }),
+          switchMap(() => of(page)),
+          catchError(() => {
+            healthy = false;
+            return of(page);
+          }),
+        );
+      }),
+      switchMap((page) => {
         if (
           this.destroy.destroyed ||
           epoch !== this.data.epoch ||
           !page.victoryPending ||
           this.recovery.delay(['write'])
-        )
+        ) {
+          if (page.victoryPending && this.recovery.delay(['write'])) healthy = false;
           return of(page);
+        }
         // Authoritative pending metadata precedes every attempt; never blindly retry a POST.
         return this.data.claimVictories(this.since).pipe(
           tap((victories) => {
             if (this.destroy.destroyed) return;
-            for (const win of victories.items)
-              this.toast.showAchievement({
-                code: 'competition:' + win.id,
-                title: win.competitionName,
-                description:
-                  'Target achieved · ' +
-                  metricLabel(win.metric) +
-                  ': ' +
-                  metricValue(win.target, win.metric),
-                icon: 'trophy',
-                label: win.shared ? 'Shared competition victory' : 'Competition won',
-                route: '/app/competitions',
-                competitionId: win.competitionId,
-              });
+            for (const win of victories.items) {
+              if (win.desktop)
+                this.delivery.present({
+                  id: win.id,
+                  title: win.competitionName,
+                  description: '',
+                  route: '/app/competitions',
+                  milestone: true,
+                  toast: false,
+                  desktop: true,
+                });
+              if (win.toast !== false)
+                this.toast.showAchievement({
+                  code: 'competition:' + win.id,
+                  title: win.competitionName,
+                  description:
+                    'Target achieved · ' +
+                    metricLabel(win.metric) +
+                    ': ' +
+                    metricValue(win.target, win.metric),
+                  icon: 'trophy',
+                  label: win.shared ? 'Shared competition victory' : 'Competition won',
+                  route: '/app/competitions',
+                  competitionId: win.competitionId,
+                });
+            }
           }),
           switchMap(() => this.data.notices(1, 'all', this.since)),
-          catchError(() => of(page)),
+          catchError(() => {
+            healthy = false;
+            return of(page);
+          }),
         );
       }),
       filter(() => epoch === this.data.epoch && noticeRevision === this.data.noticeRevision()),
+      tap(() => {
+        settled = true;
+      }),
+      finalize(() =>
+        feedback.forEach((finish) => finish(settled && healthy && epoch === this.data.epoch)),
+      ),
     );
   }
   private accept(value: NoticePage) {

@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { Icon } from './icon/icon';
 import { Popover } from './popover';
 
@@ -52,7 +52,17 @@ let nextSelect = 0;
       class="select-options"
       [attr.aria-label]="label()"
     >
-      @for (option of options(); track option.value) {
+      @if (searchable()) {
+        <input
+          type="search"
+          class="select-search"
+          [attr.aria-label]="'Search ' + label()"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+          autocomplete="off"
+        />
+      }
+      @for (option of filtered(); track option.value) {
         <button
           type="button"
           role="menuitemradio"
@@ -69,6 +79,15 @@ let nextSelect = 0;
       :host {
         display: block;
         min-width: 0;
+      }
+      .select-search {
+        width: 100%;
+        position: sticky;
+        top: 0;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        padding: var(--space-8);
       }
       .select-trigger {
         display: flex;
@@ -145,6 +164,16 @@ let nextSelect = 0;
   ],
 })
 export class Select {
+  readonly searchable = input(false);
+  readonly search = signal('');
+  readonly filtered = computed(() =>
+    this.options().filter(
+      (o) =>
+        !this.searchable() ||
+        o.label.toLowerCase().includes(this.search().toLowerCase()) ||
+        o.value.toLowerCase().includes(this.search().toLowerCase()),
+    ),
+  );
   choose(value: string, native: HTMLSelectElement) {
     native.value = value;
     native.dispatchEvent(new Event('change', { bubbles: true }));

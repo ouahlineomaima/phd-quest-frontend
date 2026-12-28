@@ -7,6 +7,7 @@ import { Component, input, output } from '@angular/core';
     type="button"
     role="switch"
     class="switch"
+    [class.compact]="compact()"
     [attr.aria-checked]="checked()"
     [disabled]="disabled()"
     (click)="toggle()"
@@ -40,6 +41,11 @@ import { Component, input, output } from '@angular/core';
       .switch-label {
         min-width: 0;
         overflow-wrap: anywhere;
+      }
+      .switch.compact {
+        width: auto;
+        justify-content: flex-start;
+        gap: var(--space-8);
       }
       .switch-track {
         box-sizing: border-box;
@@ -108,6 +114,7 @@ import { Component, input, output } from '@angular/core';
   ],
 })
 export class Switch {
+  readonly compact = input(false);
   readonly label = input.required<string>();
   readonly checked = input(false);
   readonly disabled = input(false);

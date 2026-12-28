@@ -819,11 +819,10 @@
             prevents a transient celebration from being displayed. No additional XP is granted.
           </p>
           <p>
-            Only received friend requests and competition invitations/renewals send email. Other
-            social milestones are in-app. Email failure never undoes a successful invitation. Email
-            links require sign-in and do not accept invitations. Unrestricted delivery requires a
-            verified sending domain and eligible registered accounts; restricted-beta access and
-            email verification remain in force.
+            Optional Social email follows your saved channel preferences when service delivery is
+            enabled. Email failure never undoes a successful invitation. Email links require sign-in
+            and do not accept invitations. Security messages and email verification remain
+            independent.
           </p>
         </div>
       </details>
@@ -1436,6 +1435,154 @@
           >
         </div>
       </details>
+    </section>
+    <section id="notification-guide" data-help-topic [hidden]="!visible('notification-guide')">
+      <pq-card
+        ><h2>Notifications & reminders</h2>
+        <p>
+          The header bell and Notifications page combine invitations, research readiness, milestones
+          and reminders. Use category and unread filters; history is paginated. Contextual actions
+          recheck current eligibility. A readiness notification invites you to review an entity; it
+          never validates research or awards XP automatically.
+        </p>
+        <details>
+          <summary>Preferences and browser permissions</summary>
+          <p>
+            Open Settings → Notifications & reminders. In-app delivery starts enabled; desktop, and
+            email are opt-in independently for each category. Save preferences explicitly. Security
+            and authentication emails remain independent. Enabling a Desktop channel requests
+            permission from that explicit interaction when supported. The compact permission row
+            shows Allowed, an Allow action, or browser-settings instructions if blocked. Denied or
+            unavailable browser permissions leave in-app history available.
+          </p>
+        </details>
+        <details>
+          <summary>Readiness and celebrations</summary>
+          <p>
+            New not-ready-to-ready transitions can prompt manual review of goals, linked
+            checkpoints, levels or targeted Skill Tree development. Obsolete or superseded readiness
+            cannot authorize an action. Completed weekly objectives, checkpoint validation, level
+            completion and streak milestones use the shared celebration queue. These notifications
+            introduce no rewards. Competition victories keep their existing durable claims. Loading
+            old research or restoring a backup does not replay historical celebrations. Closing a
+            tab after a presentation claim can prevent a transient celebration from appearing;
+            notification history is the durable record.
+          </p>
+        </details>
+        <details>
+          <summary>Reminder schedule</summary>
+          <p>
+            Supported reminders use an amber toast with a category icon, context and navigation
+            action, without confetti. Reminder preferences → Reminder sounds offers Soft bell,
+            Digital pulse, Warm chime and Attention. Sound starts enabled at 50%; Save to persist.
+            Restore reminder defaults includes audio without changing celebrations. Quiet hours mute
+            reminder audio; browser/OS sounds are separate. Rapid or competing alerts may stay
+            visual only.
+          </p>
+          <p>
+            Use the dedicated Reminder preferences section in Settings. Enable all reminders or
+            individual supported categories, choose exact local times, and configure up to three
+            distinct lead times (1 minute to 7 days) for deadline and meeting reminders. Each
+            category has its own delivery channels; these also require the global Reminders channel
+            and any browser permission. Save edits explicitly. Restore reminder defaults opens a
+            confirmation: confirming saves that scope immediately and retains unrelated unsaved
+            edits; cancelling the confirmation changes nothing.
+          </p>
+          <p>
+            Defaults are one grouped pending-task reminder at 18:00 with the remaining count, streak
+            risk at 21:00, goal deadlines 24 hours before, supervisor meetings 24 hours and 1 hour
+            before, and ongoing accepted competitions 24 hours before their end. Quiet hours start
+            at 22:00–08:00 and can be edited or disabled. The browser detects the scheduling
+            timezone on first setup; save it to persist across devices. Changing this timezone does
+            not change research calendar dates or streak eligibility. A daily reminder outside its
+            authoritative research day is omitted.
+          </p>
+          <p>
+            Weekly plans have no review-completion state, so automatic incomplete-review reminders
+            are unavailable; the stored Saturday 18:00 default is not dispatched. Roadmap levels and
+            checkpoints have no explicit deadline field, so roadmap deadline reminders are also
+            unavailable. Date-only goals use the start of the target date for lead time and expire
+            at its end. Notices distinguish remaining linked work from readiness for manual
+            validation. Edits, completion, cancellation, rescheduling and saved preference changes
+            invalidate obsolete work. Delivered reminders are not replayed when settings change;
+            notification history is preserved.
+          </p>
+        </details>
+        <details>
+          <summary>Delivery delays, privacy and recovery</summary>
+          <p>
+            Visible tabs synchronize through coordinated thirty-second polling; hidden tabs do not
+            periodically poll. This is not instant delivery. A sleeping backend can delay reminders
+            and email dispatch. Overdue work is bounded and expired prompts are omitted. External
+            messages are not guaranteed exactly once. Email respects authentication reserves, UTC
+            daily limits, conservative rolling 32-day budgets and provider cooldowns. These
+            safeguards do not guarantee provider quota availability. Optional email may be paused by
+            the service while your saved choices remain intact. Expired reminders are not sent
+            later. Browser notifications use privacy-preserving summaries by default; detailed
+            Desktop content is optional. Research exports do not contain notification history,
+            preferences or delivery jobs. Restoring research invalidates old pending research
+            prompts instead of restoring transient work as live delivery.
+          </p>
+        </details>
+        <details>
+          <summary>Channels, celebrations and privacy</summary>
+          <p>
+            In-app means the center and toasts inside PhD Quest. Desktop means operating-system
+            notifications while a tab is running. Email goes to your address. Each reminder channel
+            also needs its global Reminders permission; use the parent-channel link when a switch is
+            disabled. Browser permission is a separate requirement.
+          </p>
+          <p>
+            Celebrations has four original synthesized styles: Achievement, Gentle chime, Level up
+            and Triumph. Level up is a playful electronic ascent; Triumph is a brass-like fanfare.
+            Sound and confetti can be disabled independently; volume defaults to 60%. Preview plays
+            locally without creating notifications, milestones, rewards or history. Use the compact
+            Play button beside either sound selector; it becomes Stop during preview. Volume and its
+            percentage sit above the purple slider. Only one preview plays at a time. Audio may be
+            blocked by the browser; visual feedback continues. Reduced motion disables confetti.
+            Committed actions wait for their existing notification discovery before presenting
+            success: a milestone replaces redundant success, then queued readiness feedback follows
+            after its celebration. Actions without celebrations keep normal success feedback.
+            Uncertain discovery does not replay a command.
+          </p>
+          <p>
+            Desktop content uses useful category titles without entity names by default. Enable
+            detailed desktop content only on a trusted device. Notes and credentials are never sent;
+            Other notification quiet hours delay email and suppress desktop alerts for Social,
+            Readiness and Milestones, using the research timezone. They do not hide in-app feedback;
+            reminder quiet hours are independent.
+          </p>
+        </details>
+        <details>
+          <summary>Manual validation and revalidation</summary>
+          <p>
+            Task completion can make its goal ready. A checkpoint is not announced ready merely
+            because goal task progress reaches 100%: linked goals must be manually validated first.
+            Validating required checkpoints makes the level ready. Historical completion remains
+            intact; eligible historical levels say Ready for revalidation. First
+            validation/completion can celebrate once; subsequent revalidation uses lighter feedback
+            without another first-time reward or progression advance.
+          </p>
+          <p>
+            Action-generated feedback is reserved for the originating login session and tab, even
+            when another tab leads polling. Other tabs synchronize history and counts.
+            Timed/incoming notifications may appear in an eligible visible tab. Closing/reloading an
+            originating tab before presentation can leave only the persistent center entry; old
+            celebrations are not replayed.
+          </p>
+        </details>
+        <details>
+          <summary>Toast troubleshooting</summary>
+          <p>
+            Success and informational toasts dismiss automatically, pause while hovered or focused,
+            and can be dismissed manually. Errors require dismissal. Moving to another page clears
+            transient notices; account changes clear private presentation state. If external
+            delivery is unavailable, check permissions, saved preferences and the notification
+            center. Retry an explicit failed command only after checking its latest state;
+            background recovery does not blindly resend mutations.
+          </p>
+        </details>
+      </pq-card>
     </section>
   </div>
 </div>
