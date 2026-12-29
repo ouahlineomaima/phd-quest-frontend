@@ -612,15 +612,9 @@ export class Roadmap {
     if (this.busy()) return;
     this.changeLinks(checkpoint.id, [...(checkpoint.goalIds ?? [])]);
   }
-  guardDisclosure(event: Event, checkpoint: Checkpoint, linksOnly = false) {
+  guardDisclosure(event: Event) {
     const details = (event.currentTarget as HTMLElement).closest('details');
-    const dirty = this.linksDirty(checkpoint) || (!linksOnly && this.evidenceDirty(checkpoint));
-    if (
-      details?.open &&
-      (this.busy() ||
-        (dirty && !window.confirm('Hide unsaved checkpoint changes? Your draft will be retained.')))
-    )
-      event.preventDefault();
+    if (details?.open && this.busy()) event.preventDefault();
   }
   linksDirty(checkpoint: Checkpoint) {
     return !sameGoalIds(this.goalIds()[checkpoint.id] ?? checkpoint.goalIds, checkpoint.goalIds);

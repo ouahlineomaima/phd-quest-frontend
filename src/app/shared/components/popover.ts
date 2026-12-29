@@ -81,6 +81,11 @@ export class Popover {
       this.trigger?.focus({ preventScroll: true });
   }
   key(event: KeyboardEvent) {
+    const target = event.target;
+    const editing =
+      target instanceof HTMLElement &&
+      (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable);
+    if (editing && ['Home', 'End'].includes(event.key)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

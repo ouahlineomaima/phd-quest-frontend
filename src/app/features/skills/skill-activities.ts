@@ -46,6 +46,9 @@ const fingerprint = (rows: AssociationInput[]) =>
   template: `<details pqDisclosure class="activity-management" (toggle)="opened($event)">
     <summary (click)="guardCollapse($event)">
       Manage activities <span class="disclosure-count">{{ rows().length }} selected</span>
+      @if (dirty()) {
+        <span class="disclosure-count">Unsaved changes</span>
+      }
     </summary>
     <div class="pq-disclosure-body stack">
       <div
@@ -289,13 +292,7 @@ export class SkillActivities {
   }
   guardCollapse(event: Event) {
     const details = (event.currentTarget as HTMLElement).closest('details');
-    if (
-      details?.open &&
-      (this.saving() ||
-        (this.dirty() &&
-          !window.confirm('Hide unsaved activity links? Your selections will be retained.')))
-    )
-      event.preventDefault();
+    if (details?.open && this.saving()) event.preventDefault();
   }
   canLeave() {
     return !this.saving() && (!this.dirty() || window.confirm('Discard unsaved activity links?'));

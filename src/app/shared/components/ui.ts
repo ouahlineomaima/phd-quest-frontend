@@ -182,7 +182,7 @@ export class Stat {
     <p>{{ message() }}</p>
     <ng-content />`,
   styles: [
-    ':host{display:flex;align-items:center;text-align:center;flex-direction:column;padding:35px 20px;gap:13px}.empty-icon{width:50px;height:50px;display:grid;place-items:center;border:1px dashed var(--border);border-radius:15px;color:var(--primary);background:var(--primary-soft)}p{color:var(--muted);font-size:11px;max-width:290px;line-height:1.8}',
+    ':host{grid-column:1 / -1;min-width:0;display:flex;align-items:center;text-align:center;flex-direction:column;padding:35px 20px;gap:13px}.empty-icon{width:50px;height:50px;display:grid;place-items:center;border:1px dashed var(--border);border-radius:15px;color:var(--primary);background:var(--primary-soft)}p{color:var(--muted);font-size:var(--text-caption);max-width:290px;line-height:1.8}',
     ':host(.compact-empty){padding:var(--space-16) var(--space-8);gap:var(--space-8)}:host(.compact-empty) .empty-icon{width:var(--control-sm);height:var(--control-sm);border-radius:var(--radius-8)}:host(.compact-empty) h3{font-size:var(--text-body)}:host(.compact-empty) p{font-size:var(--text-caption);line-height:1.5}',
   ],
 })

@@ -4,6 +4,9 @@
 .planning-dialog {
   --modal-width: 850px;
 }
+.planning-dialog.compact-confirmation {
+  --modal-width: 440px;
+}
 fieldset {
   border: 0;
   padding: 0;

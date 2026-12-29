@@ -110,6 +110,61 @@ export interface PlanningResult {
   selectedWeekId: string;
   changes: string[];
 }
+/** Preview plans describe ordinary task/plan edits too; only additional consequences need a decision. */
+export function planningPreviewDecision(
+  preview: PlanningPreview,
+  original: Goal | null,
+): string | null {
+  if (!preview.canConfirm || preview.issues.length) return 'Resolve the blockers before saving.';
+  const command = preview.command;
+  if (
+    preview.resourceImport ||
+    (command.workload?.length && command.kind !== 'workload') ||
+    command.goalResolutions?.length
+  )
+    return 'Review the consequential changes before confirming.';
+  if (['create-goal', 'edit-goal', 'goal-action'].includes(command.kind) && preview.plans.length)
+    return 'Review the affected weekly plans before confirming.';
+  if (original && command.kind === 'edit-goal' && command.goal) {
+    const goal = command.goal;
+    if (
+      ('scope' in goal &&
+        (goal.scope ?? original.scope ?? original.type) !== (original.scope ?? original.type)) ||
+      ('weekId' in goal && (goal.weekId ?? null) !== (original.weekId ?? null)) ||
+      ('month' in goal && (goal.month ?? null) !== (original.month ?? null))
+    )
+      return 'Review the goal scope or period change before confirming.';
+  }
+  return null;
+}
+
+export function planningSuccess(request: EditorRequest): string {
+  if (request.linksOnly || request.taskLinksOnly) return 'Goal links saved successfully.';
+  if (request.kind === 'goal-action')
+    return request.goalAction === 'complete'
+      ? 'Goal validated successfully.'
+      : request.goalAction === 'reopen'
+        ? 'Goal reopened successfully.'
+        : 'Goal archived successfully.';
+  const messages: Partial<Record<EditorRequest['kind'], string>> = {
+    'create-goal': 'Goal created successfully.',
+    'edit-goal': 'Goal updated successfully.',
+    'create-task': 'Task created successfully.',
+    'edit-task': 'Task updated successfully.',
+    'duplicate-task': 'Task duplicated successfully.',
+    'move-task': 'Task rescheduled successfully.',
+    'delete-task': 'Task deleted successfully.',
+    'create-plan': 'Weekly plan created successfully.',
+    'edit-plan': 'Weekly plan updated successfully.',
+    'delete-plan': 'Weekly plan deleted successfully.',
+    workload: 'Workload updated successfully.',
+    'upsert-objective': 'Objective saved successfully.',
+    'delete-objective': 'Objective deleted successfully.',
+    'validate-objective': 'Objective validated successfully.',
+    'reopen-objective': 'Objective reopened successfully.',
+  };
+  return messages[request.kind] ?? 'Changes saved successfully.';
+}
 export function objectiveCommand(draft: ObjectiveDraft): ObjectiveDraft {
   const { id, title, description, deliverable, goalMode } = draft;
   return {

@@ -9,7 +9,6 @@
     />
   }
   @if (error()) {
-    <pq-notification [message]="error()" tone="error" />
     <p class="warning" role="alert">{{ error() }}</p>
     <button class="button small" [disabled]="busy()" (click)="load()">Retry supervision</button>
   }

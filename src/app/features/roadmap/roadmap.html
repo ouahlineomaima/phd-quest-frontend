@@ -642,7 +642,7 @@
                 [attr.data-checkpoint-id]="checkpoint.id"
                 [attr.data-draft-id]="editingCheckpoints() ? checkpoint.id : null"
               >
-                <summary (click)="guardDisclosure($event, checkpoint)">
+                <summary (click)="guardDisclosure($event)">
                   <span class="checkpoint-summary"
                     ><strong>{{ checkpoint.title }}</strong
                     ><span class="checkpoint-tags"
@@ -735,7 +735,7 @@
                     </section>
                     @if (structure()?.modelVersion === 2) {
                       <details pqDisclosure class="manage-goals">
-                        <summary (click)="guardDisclosure($event, checkpoint, true)">
+                        <summary (click)="guardDisclosure($event)">
                           Manage goals
                           <span class="disclosure-count"
                             >{{ goalIds()[checkpoint.id]?.length || 0 }} selected</span

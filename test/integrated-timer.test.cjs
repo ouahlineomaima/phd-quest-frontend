@@ -236,8 +236,8 @@ test('wake accounting includes sleep when the monotonic browser clock was suspen
   assert.equal(elapsedSinceResponse(50, 10800000), 10800000);
   assert.equal(elapsedSinceResponse(600000, -20000), 600000);
 });
-async function fixture(overrides = {}) {
-  const entries = new Map();
+async function fixture(overrides = {}, legacyValue = null) {
+  const entries = new Map(legacyValue === null ? [] : [['phd-quest.focus.v1', legacyValue]]);
   global.window = new globalThis.EventTarget();
   global.document = Object.assign(new globalThis.EventTarget(), { visibilityState: 'visible' });
   global.localStorage = {
@@ -394,4 +394,25 @@ test('hiding, blurring, closing and destroying tabs never emit a timer mutation'
     f.destroy();
   }
   assert.deepEqual(f.calls, []);
+});
+
+test('Feature 7 legacy clearing preserves synchronization errors and server timer state', async () => {
+  const f = await fixture({}, 'invalid-json');
+  try {
+    assert.match(f.timer.legacyError(), /legacy local timer is invalid/);
+    f.timer.snapshot.set(row());
+    f.timer.error.set('Synchronization unavailable');
+    const before = f.timer.snapshot();
+    f.timer.clearInvalid();
+    assert.equal(f.timer.legacyError(), '');
+    assert.equal(f.timer.error(), 'Synchronization unavailable');
+    assert.equal(f.timer.snapshot(), before);
+    assert.equal(global.localStorage.getItem('phd-quest.focus.v1'), null);
+    assert.equal(f.calls.length, 0);
+    f.timer.lastSync = 0;
+    await f.timer.refresh();
+    assert.equal(f.calls.length, 0, 'retry reads current state without replaying a command');
+  } finally {
+    f.destroy();
+  }
 });

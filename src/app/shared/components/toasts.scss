@@ -85,6 +85,17 @@
   height: 32px;
   min-height: 32px;
 }
+@media (pointer: coarse), (max-width: 760px) {
+  .toast .icon-button {
+    width: var(--control-touch);
+    height: var(--control-touch);
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
+  }
+  .toast {
+    grid-template-columns: 20px minmax(0, 1fr) var(--control-touch);
+  }
+}
 .toast button:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;

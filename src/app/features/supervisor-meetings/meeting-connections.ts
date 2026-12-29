@@ -51,6 +51,9 @@ const fingerprint = (draft: LinkDraft) =>
     <summary (click)="guardCollapse($event)">
       Manage research connections
       <span class="disclosure-count">{{ selectionCount() }} selected</span>
+      @if (dirty()) {
+        <span class="disclosure-count">Unsaved changes</span>
+      }
     </summary>
     <form
       pqFormValidation
@@ -359,12 +362,7 @@ export class MeetingConnections {
     this.draft.update((d) => ({ ...d, documents: d.documents.filter((_, i) => i !== index) }));
   }
   guardCollapse(event: Event) {
-    if (
-      (event.currentTarget as HTMLElement).closest('details')?.open &&
-      (this.saving() ||
-        (this.dirty() &&
-          !window.confirm('Hide unsaved research connections? Your draft will be retained.')))
-    )
+    if ((event.currentTarget as HTMLElement).closest('details')?.open && this.saving())
       event.preventDefault();
   }
   canLeave() {
