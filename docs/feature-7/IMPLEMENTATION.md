@@ -64,6 +64,8 @@ Help & Guide impact: assessed; no workflow or instruction changed, so no in-app 
 
 ## Final manual release instructions
 
+Final publication CI identified two older integrated Focus-completion fixtures that still asserted the retained message signal and did not provide the new direct toast publisher. The fixtures now capture and assert the published success message/tone while retaining linked-week, recorded-time, XP, double-click and completion-state assertions. Only those two failed cases and the edited test's lint/format were rerun locally. No application change, new build or acceptance campaign was needed for this CI-only correction.
+
 All approved Feature 7 changes and F7-D8 are accepted. Publish only the reviewed tracked source/tests/documentation; excluded private artifacts and unrelated experiments remain local. The backend release remains documentation-only: no empty application commit, backend deployment or migration is needed.
 
 Owner order: optionally merge backend documentation PR #8 first (leave Render running unchanged), then merge frontend PR #10 and manually deploy the resulting production revision to the existing Cloudflare Pages project. No environment variable, dependency, API, schema, database or backup-format change is required. Retain current secrets/settings, backend revision and production origin. SSE and Web Push remain disabled. A frontend rollback can restore the prior deployed frontend without a database rollback; do not downgrade the Feature 6 email-sending backend.

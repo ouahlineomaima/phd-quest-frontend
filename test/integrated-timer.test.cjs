@@ -82,7 +82,8 @@ const { signal } = require('@angular/core');
 const stamp = '2026-11-23T12:00:00.000Z';
 function completionFixture(api = {}) {
   const focus = Object.create(Focus.prototype),
-    calls = [];
+    calls = [],
+    feedback = [];
   focus.completionSuggestion = signal({
     taskRef: '2026-11-22:shared-task',
     title: 'Research task',
@@ -90,6 +91,7 @@ function completionFixture(api = {}) {
   focus.completing = signal(false);
   focus.completionError = signal('');
   focus.message = signal('');
+  focus.toasts = { show: (message, tone) => feedback.push({ message, tone }) };
   focus.plan = signal(null);
   focus.destroy = { onDestroy: () => () => {} };
   focus.gamification = { accept: (summary) => calls.push(['summary', summary]) };
@@ -110,14 +112,16 @@ function completionFixture(api = {}) {
     },
     ...api,
   };
-  return { focus, calls };
+  return { focus, calls, feedback };
 }
 test('completion from Focus uses the linked week and task while preserving recorded minutes', () => {
-  const { focus, calls } = completionFixture();
+  const { focus, calls, feedback } = completionFixture();
   focus.completeAppliedTask();
   assert.deepEqual(calls[0], ['right-week', { taskId: 'shared-task', action: 'complete' }]);
   assert.equal(focus.completionSuggestion(), null);
-  assert.match(focus.message(), /\+10 XP/);
+  assert.equal(feedback.length, 1);
+  assert.equal(feedback[0].tone, 'success');
+  assert.match(feedback[0].message, /\+10 XP/);
   assert.deepEqual(calls[1], ['summary', { totalXp: 10 }]);
 });
 test('a failed task completion retains the suggestion and retries completion without applying time again', () => {
@@ -138,7 +142,7 @@ test('a failed task completion retains the suggestion and retries completion wit
 test('completion double clicks are blocked while the existing request is pending', () => {
   const pending = new Subject();
   let attempts = 0;
-  const { focus } = completionFixture({
+  const { focus, feedback } = completionFixture({
     change: () => {
       attempts++;
       return pending;
@@ -149,7 +153,9 @@ test('completion double clicks are blocked while the existing request is pending
   assert.equal(attempts, 1);
   pending.next({ changed: false, xpAwarded: 0, gamification: {}, plan: { weekId: '2026-11-22' } });
   pending.complete();
-  assert.match(focus.message(), /already completed/);
+  assert.equal(feedback.length, 1);
+  assert.equal(feedback[0].tone, 'success');
+  assert.match(feedback[0].message, /already completed/);
   assert.equal(focus.completing(), false);
 });
 test('a removed linked week cannot complete a task in another week', () => {
