@@ -18,9 +18,17 @@ import { socialFingerprint } from './social-sync';
     @for (row of items(); track row._id) {
       <article class="notice-row" [class.unread]="!row.readAt">
         <div class="social-row">
-          <pq-icon [name]="row.type.startsWith('friend-') ? 'meetings' : 'trophy'" /><strong>{{
-            row.title
-          }}</strong>
+          <pq-icon
+            [name]="
+              row.category === 'reminders'
+                ? 'clock'
+                : row.category === 'readiness'
+                  ? 'target'
+                  : row.type.startsWith('friend-')
+                    ? 'meetings'
+                    : 'trophy'
+            "
+          /><strong>{{ row.title }}</strong>
           @if (!row.readAt) {
             <span class="unread-dot" aria-label="Unread"></span>
           }
@@ -31,14 +39,30 @@ import { socialFingerprint } from './social-sync';
         <time [attr.datetime]="row.createdAt">{{ date(row.createdAt, timezone()) }}</time>
         <div class="notice-actions">
           @if (contexts()[row._id]; as context) {
-            <a
-              class="text-link"
-              [routerLink]="context.route.split('?')[0]"
-              [queryParams]="
-                row.type.startsWith('competition-') ? { competition: row.reference } : {}
-              "
-              >View {{ row.type.startsWith('friend-') ? 'requests' : 'competition' }}</a
-            >
+            @if (context.route && !context.obsolete) {
+              <a
+                class="text-link"
+                [routerLink]="context.route.split('?')[0]"
+                [queryParams]="
+                  row.type.startsWith('competition-')
+                    ? { competition: row.reference }
+                    : row.type === 'research-ready' && context.route.includes('goal=')
+                      ? { goal: context.route.split('goal=')[1] }
+                      : {}
+                "
+                >{{
+                  row.type === 'research-ready'
+                    ? 'Review readiness'
+                    : row.type.startsWith('research-')
+                      ? 'View research'
+                      : row.type.startsWith('friend-')
+                        ? 'View requests'
+                        : 'View competition'
+                }}</a
+              >
+            } @else {
+              <span class="support">No longer actionable</span>
+            }
             @for (action of context.actions; track action) {
               <button
                 class="button small"

@@ -52,7 +52,13 @@
     "src/app/core/services/achievements.service.ts",
     "src/app/shared/components/timer-dial.ts",
     "src/app/features/help/*.ts",
-    "src/app/core/services/sync-*.ts"
+    "src/app/core/services/sync-*.ts",
+    "src/app/core/services/realtime*.ts",
+    "src/app/features/settings/notification-preferences.ts",
+    "src/app/core/services/celebrations.ts",
+    "src/app/core/services/presentation-context.ts",
+    "src/app/shared/components/time-fields.ts",
+    "src/app/shared/components/sound-controls.ts"
   ],
   "templates": [
     "src/app/features/legal/*.html",
@@ -94,7 +100,10 @@
     "eslint.config.mjs",
     "scripts/verify.mjs",
     "scripts/runtime.cjs",
-    "test/auth/sync-hotfix.test.cjs"
+    "test/auth/sync-hotfix.test.cjs",
+    "test/realtime/*.cjs",
+    "test/notifications/*.cjs",
+    "public/notification-worker.js"
   ],
   "format": [
     "hosting/**/*.{mjs,js,json}",
@@ -109,6 +118,26 @@
     ".github/workflows/*.{yml,yaml}",
     "src/app/core/services/sync-*.ts",
     "test/auth/sync-hotfix.test.cjs",
-    "docs/feature-4.1/*.md"
+    "docs/feature-4.1/*.md",
+    "src/app/core/services/toast.service.ts",
+    "src/app/shared/components/toasts.ts",
+    "src/app/features/social/social.models.ts",
+    "src/app/features/social/social-data.ts",
+    "src/app/features/social/notifications-state.ts",
+    "src/app/features/social/notifications.ts",
+    "src/app/features/social/notification-list.ts",
+    "src/app/features/social/notification-delivery.ts",
+    "src/app/features/settings/settings.ts",
+    "src/app/features/settings/settings.html",
+    "src/app/features/settings/notification-preferences.ts",
+    "src/app/features/help/help.ts",
+    "src/app/features/help/help.html",
+    "src/app/features/legal/legal.html",
+    "public/notification-worker.js",
+    "test/notifications/feature6.test.cjs",
+    "docs/feature-3.13/DESIGN-SYSTEM.md",
+    "quality-scope.json",
+    "verification.json",
+    "src/app/shared/components/sound-controls.ts"
   ]
 }

@@ -54,6 +54,7 @@ export class Help {
     ['gamification-guide', 'Gamification'],
     ['activity-guide', 'Activity & streak calendar'],
     ['social-guide', 'Friends, competitions & notifications'],
+    ['notification-guide', 'Notifications & reminders'],
     ['recovery-guide', 'Backup & recovery'],
     ['account-guide', 'Account & sessions'],
     ['troubleshooting', 'Troubleshooting'],

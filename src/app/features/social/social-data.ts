@@ -17,6 +17,7 @@ import type {
   NoticePage,
   Page,
   Profile,
+  NoticePresentation,
 } from './social.models';
 @Injectable()
 export class SocialData {
@@ -187,8 +188,21 @@ export class SocialData {
   invite(c: Pick<Competition, 'id' | 'version'>, userId: string) {
     return this.change('competitions/' + c.id + '/invitations', { userId, version: c.version });
   }
-  notices(page = 1, status = 'all', victorySince = '') {
-    return this.get<NoticePage>('notifications', { page, pageSize: 5, status, victorySince });
+  notices(page = 1, status = 'all', victorySince = '', category = 'all') {
+    return this.get<NoticePage>('notifications', {
+      page,
+      pageSize: 5,
+      status,
+      victorySince,
+      category,
+    });
+  }
+  claimPresentations(ids: string[], since: string) {
+    return this.command<{ items: NoticePresentation[] }>(
+      'POST',
+      'notifications/presentations/claim',
+      { ids, since },
+    );
   }
   victoryBoundary() {
     return this.api.get<{ since: string }>('notifications/victories/boundary');
@@ -202,6 +216,8 @@ export class SocialData {
         metric: Metric;
         target: number;
         shared: boolean;
+        toast?: boolean;
+        desktop?: boolean;
       }[];
     }>('POST', 'notifications/victories/claim', { since });
   }

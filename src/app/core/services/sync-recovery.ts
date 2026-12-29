@@ -59,7 +59,8 @@ export class SyncRecovery {
         if (
           !/^(ip|local):(identity|session_management|read|write|heavy_read|heavy_write|social_discovery|social_request|social_competition_invite|authenticated|transport)$/.test(
             m.key,
-          )
+          ) &&
+          !/^(?:ip|local):events:[a-f0-9]{24}:[a-f0-9]{24}$/.test(m.key)
         )
           return;
         if (!m.key.startsWith('ip:') && (!this.context || m.context !== this.context)) return;

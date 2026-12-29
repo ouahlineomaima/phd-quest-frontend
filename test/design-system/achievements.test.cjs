@@ -57,6 +57,7 @@ function fixture(t) {
       {
         provide: ToastService,
         useValue: {
+          beginActionFeedback: () => () => {},
           showAchievement: (item) => notices.push(item.code),
           clearAchievements: () => {
             notices.length = 0;

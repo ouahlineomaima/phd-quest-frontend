@@ -1,6 +1,7 @@
 name = "phd-quest"
 pages_build_output_dir = "./dist/phd-quest/browser"
 compatibility_date = "2026-12-02"
+compatibility_flags = ["enable_request_signal"]
 # Non-secret runtime bindings are managed here, scoped to production only.
 # PHDQ_PROXY_SECRET remains an encrypted Cloudflare dashboard secret.
 

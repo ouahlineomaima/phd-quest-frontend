@@ -1,3 +1,7 @@
+import type {
+  CelebrationPreferences,
+  ReminderSoundPreferences,
+} from '../../core/services/celebrations';
 import {
   researchDate,
   researchDuration,
@@ -117,6 +121,9 @@ export interface Competition {
   participants: Participant[];
 }
 export interface Notice {
+  category?: 'social' | 'readiness' | 'milestones' | 'reminders';
+  route?: string;
+  presentedAt?: string;
   _id: string;
   actor: string;
   type: string;
@@ -128,6 +135,13 @@ export interface Notice {
   description?: string;
 }
 export interface NoticePage extends Page<Notice> {
+  ownPresentationIds?: string[];
+  experience?: {
+    celebrations: CelebrationPreferences;
+    reminderSound?: ReminderSoundPreferences;
+    desktopDetails: boolean;
+  };
+  presentationIds?: string[];
   unread: number;
   pollAfterSeconds: 30;
   victoryPending?: boolean;
@@ -136,7 +150,22 @@ export interface NoticeContext {
   id: string;
   version: number;
   actions: ('accept' | 'decline')[];
+  route: string | null;
+  obsolete?: boolean;
+}
+export interface NoticePresentation {
+  reminderKind?: 'tasks' | 'streak' | 'goals' | 'meetings' | 'competitions';
+  reminderSoundAllowed?: boolean;
+  positive?: boolean;
+  desktopDetails?: boolean;
+  desktopTitle?: string;
+  id: string;
+  title: string;
+  description: string;
+  milestone: boolean;
   route: string;
+  toast: boolean;
+  desktop: boolean;
 }
 export const metricLabel = (metric: Metric) => METRICS.find((m) => m.value === metric)!.label;
 export const metricValue = (value: number | null | undefined, metric: Metric) =>

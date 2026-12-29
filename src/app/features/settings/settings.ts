@@ -5,10 +5,21 @@ import { Icon } from '../../shared/components/icon/icon';
 import { ThemeSwitch } from '../../shared/components/theme-switch';
 import { HealthService } from '../../core/services/health.service';
 import { GamificationState } from '../../core/services/gamification.service';
+import { NotificationPreferences } from './notification-preferences';
 @Component({
   selector: 'pq-settings',
   standalone: true,
-  imports: [Badge, Card, Loading, PageHeader, SectionHeading, Icon, BackupPanel, ThemeSwitch],
+  imports: [
+    Badge,
+    Card,
+    Loading,
+    PageHeader,
+    SectionHeading,
+    Icon,
+    BackupPanel,
+    ThemeSwitch,
+    NotificationPreferences,
+  ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })

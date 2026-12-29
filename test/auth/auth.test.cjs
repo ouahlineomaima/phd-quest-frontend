@@ -42,6 +42,7 @@ const { authInterceptor } = load('app/core/auth/auth.interceptor.ts');
 const { authenticatedGuard, publicOnlyGuard } = load('app/core/auth/auth.guards.ts');
 const { ToastService } = load('app/core/services/toast.service.ts');
 const { SyncRecovery } = load('app/core/services/sync-recovery.ts');
+const { PresentationContext } = load('app/core/services/presentation-context.ts');
 const user = {
   id: 'synthetic',
   displayName: 'Researcher',
@@ -104,6 +105,7 @@ function fixture(t, respond) {
       { provide: HttpClient, useValue: http },
       AuthSession,
       SyncRecovery,
+      PresentationContext,
       { provide: ToastService, useValue: { show: (message) => messages.push(message) } },
       { provide: Router, useValue: router },
     ],

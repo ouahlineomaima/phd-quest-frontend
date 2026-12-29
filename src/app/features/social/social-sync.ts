@@ -117,6 +117,7 @@ export function watchSocial<T>(
   });
   schedule(true); // Every view confirms its own private snapshot once, including followers.
   return {
+    isLeader: () => leader,
     refresh: () => schedule(true),
     destroy: () => {
       closed = true;
