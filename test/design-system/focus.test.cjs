@@ -99,6 +99,7 @@ function editor(api = {}) {
     reviewSession: signal(null),
     applyError: signal(''),
     message: signal(''),
+    toasts: { show: (text, tone) => calls.push(['toast', text, tone]) },
     completionSuggestion: signal(null),
     completionError: signal(''),
     timer: { lastSaved: signal(null) },
@@ -126,7 +127,12 @@ test('duration corrections validate whole minutes, retain the history page and n
   assert.equal(focus.validCorrection(), true);
   focus.effectiveMinutes = '65';
   focus.saveWithoutApplying({});
-  assert.deepEqual(calls, [['correct', 'version-1', 65], 'close', 'reload']);
+  assert.deepEqual(calls, [
+    ['correct', 'version-1', 65],
+    'close',
+    ['toast', 'Session and correction saved without applying task time.', 'success'],
+    'reload',
+  ]);
   assert.equal(focus.page, 3);
 });
 test('a failed application retains the draft and requires conflict inspection before another save', () => {
@@ -156,6 +162,35 @@ test('a failed application retains the draft and requires conflict inspection be
   assert.equal(focus.effectiveMinutes, '2');
   assert.equal(focus.preview().session.editVersion, 'version-2');
   assert.equal(focus.conflict(), false);
+});
+
+test('Focus task-time feedback is published once per confirmed action, never by subsequent refreshes', () => {
+  let applications = 0;
+  const { focus, calls } = editor({
+    apply: () => {
+      applications++;
+      return of({ taskRef: '2026-12-06:one', taskTitle: 'Study' });
+    },
+  });
+  focus.apply({});
+  assert.equal(applications, 1);
+  assert.deepEqual(
+    calls.filter((c) => Array.isArray(c) && c[0] === 'toast'),
+    [['toast', 'Focus duration added to task.', 'success']],
+  );
+  focus.load();
+  focus.load();
+  focus.timer.lastSaved.set(null);
+  assert.equal(applications, 1);
+  assert.equal(calls.filter((c) => Array.isArray(c) && c[0] === 'toast').length, 1);
+  focus.preview.update((p) => ({ ...p, session: { ...p.session, sessionId: 'second-action' } }));
+  focus.apply({});
+  assert.equal(applications, 2);
+  assert.equal(
+    calls.filter((c) => Array.isArray(c) && c[0] === 'toast').length,
+    2,
+    'a legitimate subsequent action can show identical copy',
+  );
 });
 test('cancelling a correction protects its draft without discarding or pausing a timer', () => {
   const { focus, calls } = editor(),

@@ -2,6 +2,8 @@
 
 **Accepted locally, 29 December 2026.** The owner accepted all Feature 7 corrections, including **7/7 final planning interaction checks**. Publication to main and preparation of production PRs are authorized. PR merge, production deployment and production configuration/data changes remain prohibited until separate owner approval.
 
+**F7-D8 accepted by the owner, 29 December 2026.** All Feature 7 changes, including the Focus toast correction, are accepted for final publication through frontend PR #10. Backend documentation PR #8 remains application-code unchanged. No additional publication approval is required; the owner will merge and deploy manually.
+
 ## Released behavior
 
 | Area                 | Accepted result                                                                                                                                                                                                                                                                                                                                                            |
@@ -43,3 +45,33 @@ The relevant prior Feature 6 production-closure documentation is retained in bot
 Prepare main-to-production PRs only. Frontend PR contains accepted Feature 7 source, tests, Help/Design System and closure documentation. Backend PR, if opened, is documentation-only for the already accepted Feature 6 closure. No production branch push, PR merge, deployment, database access or configuration change is authorized here.
 
 Acceptance environment remains http://127.0.0.1:4312 with backend http://127.0.0.1:53154. Use the existing ignored synthetic login guide; do not copy credentials into tracked documentation. Current manual acceptance is complete; no additional acceptance run is required for publication.
+
+## Focus task-time success toast regression
+
+Confirmed against the published Feature 7 candidate in the retained isolated auth-test environment. After a real synthetic stopwatch was stopped and its corrected duration applied to the dedicated synthetic task, dismissing the success toast republished it immediately. It persisted through three tab-return cycles and beyond the ordinary expiry interval. Evidence recorded two toast IDs for one action, one apply-time request and exactly one minute added. This is repeated feedback publication, not repeated time application.
+
+Root cause: the Focus constructor effect read the retained success message and called ToastService.show inside its reactive tracking context. That method reads the toast items signal, unintentionally making the Focus effect depend on the toast collection. Dismissal/expiry/other collection changes reran the effect while the old success message remained set, re-enqueuing the completed action. Tab-return reconciliation exposed this dependency; no additional mutation or notification-server publication was required.
+
+Correction: remove the reactive feedback effect and publish directly in the existing confirmed Focus action callbacks. Other Focus success wording remains unchanged; only the application message becomes **Focus duration added to task.** Shared expiry, dismissal, celebration/readiness priority and all server commands/version/accounting logic are unchanged.
+
+Verification: six affected unit cases passed, including successful feedback once per committed action, a later legitimate same-copy success, failed-application conflict protection, correction without application, toast expiry, navigation clearing and reparented pause release. Scoped ESLint/Prettier and one frontend production build passed. The affected Focus regression file is registered in the standard unit selection.
+
+Corrected browser evidence: one publication after application; zero after manual dismissal, three tab-return cycles and navigation away/back. A subsequent independently confirmed application published normally and expired naturally after the existing six-second lifetime (observed after 6.8 seconds). Each session had exactly one apply request and exactly +1 minute in authoritative task-time reads. No extra time was applied by dismissal, expiry, navigation or synchronization. Existing backend exactly-once, task-state, XP and streak evidence is reused; no backend/accounting changes were made. Dedicated synthetic sessions/history were retained, and the task was kept open; no production data was accessed.
+
+Ignored evidence: backend `.artifacts/feature-7-implementation/focus-toast-before.json`, `focus-toast-after.json`, `focus-toast-expiry.json` and the bounded runner. Initial runner setup was corrected for the trusted-origin/auth header and the existing one-second Focus read throttle; the same owned active session was resumed rather than replaced.
+
+Help & Guide impact: assessed; no workflow or instruction changed, so no in-app guide edit is needed. This report records the lifecycle correction and exact copy. No general toast-copy audit was performed. The owner accepted F7-D8 and authorized final commit/push and PR preparation. This acceptance reuses the successful evidence above; no additional local test campaign or build is required. PR merge and deployment remain owner-only.
+
+## Final manual release instructions
+
+All approved Feature 7 changes and F7-D8 are accepted. Publish only the reviewed tracked source/tests/documentation; excluded private artifacts and unrelated experiments remain local. The backend release remains documentation-only: no empty application commit, backend deployment or migration is needed.
+
+Owner order: optionally merge backend documentation PR #8 first (leave Render running unchanged), then merge frontend PR #10 and manually deploy the resulting production revision to the existing Cloudflare Pages project. No environment variable, dependency, API, schema, database or backup-format change is required. Retain current secrets/settings, backend revision and production origin. SSE and Web Push remain disabled. A frontend rollback can restore the prior deployed frontend without a database rollback; do not downgrade the Feature 6 email-sending backend.
+
+Short smoke checklist (owner-operated, no fabricated research activity):
+
+1. Existing-account login and read-only navigation/Goals/Weekly plan/Focus history load correctly.
+2. Open a goal validation/reopening confirmation, then cancel: compact question, unchanged goal state. Check representative mobile navigation and empty-state alignment.
+3. On the next legitimate Focus-to-task application, confirm the concise success message, exactly one time increment, definitive dismissal and expiry across tab return/navigation. Never repeat application just to reproduce feedback.
+
+No assistant PR merge, production branch push, deployment command, service/configuration change or production data access is authorized or performed by this publication step. Existing provider auto-deploy settings must remain unchanged; the owner controls release timing.
