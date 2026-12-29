@@ -149,10 +149,6 @@ export class Focus {
       window.removeEventListener('online', returned);
       document.removeEventListener('visibilitychange', returned);
     });
-    effect(() => {
-      const message = this.message();
-      if (message) this.toasts.show(message, 'success');
-    });
     let previousActive: string | null = null;
     effect(() => {
       const current = this.timer.snapshot();
@@ -305,7 +301,6 @@ export class Focus {
       !this.validCorrection()
     )
       return;
-    this.message.set('');
     this.applying.set(true);
     this.applyError.set('');
     this.api
@@ -321,9 +316,7 @@ export class Focus {
           this.timer.lastSaved.set(null);
           this.applying.set(false);
           this.closeReview(dialog);
-          this.message.set(
-            'Effective minutes added to task actual time exactly once. Completion, XP and streaks are unchanged.',
-          );
+          this.toasts.show('Focus duration added to task.', 'success');
           this.completionError.set('');
           this.completionSuggestion.set(
             saved.taskRef && preview.task?.status !== TaskStatus.Completed
@@ -350,7 +343,6 @@ export class Focus {
   completeAppliedTask() {
     const target = this.completionSuggestion();
     if (!target || this.completing()) return;
-    this.message.set('');
     this.completing.set(true);
     this.completionError.set('');
     const [weekId, taskId] = target.taskRef.split(':');
@@ -378,12 +370,13 @@ export class Focus {
           if (this.completionSuggestion()?.taskRef === target.taskRef)
             this.completionSuggestion.set(null);
           this.completing.set(false);
-          this.message.set(
+          this.toasts.show(
             !result.changed
               ? 'Task was already completed. No additional XP was awarded.'
               : result.xpAwarded > 0
                 ? `Task completed. +${result.xpAwarded} XP.`
                 : 'Task completed. No additional XP awarded.',
+            'success',
           );
         },
         error: (error: unknown) => {
@@ -419,7 +412,6 @@ export class Focus {
       !this.validCorrection()
     )
       return;
-    this.message.set('');
     this.applying.set(true);
     this.applyError.set('');
     this.api
@@ -430,7 +422,7 @@ export class Focus {
           this.applying.set(false);
           this.closeReview(dialog);
           this.timer.lastSaved.set(null);
-          this.message.set('Session and correction saved without applying task time.');
+          this.toasts.show('Session and correction saved without applying task time.', 'success');
           this.load();
         },
         error: (error) => {

@@ -83,9 +83,10 @@ in explicit confirmation. Disabled styling is accompanied by native disabled beh
 busy scopes block conflicting commands, not unrelated navigation or theme changes.
 
 Use user intent for the first action: **Create task**, **Create goal**, **Save changes**,
-**Save links**, **Validate goal**, **Archive goal**, **Reschedule task**. Previewing remains
-part of the workflow; intent wording never bypasses its explicit confirmation or signed proof.
-Subsequent confirmations identify the actual mutation and affected scope.
+**Save links**, **Validate goal**, **Archive goal**, **Reschedule task**. Authoritative preview
+and signed proof remain mandatory internally. Ordinary goal actions use that explicit intent to
+execute preview/confirm without a routine review page. Consequential decisions and destructive
+actions retain explicit confirmation; current task/plan review flows remain unchanged.
 
 - Reuse `FormValidation` for inline messages, visible focus, required markers and invalid
   field/disclosure expansion. Required asterisks immediately follow their captions.
@@ -463,3 +464,19 @@ Shared SoundControls pairs a filling selector with a square 44px Play/Stop butto
 Feature 6 release deferral: only In-app, Desktop and Email channels are visible. Remove all Push rows, statuses, permission actions and active-user explanations, while preserving stored push fields and dormant technical implementation. Status refresh must not probe subscriptions while deferred. Active Help/Privacy describe only released functionality; future Push activation instructions remain in technical documentation.
 
 Saved channel opt-in and service availability are separate. Preserve switches and saved choices while delivery is paused; show one compact supporting status in the channel definition when the server explicitly reports `emailAvailable=false`. Authentication messages remain independent. Do not imply that saving preferences sends a message or overrides service budgets. Legacy servers without availability metadata retain the established presentation.
+
+## Feature 7 refinements
+
+- Searchable Select inputs own native Home/End text editing (including selection modifiers). Menu options retain Arrow/Home/End navigation when focus is on an option; Escape closes and restores trigger focus. Do not let a parent menu claim text-editing keys.
+- Ordinary goal/task/weekly-plan forms and rescheduling/workload saves execute their guarded preview/confirm protocol internally. Standalone Validate goal and Reopen goal instead open a compact confirmation and wait for the explicit action button. Keep blockers, promotions, supplemental workload and consequential scope changes in visible decision state; preserve destructive and level-completion confirmations.
+- Collapse is not discard: retained draft disclosures close without a confirmation, retain values and show Unsaved changes on the summary. Saving can still block collapse. Keep actual discard and destructive-navigation guards.
+- A contextual failure/retry should have one accessible error surface. Do not broadcast an identical local Supervision error through the global notification bridge. Preserve drafts and intentional persistent errors elsewhere.
+- Timer synchronization errors offer a read-only Retry. Legacy recovery has its own error state and explicit clear action; clearing it never clears synchronization errors or server timer state.
+- Toast close controls use --control-touch (44px) on mobile/coarse pointers and 32px on desktop. Keep measured header/footer/context-action clearance and keyboard focus styles; change placement only after reproducing overlap.
+- Default and compact empty-state supporting text use --text-caption. Preserve their distinct spacing/density and existing theme colors.
+- EmptyState spans all columns when it is a direct grid child, retaining centered content and existing density/typography. Wrapping grid items still own their span (for example the resource library card).
+- Planning dialogs keep errors and recovery actions in one contextual accessible surface; do not emit an identical global toast. Committed success uses concise intent-specific wording through the existing celebration/readiness feedback barrier, without technical history/XP explanations.
+
+## Feature 7 planning interaction correction
+
+Internal preview proofs are passed directly to the commit method and never stored in template review state. Ordinary goal/task/plan/reschedule saves and explicit Manage workload edits retain their form and submit-button loading. Only genuine blockers, supplementary workload adjustments, promotions, scope changes and destructive actions enter visible decision state. Validation and reopening open a compact named confirmation (question, Cancel, explicit action), with no request on opening. Preserve proof/version safeguards and never retry uncertain writes. This supersedes earlier Feature 7 automatic standalone validation instructions.

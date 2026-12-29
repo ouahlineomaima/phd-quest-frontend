@@ -32,6 +32,7 @@ export class FocusTimer {
   readonly lastSaved = signal<FocusSession | null>(null);
   readonly legacy = signal<TimerSnapshot | null>(null);
   readonly error = signal('');
+  readonly legacyError = signal('');
   readonly busy = signal(false);
   readonly ready = signal(false);
   readonly supported = true; // Server persistence enforces timer concurrency; browser locks coordinate reads only.
@@ -146,7 +147,7 @@ export class FocusTimer {
     try {
       if (!this.auth) this.legacy.set(parseTimer(localStorage.getItem(LEGACY)));
     } catch {
-      this.error.set('A legacy local timer is invalid. Saved server history is unaffected.');
+      this.legacyError.set('A legacy local timer is invalid. Saved server history is unaffected.');
     }
     const returned = () => {
       this.updateClocks();
@@ -199,6 +200,7 @@ export class FocusTimer {
       this.lastSaved.set(null);
       this.legacy.set(null);
       this.error.set('');
+      this.legacyError.set('');
       this.busy.set(false);
       this.ready.set(false);
       clearInterval(display);
@@ -447,6 +449,6 @@ export class FocusTimer {
   clearInvalid() {
     localStorage.removeItem(LEGACY);
     this.legacy.set(null);
-    this.error.set('');
+    this.legacyError.set('');
   }
 }

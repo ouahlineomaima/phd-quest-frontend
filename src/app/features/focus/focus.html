@@ -36,6 +36,11 @@
   <pq-notification [message]="timer.error()" tone="error" />
   <div class="actions">
     <button class="button" (click)="timer.refresh()">Retry timer</button>
+  </div>
+}
+@if (timer.legacyError()) {
+  <pq-notification [message]="timer.legacyError()" tone="error" />
+  <div class="actions">
     <button class="button" (click)="timer.clearInvalid()">Clear old local recovery</button>
   </div>
 }

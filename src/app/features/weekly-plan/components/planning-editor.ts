@@ -26,7 +26,13 @@ import type {
   WorkloadDraft,
 } from '../models/planning.models';
 import type { SavedWeeklyPlan } from '../models/weekly-plan.models';
-import { durationText, rebaseTaskDraft, planningLabels } from '../models/planning.models';
+import {
+  durationText,
+  rebaseTaskDraft,
+  planningLabels,
+  planningPreviewDecision,
+  planningSuccess,
+} from '../models/planning.models';
 import { WeeklyPlansApi } from '../services/weekly-plans.service';
 import { ResearchApi, researchError } from '../../../core/services/research-api';
 import { GamificationState } from '../../../core/services/gamification.service';
@@ -106,6 +112,7 @@ export class PlanningEditor {
   private detailRequest?: Subscription;
   readonly busy = signal(false);
   readonly loading = signal(false);
+  readonly checkingProof = signal(false);
   readonly dirty = signal(false);
   readonly source = signal<SavedWeeklyPlan | null>(null);
   readonly latest = signal<SavedWeeklyPlan | null>(null);
@@ -121,6 +128,7 @@ export class PlanningEditor {
   readonly goalResolutions = signal<NonNullable<PlanningCommand['goalResolutions']>>([]);
   private readonly research = inject(ResearchApi);
   readonly adjustments = signal<WorkloadDraft[]>([]);
+  /** Visible decisions only. Ordinary internal proofs must never enter template state. */
   readonly preview = signal<PlanningPreview | null>(null);
   readonly lastProjection = signal<PlanningPreview | null>(null);
   readonly deletionConfirmed = signal(false);
@@ -147,6 +155,31 @@ export class PlanningEditor {
     ['create-goal', 'edit-goal'].includes(this.request()?.kind ?? ''),
   );
   readonly isGoalAction = computed(() => this.request()?.kind === 'goal-action');
+  readonly compactGoalAction = computed(
+    () => this.isGoalAction() && ['complete', 'reopen'].includes(this.request()?.goalAction ?? ''),
+  );
+  readonly internalProtocol = computed(
+    () =>
+      this.compactGoalAction() ||
+      [
+        'create-goal',
+        'edit-goal',
+        'create-task',
+        'edit-task',
+        'move-task',
+        'create-plan',
+        'edit-plan',
+        'workload',
+      ].includes(this.request()?.kind ?? ''),
+  );
+  readonly workingLabel = computed(() =>
+    this.compactGoalAction()
+      ? this.request()?.goalAction === 'complete'
+        ? 'Validating...'
+        : 'Reopening...'
+      : 'Saving...',
+  );
+  readonly mutationUncertain = signal(false);
   readonly linksOnly = computed(
     () => this.request()?.kind === 'edit-goal' && !!this.request()?.linksOnly,
   );
@@ -262,6 +295,13 @@ export class PlanningEditor {
     });
     watchResearchChanges(() => {
       if (!this.busy()) {
+        if (this.internalProtocol() && this.request()) {
+          this.commandRequest?.unsubscribe();
+          this.loading.set(false);
+          this.checkingProof.set(false);
+          this.stale.set(true);
+          this.error.set('Research changed. Inspect the latest saved state before saving again.');
+        }
         this.preview.set(null);
         this.lastProjection.set(null);
         if (this.viewGoal()) this.refreshDetails();
@@ -315,6 +355,7 @@ export class PlanningEditor {
     };
   }
   private begin(request: EditorRequest) {
+    this.commandRequest?.unsubscribe();
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.validation()?.reset();
     this.source.set(request.plan ?? null);
@@ -322,6 +363,8 @@ export class PlanningEditor {
     this.context.set(null);
     this.error.set('');
     this.stale.set(false);
+    this.checkingProof.set(false);
+    this.mutationUncertain.set(false);
     this.capacityEdited = false;
     this.preview.set(null);
     this.lastProjection.set(null);
@@ -398,12 +441,12 @@ export class PlanningEditor {
             linkedTaskIds: [],
           },
     );
-    this.references.goals.load();
+    if (!this.compactGoalAction()) this.references.goals.load();
     if (this.isGoal() || this.isPlan()) this.references.roadmap.load();
     if (this.isGoal() || this.isGoalAction()) this.loading.set(false);
     else this.loadContext(date);
     queueMicrotask(() => {
-      if (!this.accountAlive()) return;
+      if (!this.accountAlive() || this.request()?.requestId !== request.requestId) return;
       this.present();
       const dialog = this.dialog().nativeElement;
       if (this.linksOnly())
@@ -655,15 +698,69 @@ export class PlanningEditor {
             : 'DELETE OBJECTIVE';
     return command;
   }
+  submit() {
+    if (
+      !this.internalProtocol() ||
+      this.busy() ||
+      this.loading() ||
+      (this.stale() && (this.sourceGoal() || this.source())) ||
+      this.mutationUncertain()
+    )
+      return;
+    const requestId = this.request()!.requestId;
+    const command = this.command(),
+      draft = JSON.stringify(command);
+    this.commandRequest?.unsubscribe();
+    this.preview.set(null);
+    this.lastProjection.set(null);
+    this.error.set('');
+    this.stale.set(false);
+    this.loading.set(true);
+    this.checkingProof.set(true);
+    this.commandRequest = this.api
+      .preview(command)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (preview) => {
+          if (!this.accountAlive() || this.request()?.requestId !== requestId) return;
+          this.loading.set(false);
+          this.checkingProof.set(false);
+          if (draft !== JSON.stringify(this.command())) {
+            this.error.set('Your draft changed. Save again to check the current values.');
+            return;
+          }
+          if (preview.command.requestId !== requestId || preview.command.kind !== command.kind) {
+            this.error.set('The preview does not match this action. Nothing was saved.');
+            return;
+          }
+          const decision = planningPreviewDecision(preview, this.sourceGoal());
+          if (decision) {
+            this.preview.set(preview);
+            this.lastProjection.set(preview);
+            this.error.set(decision);
+          } else this.commitProof(preview);
+        },
+        error: (error: unknown) => {
+          if (!this.accountAlive() || this.request()?.requestId !== requestId) return;
+          this.loading.set(false);
+          this.checkingProof.set(false);
+          this.fail(error);
+        },
+      });
+  }
   review(event?: Event) {
     event?.preventDefault();
     if (this.busy() || this.loading()) return;
-    if (!this.validation()?.validate()) return;
+    if (!this.compactGoalAction() && !this.validation()?.validate()) return;
     if (
       this.taskLinksOnly() &&
       (!this.references.goals.ready() || this.task().goalIds === undefined)
     ) {
       this.error.set('Load the existing goal relationships before reviewing links.');
+      return;
+    }
+    if (this.internalProtocol()) {
+      this.submit();
       return;
     }
     this.busy.set(true);
@@ -685,7 +782,21 @@ export class PlanningEditor {
   }
   confirm() {
     const preview = this.preview();
-    if (!preview?.canConfirm || this.busy()) return;
+    if (preview) this.commitProof(preview);
+  }
+  private commitProof(preview: PlanningPreview) {
+    if (
+      !preview?.canConfirm ||
+      preview.issues.length ||
+      this.busy() ||
+      this.loading() ||
+      this.stale() ||
+      this.mutationUncertain() ||
+      !this.accountAlive() ||
+      preview.command.requestId !== this.request()?.requestId ||
+      preview.command.kind !== this.request()?.kind
+    )
+      return;
     this.busy.set(true);
     this.commandRequest = this.api
       .confirm(preview)
@@ -694,10 +805,7 @@ export class PlanningEditor {
         next: (result) => {
           this.busy.set(false);
           this.api.accept(result);
-          this.toasts.show(
-            'Planning changes saved. Earned XP and task history were preserved.',
-            'success',
-          );
+          this.toasts.show(planningSuccess(this.request()!), 'success');
           if (this.request()?.kind === 'create-goal') this.close();
           else if (this.api.details()) {
             this.returnToView();
@@ -708,6 +816,13 @@ export class PlanningEditor {
           this.busy.set(false);
           this.preview.set(null);
           this.fail(error);
+          const status = (error as { status?: number })?.status;
+          if (status === 0 || status === undefined || status >= 500) {
+            this.mutationUncertain.set(true);
+            this.error.set(
+              'The save outcome could not be confirmed. Check the latest saved state before attempting another action. This request has not been retried.',
+            );
+          }
         },
       });
   }
@@ -737,9 +852,8 @@ export class PlanningEditor {
     if (request.task) {
       const current = latest.tasks.find((task) => task.id === request.task!.id);
       if (!current) {
-        this.toasts.show(
-          'The task was moved or removed. Its original identity cannot be edited here; your draft is still retained.',
-          'error',
+        this.error.set(
+          'The task was moved or removed. Your draft is retained; inspect the latest plan.',
         );
         return;
       }
@@ -789,8 +903,7 @@ export class PlanningEditor {
           const latest = items.find((item) => item.id === goal.id);
           this.latestGoal.set(latest ?? null);
           this.busy.set(false);
-          if (!latest)
-            this.toasts.show('The goal no longer exists. Your draft is retained.', 'error');
+          if (!latest) this.error.set('The goal no longer exists. Your draft is retained.');
         },
         error: (error: unknown) => {
           this.busy.set(false);
@@ -858,6 +971,9 @@ export class PlanningEditor {
   private returnToView() {
     if (this.linksOnly()) this.goalTab.set('activities');
     this.contextRequest?.unsubscribe();
+    this.commandRequest?.unsubscribe();
+    this.loading.set(false);
+    this.checkingProof.set(false);
     this.validation()?.reset();
     this.api.request.set(null);
     this.dirty.set(false);
@@ -874,6 +990,9 @@ export class PlanningEditor {
   }
   private close(restore = true) {
     this.contextRequest?.unsubscribe();
+    this.commandRequest?.unsubscribe();
+    this.loading.set(false);
+    this.checkingProof.set(false);
     this.dialog().nativeElement.close();
     this.api.request.set(null);
     this.api.details.set(null);
@@ -909,7 +1028,6 @@ export class PlanningEditor {
   }
   private fail(error: unknown) {
     this.error.set(researchError(error));
-    this.toasts.show(this.error(), 'error');
     const code = (error as { error?: { code?: string } })?.error?.code;
     this.stale.set(code === 'STALE_RECORD' || code === 'STALE_PREVIEW');
     const requestId = this.request()?.requestId;
