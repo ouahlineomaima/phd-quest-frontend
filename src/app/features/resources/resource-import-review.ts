@@ -4,7 +4,7 @@ import { ResearchApi, researchError } from '../../core/services/research-api';
 import type { Goal } from '../../core/services/research-api';
 import { ResourceData } from './resource-data';
 import type { ResourceImportPreview, ResourceResolutions } from './resource.models';
-import type { WeeklyPlanInput } from '../weekly-plan/models/weekly-plan.models';
+import type { WeeklyImportInput } from '../weekly-plan/models/weekly-plan.models';
 import { GoalPicker } from '../goals/goal-picker';
 import { Disclosure } from '../../shared/components/disclosure';
 import { Select } from '../../shared/components/select';
@@ -17,7 +17,7 @@ import { Badge } from '../../shared/components/ui';
   styleUrl: './resource-ui.scss',
 })
 export class ResourceImportReview {
-  readonly plan = input.required<WeeklyPlanInput>();
+  readonly plan = input.required<WeeklyImportInput>();
   readonly preview = input<ResourceImportPreview | null>(null);
   readonly resolutions = input<ResourceResolutions>({});
   readonly disabled = input(false);

@@ -480,3 +480,24 @@ Saved channel opt-in and service availability are separate. Preserve switches an
 ## Feature 7 planning interaction correction
 
 Internal preview proofs are passed directly to the commit method and never stored in template review state. Ordinary goal/task/plan/reschedule saves and explicit Manage workload edits retain their form and submit-button loading. Only genuine blockers, supplementary workload adjustments, promotions, scope changes and destructive actions enter visible decision state. Validation and reopening open a compact named confirmation (question, Cancel, explicit action), with no request on opening. Preserve proof/version safeguards and never retry uncertain writes. This supersedes earlier Feature 7 automatic standalone validation instructions.
+
+# Weekly import identity resolution (Feature 8)
+
+Keep goal actions separate from searchable existing-goal choices; show the latter
+only for Reuse existing goal. Place the goal/task editor after the plan review.
+Keep local IDs inline in muted text, use horizontal native checkbox labels and
+count effective links, deduplicated by resolved identity. Preview cards render
+goal names as non-navigating text until saved. Weekly summaries and daily cards
+share the draft projection and retain saved additive links; pending edits are
+clearly marked as needing authoritative review.
+
+Keep the existing Select file → Review & resolve → Confirm stages. Within the
+review, use shared bordered disclosures, a searchable Select for create/reuse/skip
+identity choices and checkboxes for multiple task contributions. Display goal title,
+scope/period and status in reuse options; duplicate titles require an explicit
+choice. Keep task/reference warnings visible and distinguish omitted associations
+from blocking conflicts. A compact summary counts new/reused/skipped goals, tasks,
+associations and warnings. Editing invalidates the proof until Review resolutions;
+never silently replace saved metadata or remove existing links. No extra modal or
+routine confirmation is added. Native checkbox/select keyboard behavior, theme
+tokens and the existing fixed modal footer remain authoritative.

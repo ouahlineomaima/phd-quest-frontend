@@ -71,15 +71,17 @@ export function planError(error: unknown, input?: unknown): PlanError {
     isInt: 'Use a whole number, not a quoted number.',
     isBoolean: 'Use true or false without quotes.',
     isEnum: 'Use low, medium, or high.',
-    equals: 'Use schemaVersion: 1.',
+    importVersionContract:
+      'Use v1 objectives without goalRefs, or v2 optional goals without objectives.',
     matches: 'Check the required date or lowercase task-ID format.',
     minLength: 'This value must not be blank.',
     maxLength: 'This text exceeds the documented length limit.',
     min: 'This value is below its allowed minimum.',
     max: 'This value exceeds its allowed maximum.',
     isArray: 'Use a JSON array.',
-    arrayMinSize: 'Include at least one weekly objective.',
-    arrayMaxSize: 'Too many items; use at most 20 objectives and 200 tasks.',
+    arrayMinSize: 'Version 1 requires at least one legacy objective.',
+    arrayMaxSize:
+      'Too many items; use at most 20 declared goals (or legacy objectives) and 200 tasks.',
     nestedValidation: 'Each task must be a JSON object.',
   };
   const details: PlanError['details'] = [];

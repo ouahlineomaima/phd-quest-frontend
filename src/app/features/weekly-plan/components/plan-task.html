@@ -42,13 +42,19 @@
           <p>{{ task().deliverable }}</p>
         }
         @for (goal of linkedGoals(); track goal.id) {
-          <button
-            type="button"
-            class="linked-goal"
-            (click)="navigation.open({ targetType: 'goal', targetRef: goal.id })"
-          >
-            <pq-icon name="target" /><span>{{ goal.title }}</span>
-          </button>
+          @if (previewOnly()) {
+            <span class="linked-goal"
+              ><pq-icon name="target" /><span>{{ goal.title }}</span></span
+            >
+          } @else {
+            <button
+              type="button"
+              class="linked-goal"
+              (click)="navigation.open({ targetType: 'goal', targetRef: goal.id })"
+            >
+              <pq-icon name="target" /><span>{{ goal.title }}</span>
+            </button>
+          }
         }
         @if (!task().deliverable && !linkedGoals().length) {
           <p class="muted small">No deliverable or contributing goals added.</p>

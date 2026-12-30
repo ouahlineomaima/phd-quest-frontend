@@ -1,7 +1,8 @@
 import { goalTypeLabel } from '../../goals/goal.models';
 import { watchResearchChanges } from '../../../core/auth/research-scope';
 import type { AfterViewInit, ElementRef } from '@angular/core';
-import { Component, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, output, signal, viewChild } from '@angular/core';
+import { importGoalView } from '../models/import-preview';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map, switchMap } from 'rxjs';
 import { Badge, Loading } from '../../../shared/components/ui';
@@ -76,6 +77,101 @@ export class ImportDialog implements AfterViewInit {
   readonly adjustments = signal<WorkloadDraft[]>([]);
   readonly resolutions = signal<{ id: string; action: 'preserve' | 'new' }[]>([]);
   readonly goalResolutions = signal<NonNullable<PlanningCommand['goalResolutions']>>([]);
+  readonly importGoals = signal<NonNullable<PlanningCommand['importGoalResolutions']>>([]);
+  readonly taskRefs = signal<Record<string, string[]>>({});
+  readonly goalView = computed(() => {
+    const plan = this.preview()?.plan;
+    return plan && this.importMode() === 'merge'
+      ? importGoalView(plan, this.lastMerge()?.goalImport, this.importGoals(), this.taskRefs())
+      : null;
+  });
+  readonly goalActions = [
+    { value: '', label: 'Choose an action', disabled: true },
+    { value: 'create', label: 'Create new goal' },
+    { value: 'reuse', label: 'Reuse existing goal' },
+    { value: 'skip', label: 'Skip goal' },
+  ];
+  goalRow(id: string) {
+    return this.goalView()?.goals.find((goal) => goal.id === id);
+  }
+  taskGoals(id: string) {
+    return this.goalView()?.tasks.find((task) => task.id === id)?.linkedGoals ?? [];
+  }
+  countLabel(count: number, singular: string, plural = singular + 's') {
+    return count + ' ' + (count === 1 ? singular : plural);
+  }
+  incompleteReuse() {
+    return (
+      this.goalView()?.goals.some((goal) => goal.action === 'reuse' && !goal.effective) ?? false
+    );
+  }
+  declaredGoal(id: string) {
+    return this.preview()?.plan.goals?.some((goal) => goal.id === id) ?? false;
+  }
+  chooseGoalAction(id: string, value: string) {
+    const choice: NonNullable<PlanningCommand['importGoalResolutions']>[number] | null =
+      value === 'create' || value === 'skip'
+        ? { sourceId: id, action: value }
+        : value === 'reuse'
+          ? {
+              sourceId: id,
+              action: 'reuse',
+              goalId: this.goalRow(id)?.action === 'reuse' ? this.goalRow(id)?.goalId : undefined,
+            }
+          : null;
+    this.importGoals.update((rows) => [
+      ...rows.filter((row) => row.sourceId !== id),
+      ...(choice ? [choice] : []),
+    ]);
+    this.changed();
+  }
+  chooseExistingGoal(id: string, goalId: string) {
+    this.importGoals.update((rows) => [
+      ...rows.filter((row) => row.sourceId !== id),
+      { sourceId: id, action: 'reuse', ...(goalId ? { goalId } : {}) },
+    ]);
+    this.changed();
+  }
+  goalOptions() {
+    return [
+      { value: '', label: 'Choose an existing goal', disabled: true },
+      ...(this.lastMerge()?.goalImport?.eligibleGoals ?? []).map((goal) => ({
+        value: goal.id,
+        label:
+          goal.title +
+          ' · ' +
+          goal.scope +
+          ' · ' +
+          (goal.weekId ?? goal.month ?? 'All weeks') +
+          ' · ' +
+          goal.status,
+      })),
+    ];
+  }
+  refsFor(id: string) {
+    return (
+      this.taskRefs()[id] ??
+      this.preview()?.plan.tasks.find((task) => task.id === id)?.goalRefs ??
+      []
+    );
+  }
+  toggleRef(taskId: string, goalId: string, selected: boolean) {
+    const current = this.refsFor(taskId);
+    this.taskRefs.update((rows) => ({
+      ...rows,
+      [taskId]: selected
+        ? [...new Set([...current, goalId])]
+        : current.filter((id) => id !== goalId),
+    }));
+    this.changed();
+  }
+  goalCount(action: string) {
+    return new Set(
+      (this.goalView()?.goals ?? [])
+        .filter((goal) => goal.action === action && (action !== 'reuse' || goal.effective))
+        .map((goal) => goal.key ?? goal.id),
+    ).size;
+  }
   readonly resourceResolutions = signal<ResourceResolutions>({});
   readonly dirty = signal(false);
   readonly resolutionsPending = signal(false);
@@ -120,6 +216,8 @@ export class ImportDialog implements AfterViewInit {
     )
       return;
     this.requestId = crypto.randomUUID();
+    this.importGoals.set([]);
+    this.taskRefs.set({});
     this.reviewed.set(false);
     this.step.set(1);
     this.merge.set(null);
@@ -157,7 +255,12 @@ export class ImportDialog implements AfterViewInit {
     this.validate();
   }
   validate() {
-    if (this.source === undefined || this.stage() === 'saving' || this.stage() === 'validating')
+    if (
+      this.source === undefined ||
+      this.stage() === 'saving' ||
+      this.stage() === 'validating' ||
+      this.incompleteReuse()
+    )
       return;
     this.preview.set(null);
     this.error.set(null);
@@ -228,7 +331,18 @@ export class ImportDialog implements AfterViewInit {
     return {
       requestId: this.requestId,
       kind: 'import',
-      importedPlan: preview.plan,
+      importedPlan: {
+        ...preview.plan,
+        tasks: preview.plan.tasks.map((task) => ({
+          ...task,
+          ...(preview.plan.schemaVersion === 2
+            ? { goalRefs: this.taskRefs()[task.id] ?? task.goalRefs ?? [] }
+            : {}),
+        })),
+      },
+      ...(preview.plan.schemaVersion === 2 && this.importMode() !== 'metadata'
+        ? { importGoalResolutions: this.importGoals() }
+        : {}),
       importMode: this.importMode(),
       updateMetadata: this.updateMetadata(),
       resolutions: this.resolutions(),
@@ -246,7 +360,11 @@ export class ImportDialog implements AfterViewInit {
     this.stage.set('conflict');
   }
   planningIssues() {
-    return this.lastMerge()?.issues.filter((issue) => !issue.code.startsWith('RESOURCE_')) ?? [];
+    return (
+      this.lastMerge()?.issues.filter(
+        (issue) => !issue.code.startsWith('RESOURCE_') && !issue.code.startsWith('IMPORT_GOAL_'),
+      ) ?? []
+    );
   }
   modeChanged(mode: string) {
     if (mode === 'merge' || mode === 'metadata') {
@@ -294,7 +412,7 @@ export class ImportDialog implements AfterViewInit {
     const plan = this.preview()?.plan;
     return (
       plan?.tasks.find((task) => task.id === id || id.endsWith(':' + task.id))?.title ??
-      (id.startsWith('objective:') ? plan?.objectives[Number(id.split(':')[1])] : null) ??
+      (id.startsWith('objective:') ? plan?.objectives?.[Number(id.split(':')[1])] : null) ??
       id
     );
   }
@@ -306,7 +424,7 @@ export class ImportDialog implements AfterViewInit {
           this.lastMerge()
             ?.plans.find((row) => row.weekId === plan?.weekId)
             ?.objectives.join(' · ') || 'Saved Weekly Goals retained',
-        imported: plan?.objectives[Number(id.split(':')[1])] ?? 'Unavailable objective',
+        imported: plan?.objectives?.[Number(id.split(':')[1])] ?? 'Unavailable objective',
       };
     const incoming = plan?.tasks.find((task) => task.id === id || id.endsWith(':' + task.id));
     const saved = this.lastMerge()

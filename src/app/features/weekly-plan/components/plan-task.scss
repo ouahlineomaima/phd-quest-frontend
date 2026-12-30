@@ -133,6 +133,9 @@ h3 {
   height: 16px;
   margin-top: 1px;
 }
+.linked-goal:not(button) {
+  cursor: default;
+}
 .linked-goal span {
   min-width: 0;
   overflow-wrap: anywhere;
