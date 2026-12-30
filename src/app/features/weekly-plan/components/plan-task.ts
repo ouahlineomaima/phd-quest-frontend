@@ -46,7 +46,8 @@ export class PlanTask {
   readonly focusedMinutes = input(0);
   readonly weekId = input('');
   readonly planId = input('');
-  readonly linkedGoals = input<Goal[]>([]);
+  readonly linkedGoals = input<Pick<Goal, 'id' | 'title'>[]>([]);
+  readonly previewOnly = input(false);
   readonly interactive = input(false);
   readonly busy = input(false);
   readonly saving = input(false);

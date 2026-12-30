@@ -353,12 +353,18 @@
             </ul>
             <p class="important">
               <strong>Import merges; it never replaces the whole week.</strong> Review retained
-              records, incoming tasks, metadata, protected-field conflicts and workload. Tasks match
-              by stable ID within their week. Identical ordered legacy objective lists can be
-              recognized as repeats; otherwise objective identities require an explicit preserve/new
-              choice. Repeated identifiable imports do not duplicate records. Metadata-only mode
-              preserves tasks and objectives. Optional Research Goal proposals require explicit
-              confirmation. Stale previews must be reviewed again.
+              records, incoming tasks, protected fields and workload. Version 2 uses optional goals
+              with unique file-local IDs and task goalRefs for zero, one or multiple goals. New
+              goals are weekly, scoped to the imported Sunday–Saturday week. In Review &amp;
+              resolve, choose Create new goal, Reuse existing goal, or Skip goal under Goals &amp;
+              task associations below the plan review. Reuse opens a searchable eligible-goal
+              selector. Duplicate titles require an explicit decision. Edit task links with
+              checkboxes; linked counts and daily task cards update with your choices. Weekly goals
+              show each resolution. Unknown or skipped references show affected tasks and are
+              omitted; valid associations remain. Saved associations are additive and existing goal
+              metadata/history are preserved. Keep local IDs stable for repeats. Version-1 files
+              still accept objectives as a legacy import field and retain their identity/conflict
+              rules. Stale previews require review again.
             </p></pq-card
           >
           <p class="muted small">
@@ -1372,11 +1378,12 @@
               the original URL.
             </p>
             <p>
-              For JSON goal references, use objective:N (zero-based index in this file's
-              objectives), or open an existing goal and choose Copy goal reference. Paste that exact
-              ID into resourceImport.links.goals[].goalId. A verified legacy objective source ID is
-              also supported. A document alias such as G1 requires an explicit mapping to an
-              existing goal during review; never invent database IDs or match titles.
+              In version 2, resourceImport.links.goals[].goalId is a file-local ID declared in
+              goals. Choosing reuse in preview links the resource to that saved goal; skipping omits
+              its resource associations. Version 1 retains objective:N aliases and explicit
+              existing-goal mappings. Never invent database IDs or match titles. Backups containing
+              v2 import identity mappings require the updated backend reader; older backups remain
+              supported.
             </p>
             <p>
               Full-workspace backups include categories, resources and links. Restore remaps owned
@@ -1427,27 +1434,28 @@
               <div>
                 <h3>Weekly plan</h3>
                 <p class="muted small">
-                  Version-1 Sunday-Saturday example for November 15-21, 2026: three tasks, 120
-                  planned minutes. Change all week/task dates together for your intended week; a
-                  saved week can be safely merged after preview and explicit confirmation.
+                  Version-2 Sunday-Saturday example with file-local goals and task links. Legacy v1
+                  imports remain supported. Two tasks, 75 planned minutes. Change all week/task
+                  dates together for your intended week; a saved week can be safely merged after
+                  preview and explicit confirmation.
                 </p>
                 <a
                   class="button"
-                  href="/help/examples/weekly-plan.v1.example.json"
-                  download="weekly-plan.v1.example.json"
+                  href="/help/examples/weekly-plan.v2.example.json"
+                  download="weekly-plan.v2.example.json"
                   ><pq-icon name="download" />Download weekly example</a
                 >
                 <a
                   class="button"
-                  href="/help/examples/weekly-plan.resources.v1.example.json"
-                  download="weekly-plan.resources.v1.example.json"
+                  href="/help/examples/weekly-plan.resources.v2.example.json"
+                  download="weekly-plan.resources.v2.example.json"
                   ><pq-icon name="download" />Download optional resource-format example</a
                 >
                 <p class="muted small">
                   Complete resource example: supplied public Google Scholar and OpenAlex URLs, task
-                  associations and an objective:0 goal association. Every task includes priority,
-                  isOptional and deliverable. Keep the separate weekly example for legacy imports.
-                  AI agents must use only genuine URLs you supply, never invent links.
+                  associations and a file-local goal association. Every task includes priority,
+                  isOptional and deliverable. Existing version-1 files remain supported. AI agents
+                  must use only genuine URLs you supply, never invent links.
                 </p>
               </div>
             </div>

@@ -7,7 +7,7 @@ import type {
   PlanTaskInput,
   SavedTask,
   SavedWeeklyPlan,
-  WeeklyPlanInput,
+  WeeklyImportInput,
 } from './weekly-plan.models';
 
 export type PlanningKind =
@@ -58,6 +58,11 @@ export interface WorkloadDraft {
   estimates?: { taskId: string; estimatedMinutes: number }[];
 }
 export interface PlanningCommand {
+  importGoalResolutions?: {
+    sourceId: string;
+    action: 'create' | 'reuse' | 'skip';
+    goalId?: string;
+  }[];
   resourceResolutions?: ResourceResolutions;
   requestId: string;
   kind: PlanningKind | GoalPlanningKind;
@@ -80,13 +85,32 @@ export interface PlanningCommand {
   task?: Partial<TaskDraft>;
   objective?: ObjectiveDraft;
   workload?: WorkloadDraft[];
-  importedPlan?: WeeklyPlanInput;
+  importedPlan?: WeeklyImportInput;
   importMode?: 'merge' | 'metadata';
   updateMetadata?: boolean;
   resolutions?: { id: string; action: 'preserve' | 'new' }[];
   confirmation?: string;
 }
 export interface PlanningPreview {
+  goalImport?: {
+    savedTaskGoals?: { taskId: string; goals: { id: string; title: string }[] }[];
+    goals: {
+      sourceId: string;
+      title: string;
+      action: 'create' | 'reuse' | 'skip' | 'decision';
+      goalId?: string;
+    }[];
+    eligibleGoals: {
+      id: string;
+      title: string;
+      scope: string;
+      weekId: string | null;
+      month: string | null;
+      status: string;
+    }[];
+    warnings: { taskId: string; goalRef: string; message: string }[];
+    associationCount: number;
+  } | null;
   resourceImport?: ResourceImportPreview | null;
   command: PlanningCommand;
   revision: number;

@@ -32,6 +32,15 @@ export interface SavedTask extends PlanTaskInput {
   completedAt: string | null;
   firstCompletedAt?: string | null;
 }
+export interface WeeklyImportInput extends Omit<
+  WeeklyPlanInput,
+  'schemaVersion' | 'objectives' | 'tasks'
+> {
+  schemaVersion: 1 | 2;
+  objectives?: string[];
+  goals?: { id: string; title: string }[];
+  tasks: (PlanTaskInput & { goalRefs?: string[] })[];
+}
 export interface WeeklyProgress {
   totalTasks: number;
   completedTasks: number;
@@ -100,7 +109,7 @@ export interface WeekSummary extends Workload {
   updatedAt: string;
 }
 export interface ImportPreview {
-  plan: WeeklyPlanInput;
+  plan: WeeklyImportInput;
   totals: Workload;
   days: (Workload & { date: string })[];
   canImport: boolean;

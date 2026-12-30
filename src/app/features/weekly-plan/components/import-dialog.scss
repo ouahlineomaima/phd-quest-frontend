@@ -155,13 +155,29 @@ ul {
   white-space: pre-wrap;
   font-size: var(--text-caption);
 }
-.merge-check {
+label.merge-check {
   display: flex;
-  align-items: start;
+  align-items: center;
   gap: var(--space-8);
 }
 .merge-check input {
-  margin-top: 3px;
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+.goal-heading {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-8);
+  overflow-wrap: anywhere;
+}
+.goal-resolution {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-12);
+}
+.task-associations > summary {
+  flex-wrap: wrap;
 }
 .confirmation {
   padding: var(--space-12);

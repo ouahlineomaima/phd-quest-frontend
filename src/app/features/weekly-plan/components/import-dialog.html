@@ -23,7 +23,7 @@
       <li [attr.aria-current]="step() === 3 ? 'step' : null">3. Confirm</li>
     </ol>
     <p id="import-description" class="muted small">
-      Version 1 JSON · max 500 KiB · Sunday–Saturday. Nothing is saved until confirmation.
+      Version 1 or 2 JSON · max 500 KiB · Sunday–Saturday. Nothing is saved until confirmation.
     </p>
     @if (step() === 1) {
       <label class="file-choice"
@@ -193,13 +193,18 @@
               }
             </section>
           }
-          @if (merge.canConfirm && !resolutionsPending()) {
+          @if (merge) {
             <section class="stack" aria-labelledby="import-validated-title">
-              <h3 id="import-validated-title" class="success">Validated sections</h3>
-              <pq-badge tone="success">Reviewed · not saved</pq-badge>
+              <h3 id="import-validated-title">Plan review</h3>
+              <pq-badge [tone]="merge.canConfirm && !resolutionsPending() ? 'success' : 'gold'">{{
+                merge.canConfirm && !resolutionsPending()
+                  ? 'Reviewed · not saved'
+                  : 'Review changes before confirming'
+              }}</pq-badge>
               <div class="preview-totals">
                 <span
-                  ><strong>{{ result.totals.taskCount }}</strong> tasks</span
+                  ><strong>{{ result.totals.taskCount }}</strong>
+                  {{ result.totals.taskCount === 1 ? 'task' : 'tasks' }}</span
                 ><span
                   ><strong>{{ result.totals.estimatedMinutes }} min</strong> planned</span
                 ><span
@@ -210,33 +215,70 @@
               <details pqDisclosure class="review-section">
                 <summary>
                   <span class="review-state success">✓</span> Weekly plan ·
-                  {{ merge.changes.length }} proposed changes
+                  {{
+                    resolutionsPending()
+                      ? 'Changes need review'
+                      : countLabel(merge.changes.length, 'proposed change')
+                  }}
                 </summary>
-                <ul>
-                  @for (change of merge.changes; track $index) {
-                    <li>{{ change }}</li>
-                  }
-                </ul>
+                @if (resolutionsPending()) {
+                  <p class="muted small">Review the edited choices to update this summary.</p>
+                } @else {
+                  <ul>
+                    @for (change of merge.changes; track $index) {
+                      <li>{{ change }}</li>
+                    }
+                  </ul>
+                }
               </details>
               <details pqDisclosure class="review-section">
                 <summary>
                   <span class="review-state success">✓</span> Weekly goals ·
-                  {{ result.plan.objectives.length }}
+                  {{
+                    importMode() === 'metadata'
+                      ? 'Unchanged'
+                      : countLabel(
+                          result.plan.schemaVersion === 2
+                            ? goalCount('create') + goalCount('reuse')
+                            : result.plan.objectives?.length || 0,
+                          'included goal'
+                        )
+                  }}
                 </summary>
                 <ul>
-                  @for (objective of result.plan.objectives; track $index) {
-                    <li>{{ objective }}</li>
+                  @if (importMode() === 'metadata') {
+                    <li>Existing goals and links are unchanged.</li>
+                  } @else if (result.plan.schemaVersion === 2) {
+                    @for (goal of goalView()?.goals || []; track goal.id) {
+                      <li>
+                        <span class="goal-heading"
+                          ><strong>{{ goal.title }}</strong
+                          ><span class="muted small">({{ goal.id }})</span></span
+                        >
+                        · {{ goal.label }}
+                      </li>
+                    } @empty {
+                      <li>No goals in this file.</li>
+                    }
+                  } @else {
+                    @for (objective of result.plan.objectives || []; track $index) {
+                      <li>{{ objective }}</li>
+                    }
                   }
                 </ul>
               </details>
               @if (result.plan.resourceImport) {
-                <pq-resource-import-review
-                  mode="validated"
-                  [plan]="result.plan"
-                  [preview]="merge.resourceImport || null"
-                  [resolutions]="resourceResolutions()"
-                  [disabled]="busy()"
-                />
+                @if (resolutionsPending()) {
+                  <p class="muted small">Review the edited choices to update resource links.</p>
+                } @else {
+                  <pq-resource-import-review
+                    mode="validated"
+                    [plan]="result.plan"
+                    [preview]="merge.resourceImport || null"
+                    [resolutions]="resourceResolutions()"
+                    [disabled]="busy()"
+                  />
+                }
               }
               <section class="days-preview">
                 <h3>Daily task previews</h3>
@@ -244,11 +286,20 @@
                   <details pqDisclosure class="review-section">
                     <summary>
                       <span class="review-state success">✓</span> {{ days[$index] }} · {{ day.date
-                      }}<span>{{ day.taskCount }} tasks · {{ day.estimatedMinutes }} min</span>
+                      }}<span
+                        >{{ countLabel(day.taskCount, 'task') }} ·
+                        {{ day.estimatedMinutes }} min</span
+                      >
                     </summary>
                     <div class="day-tasks">
                       @for (task of tasksFor(day.date); track task.id) {
-                        <pq-plan-task [compact]="true" [task]="task" />
+                        <pq-plan-task
+                          [compact]="true"
+                          [task]="task"
+                          [weekId]="result.plan.weekId"
+                          [previewOnly]="true"
+                          [linkedGoals]="taskGoals(task.id)"
+                        />
                       } @empty {
                         <p class="muted small">No tasks planned.</p>
                       }
@@ -311,6 +362,117 @@
               </div>
             </details>
           }
+          @if (result.plan.schemaVersion === 2 && importMode() === 'merge') {
+            <details pqDisclosure class="review-section goal-associations" open>
+              <summary>Goals &amp; task associations</summary>
+              <div class="stack">
+                <p class="small" role="status">
+                  {{ countLabel(goalCount('create'), 'new goal') }} ·
+                  {{ countLabel(goalCount('reuse'), 'reused goal') }} ·
+                  {{ countLabel(goalCount('skip'), 'skipped goal') }} ·
+                  {{ countLabel(result.totals.taskCount, 'task') }} ·
+                  {{ countLabel(goalView()?.associationCount || 0, 'task link') }} ·
+                  {{ countLabel(goalView()?.warnings?.length || 0, 'warning') }}
+                </p>
+                @for (goal of result.plan.goals || []; track goal.id) {
+                  <div class="goal-resolution stack">
+                    <div class="goal-heading">
+                      <strong>{{ goal.title }}</strong><span class="muted small"
+                        >({{ goal.id }})</span
+                      >
+                    </div>
+                    <label
+                      >Action<pq-select
+                        [label]="'Goal action: ' + goal.title"
+                        [disabled]="busy()"
+                        [options]="goalActions"
+                        [value]="
+                          goalRow(goal.id)?.action === 'decision'
+                            ? ''
+                            : goalRow(goal.id)?.action || ''
+                        "
+                        (changed)="chooseGoalAction(goal.id, $event)"
+                    /></label>
+                    @if (goalRow(goal.id)?.action === 'reuse') {
+                      <label
+                        >Existing goal<pq-select
+                          [label]="'Existing goal: ' + goal.title"
+                          [searchable]="true"
+                          [disabled]="busy()"
+                          [options]="goalOptions()"
+                          [value]="goalRow(goal.id)?.goalId || ''"
+                          (changed)="chooseExistingGoal(goal.id, $event)"
+                      /></label>
+                      @if (!goalRow(goal.id)?.effective) {
+                        <p class="muted small" role="status">
+                          Choose an existing goal before reviewing.
+                        </p>
+                      }
+                    }
+                  </div>
+                } @empty {
+                  <p class="muted small">Task-only plan. No goals declared.</p>
+                }
+                @for (issue of merge.issues; track issue.id) {
+                  @if (issue.code.startsWith('IMPORT_GOAL_')) {
+                    <p role="alert" class="import-error">{{ issue.message }}</p>
+                  }
+                }
+                @for (task of result.plan.tasks; track task.id) {
+                  <details pqDisclosure class="review-section task-associations">
+                    <summary>
+                      <span>{{ task.title }}</span><span class="small">{{
+                        countLabel(taskGoals(task.id).length, 'linked goal')
+                      }}</span>
+                    </summary>
+                    <div class="stack">
+                      @for (goal of result.plan.goals || []; track goal.id) {
+                        <label class="merge-check"
+                          ><input
+                            type="checkbox"
+                            [disabled]="busy()"
+                            [checked]="refsFor(task.id).includes(goal.id)"
+                            (change)="toggleRef(task.id, goal.id, $any($event.target).checked)"
+                          /><span
+                            >{{ goalRow(goal.id)?.title || goal.title }}
+                            <small class="muted"
+                              >({{ goal.id }}){{
+                                goalRow(goal.id)?.action === 'skip' ? ' · Skipped' : ''
+                              }}</small
+                            ></span
+                          ></label
+                        >
+                      }
+                      @for (ref of refsFor(task.id); track ref) {
+                        @if (!declaredGoal(ref)) {
+                          <label class="merge-check"
+                            ><input
+                              type="checkbox"
+                              [disabled]="busy()"
+                              checked
+                              (change)="toggleRef(task.id, ref, false)"
+                            /><span
+                              >Unknown goal
+                              <small class="muted">({{ ref }}) · Link omitted</small></span
+                            ></label
+                          >
+                        }
+                      }
+                    </div>
+                  </details>
+                }
+                @for (warning of goalView()?.warnings || []; track $index) {
+                  <p class="muted small" role="status">
+                    {{ issueTitle(warning.taskId) }} · {{ warning.goalRef }}: {{ warning.message }}
+                  </p>
+                }
+                <p class="muted small">
+                  Existing saved links are kept. Skipped and unknown goal references add no links.
+                  Review changes before confirming.
+                </p>
+              </div>
+            </details>
+          }
         }
       }
       @if (step() === 3) {
@@ -321,8 +483,8 @@
             identities and history remain protected.
           </p>
           <p class="muted small">
-            {{ lastMerge()?.changes?.length || 0 }} proposed changes. Use Back to review for
-            details.
+            {{ countLabel(lastMerge()?.changes?.length || 0, 'proposed change') }}. Use Back to
+            review for details.
           </p>
         </section>
       }
@@ -343,7 +505,7 @@
       <button
         class="button"
         [class.primary]="resolutionsPending() || stage() === 'conflict'"
-        [disabled]="!canValidate() || busy()"
+        [disabled]="!canValidate() || busy() || incompleteReuse()"
         (click)="validate()"
       >
         {{
