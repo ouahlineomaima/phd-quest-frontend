@@ -1,0 +1,22 @@
+[
+  {
+    "file": "public/art/roadmap/defense-fantasy-island-640.webp",
+    "bytes": 65434,
+    "sha256": "d4e244d2703adbc7932d9b579d2b9564df235c2664b4ea784bb788b9e548b17c"
+  },
+  {
+    "file": "public/art/roadmap/defense-fantasy-island-1280.webp",
+    "bytes": 191590,
+    "sha256": "c87c03fba16681689729d1ec923dd2996fb51fb303d3d42b987e1d2f52990805"
+  },
+  {
+    "file": "public/art/roadmap/defense-anime-island-640.webp",
+    "bytes": 78526,
+    "sha256": "8247c10153a184ae7333e82df8dc4efa897ea5ad4d0f5ab9968dbf7dfbff981d"
+  },
+  {
+    "file": "public/art/roadmap/defense-anime-island-1280.webp",
+    "bytes": 240252,
+    "sha256": "435aaa81b9757f90a65b3d9ccffb1768f486113d62356d9cb3b837889f42b1b9"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "public/art/roadmap/defense-summit-v2-640.webp",
+    "bytes": 59774,
+    "sha256": "acad4333dc68f63d8bd81c4ca83c9459d21e08057ca6839f0b6a91714cee4844"
+  },
+  {
+    "file": "public/art/roadmap/defense-summit-v2-1280.webp",
+    "bytes": 192868,
+    "sha256": "07cb9f399f80e7ba0cabe06d6154fbaa24e43181787035154a1092c8c9fd5520"
+  },
+  {
+    "file": "public/art/roadmap/landscape-game-dark.webp",
+    "bytes": 24722,
+    "sha256": "31b9cc4d4a50b9e79efd1506a7a80b6dac9a6da3c5e0494e1bfb59ac30f179bc"
+  },
+  {
+    "file": "public/art/roadmap/landscape-game-light.webp",
+    "bytes": 23868,
+    "sha256": "000b5aa6e31f438ca35ce171ea0cc66f939213442f0d7c7e8899ba21e96fc250"
+  }
+]

@@ -14,6 +14,8 @@ import { ResearchApi, researchError } from '../../core/services/research-api';
 import { FormValidation } from '../../shared/components/form-validation';
 import { Icon } from '../../shared/components/icon/icon';
 import { Switch } from '../../shared/components/switch';
+import { IslandStylePicker } from './island-style-picker';
+import type { IslandStyle } from './island-style-picker';
 import type { RoadmapCommand, RoadmapStructure } from './roadmap-management.models';
 interface Preview {
   revision: number;
@@ -27,7 +29,7 @@ interface Preview {
 @Component({
   selector: 'pq-roadmap-editor',
   standalone: true,
-  imports: [FormValidation, Icon, Switch],
+  imports: [FormValidation, Icon, Switch, IslandStylePicker],
   template: `<dialog
     #dialog
     class="pq-modal"
@@ -92,7 +94,7 @@ interface Preview {
               : command().type === 'delete-level'
                 ? 'future level'
                 : 'checkpoint'
-          }}. Relationships and history are checked again when confirming.
+          }}. This cannot be undone.
         </p>
         @for (blocker of preview()?.blockers ?? []; track blocker) {
           <p class="warning" role="alert">{{ blocker }}</p>
@@ -112,7 +114,7 @@ interface Preview {
             >{{
               checkpoint()
                 ? 'Checkpoint title'
-                : command().type === 'add-year'
+                : command().type === 'add-year' || command().type === 'rename-year'
                   ? 'Year title'
                   : 'Level title'
             }}<input
@@ -123,7 +125,13 @@ interface Preview {
               (input)="title.set($any($event.target).value)"
               [disabled]="busy()"
           /></label>
-          @if (command().type !== 'add-year') {
+          @if (command().type === 'add-year' || command().type === 'rename-year') {
+            <pq-island-style-picker
+              [value]="style()"
+              [disabled]="busy()"
+              (changed)="style.set($event)"
+            />
+          } @else {
             <label
               >Description<textarea
                 name="description"
@@ -134,6 +142,16 @@ interface Preview {
                 [disabled]="busy()"
               ></textarea>
             </label>
+          }
+          @if (command().type === 'add-level' || command().type === 'edit-level') {
+            <label
+              >Due date<input
+                type="date"
+                name="targetDate"
+                [value]="targetDate()"
+                (input)="targetDate.set($any($event.target).value)"
+                [disabled]="busy()"
+            /></label>
           }
           @if (checkpoint()) {
             <pq-switch
@@ -223,7 +241,9 @@ export class RoadmapEditor implements AfterViewInit {
   private readonly validation = viewChild(FormValidation);
   readonly title = signal('');
   readonly description = signal('');
+  readonly targetDate = signal('');
   readonly mandatory = signal(true);
+  readonly style = signal<IslandStyle>('watchtower');
   readonly activate = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -241,6 +261,7 @@ export class RoadmapEditor implements AfterViewInit {
           {
             setup: 'Set up your roadmap',
             'add-year': 'Add research year',
+            'rename-year': 'Edit research year',
             'add-level': 'Add level',
             'add-checkpoint': 'Add checkpoint',
             'edit-checkpoint': 'Edit checkpoint',
@@ -269,7 +290,9 @@ export class RoadmapEditor implements AfterViewInit {
   ngAfterViewInit() {
     this.version = this.revision();
     this.title.set(this.command().title ?? '');
+    this.style.set(this.command().islandStyle ?? 'watchtower');
     this.description.set(this.command().description ?? '');
+    this.targetDate.set(this.command().targetDate ?? '');
     this.mandatory.set(this.command().mandatory ?? true);
     this.original = this.draft();
     this.dialog().nativeElement.showModal();
@@ -279,9 +302,11 @@ export class RoadmapEditor implements AfterViewInit {
     return JSON.stringify([
       this.title(),
       this.description(),
+      this.targetDate(),
       this.mandatory(),
       this.activate(),
       this.confirmation(),
+      this.style(),
     ]);
   }
   cancel(event: Event) {
@@ -341,7 +366,12 @@ export class RoadmapEditor implements AfterViewInit {
       command = {
         ...command,
         title: this.title().trim(),
-        ...(command.type !== 'add-year' ? { description: this.description().trim() } : {}),
+        ...(['add-level', 'edit-level'].includes(command.type)
+          ? { targetDate: this.targetDate() || null }
+          : {}),
+        ...(['add-year', 'rename-year'].includes(command.type)
+          ? { islandStyle: this.style() }
+          : { description: this.description().trim() }),
         ...(this.checkpoint() ? { mandatory: this.mandatory() } : {}),
         ...(this.activation() ? { activate: this.activate() } : {}),
       };

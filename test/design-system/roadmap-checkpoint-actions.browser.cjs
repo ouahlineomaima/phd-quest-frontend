@@ -44,7 +44,7 @@ module.exports = async function checkpointActions({ origin, target, currentId })
       await p.goto(origin + '/app/roadmap');
       await p
         .getByRole('button', {
-          name: 'Open level 1: ' + target.title,
+          name: 'Level 1: ' + target.title,
           exact: true,
         })
         .click();

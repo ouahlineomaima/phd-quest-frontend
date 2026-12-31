@@ -6,10 +6,11 @@ import type { GoalDraft } from './goal.models';
 import { canonicalWeek, weekLabel } from './goal.models';
 import { TaskLinksPicker } from './task-links-picker';
 import { Disclosure } from '../../shared/components/disclosure';
+import { CheckpointPicker } from '../../shared/components/checkpoint-picker';
 @Component({
   selector: 'pq-goal-fields',
   standalone: true,
-  imports: [TaskLinksPicker, Disclosure],
+  imports: [TaskLinksPicker, Disclosure, CheckpointPicker],
   template: `<div class="stack compact-form">
     <div class="form-grid">
       @if (!lockedWeek()) {
@@ -126,6 +127,23 @@ import { Disclosure } from '../../shared/components/disclosure';
         </p>
       </div>
     </details>
+    @if (showCheckpoints()) {
+      <details pqDisclosure>
+        <summary>Linked checkpoints · {{ checkpointSelection().length }}</summary>
+        <div class="pq-disclosure-body stack">
+          @if (checkpointEditingReady()) {
+            <pq-checkpoint-picker
+              [levels]="levels()"
+              [selected]="checkpointSelection()"
+              [blocked]="unavailableCheckpoints()"
+              (changed)="checkpointsChanged.emit($event)"
+            />
+          } @else {
+            <p class="muted small">Load the roadmap to edit checkpoint links.</p>
+          }
+        </div>
+      </details>
+    }
     @if (showActivities()) {
       <details pqDisclosure>
         <summary>
@@ -178,6 +196,17 @@ export class GoalFields {
   readonly lockedWeek = input('');
   readonly defaultDate = input('');
   readonly showActivities = input(false);
+  readonly showCheckpoints = input(false);
+  readonly checkpointEditingReady = input(false);
+  readonly checkpointSelection = input<string[]>([]);
+  readonly checkpointsChanged = output<string[]>();
+  unavailableCheckpoints() {
+    return this.levels().flatMap((level) =>
+      level.checkpoints
+        .filter((cp) => !cp.checkpointIdentity)
+        .map((cp) => level.levelNumber + ':' + cp.id),
+    );
+  }
   readonly existingTasks = input<LinkedTask[]>([]);
   readonly levels = input<ResearchLevel[]>([]);
   readonly dateLabel = researchDate;

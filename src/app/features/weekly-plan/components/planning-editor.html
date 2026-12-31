@@ -280,6 +280,10 @@
             }
             @if (isGoal() && !linksOnly()) {
               <pq-goal-fields
+                [showCheckpoints]="true"
+                [checkpointEditingReady]="references.roadmap.ready()"
+                [checkpointSelection]="goalCheckpointSelections()"
+                (checkpointsChanged)="checkpointsChanged($event)"
                 [draft]="goal()"
                 [levels]="references.roadmap.data()"
                 [defaultDate]="date()"

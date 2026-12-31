@@ -140,6 +140,7 @@
     "verification.json",
     "src/app/shared/components/sound-controls.ts",
     "docs/feature-8/*.md",
+    "docs/feature-9/*.md",
     "public/help/examples/weekly-plan.v2.example.json",
     "public/help/examples/weekly-plan.resources.v2.example.json"
   ]

@@ -1,0 +1,52 @@
+[
+  {
+    "file": "public\\art\\roadmap\\preparation-640.webp",
+    "bytes": 99470,
+    "sha256": "99f1849536e5be0bd29fb9605b4d1c75fdb97e717c38e02cd6d27aefadf8ac24"
+  },
+  {
+    "file": "public\\art\\roadmap\\preparation-1280.webp",
+    "bytes": 323026,
+    "sha256": "0d3df54ec513ce80516239b04fe5e505de2d7dafcbd49820d9aa1aa03b890a21"
+  },
+  {
+    "file": "public\\art\\roadmap\\watchtower-640.webp",
+    "bytes": 84790,
+    "sha256": "2b319458bb013d182ac9c6c438666c753ae35684c8fc85b8a0e31def3f76a712"
+  },
+  {
+    "file": "public\\art\\roadmap\\watchtower-1280.webp",
+    "bytes": 262576,
+    "sha256": "34498794296888b3b3c1e3662194c6fad0efa3ebea315c599d3181ad9cbad4ca"
+  },
+  {
+    "file": "public\\art\\roadmap\\observatory-640.webp",
+    "bytes": 98580,
+    "sha256": "4128a923265a229ead38764895bd37c2fd575daef05f854b819ddfb451b37051"
+  },
+  {
+    "file": "public\\art\\roadmap\\observatory-1280.webp",
+    "bytes": 321872,
+    "sha256": "18ac9daa3b15642c766229f19954d349cbbe05b28941d2a5d06110ee1a2705f6"
+  },
+  {
+    "file": "public\\art\\roadmap\\temple-640.webp",
+    "bytes": 99728,
+    "sha256": "e0b3c777e2aaf6b76a945b2570e945944abbc3142deaba19ef576c34ab078865"
+  },
+  {
+    "file": "public\\art\\roadmap\\temple-1280.webp",
+    "bytes": 308966,
+    "sha256": "21ffa4bfebee41bb71530fdfca6a2703cf4e6ae1400534c5743549d15a278ee2"
+  },
+  {
+    "file": "public\\art\\roadmap\\fortress-640.webp",
+    "bytes": 95548,
+    "sha256": "180291c873d8c53717d1601b874c860b1dd46c4832bb6c4a686d044edfde3868"
+  },
+  {
+    "file": "public\\art\\roadmap\\fortress-1280.webp",
+    "bytes": 292342,
+    "sha256": "19713c368b387b4f36b509bccd735bacc31a5adb33e8c2167eb41f06f963adb7"
+  }
+]

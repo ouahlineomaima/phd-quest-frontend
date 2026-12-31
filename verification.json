@@ -14,6 +14,7 @@
         "test/integrated-timer.test.cjs",
         "test/design-system/feature7.test.cjs",
         "test/design-system/import-preview.test.cjs",
+        "test/design-system/adventure-layout.test.cjs",
         "test/design-system/focus.test.cjs",
         "test/domain-contract.test.cjs",
         "test/stage3/*.test.cjs",

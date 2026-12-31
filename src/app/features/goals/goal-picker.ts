@@ -73,8 +73,12 @@ import type { GoalChoice } from './goal.models';
                 goal.progress?.mode === 'linked'
                   ? goal.progress!.percentage + '% task completion'
                   : goal.completedAt
-                    ? 'Manually validated goal'
-                    : 'Manual goal · not validated'
+                    ? context() === 'checkpoint'
+                      ? 'Validated goal'
+                      : 'Manually validated goal'
+                    : context() === 'checkpoint'
+                      ? 'Goal not validated'
+                      : 'Manual goal · not validated'
               }}</small>
             }
             @if (date() && !fits(goal, date())) {

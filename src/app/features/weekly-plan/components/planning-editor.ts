@@ -123,6 +123,37 @@ export class PlanningEditor {
   readonly plan = signal<PlanDraft>({});
   readonly task = signal<TaskDraft>(this.emptyTask(''));
   readonly goal = signal<GoalDraft>({ title: '', scope: GoalType.Research });
+  readonly checkpointDraft = signal<string[] | null>(null);
+  private readonly checkpointLinkDraft = signal<PlanningCommand['goalCheckpointLinks']>(undefined);
+  readonly goalCheckpointSelections = computed(
+    () =>
+      this.checkpointDraft() ??
+      this.references.roadmap
+        .data()
+        .flatMap((level) =>
+          level.checkpoints
+            .filter((cp) => cp.goalIds?.includes(this.sourceGoal()?.id ?? ''))
+            .map((cp) => level.levelNumber + ':' + cp.id),
+        ),
+  );
+  checkpointsChanged(selected: string[]) {
+    const links = selected.map((key) => {
+      const level = this.references.roadmap
+        .data()
+        .find((level) => level.checkpoints.some((cp) => level.levelNumber + ':' + cp.id === key));
+      const checkpoint = level?.checkpoints.find((cp) => level.levelNumber + ':' + cp.id === key);
+      return level && checkpoint?.checkpointIdentity
+        ? { levelId: level.id, checkpointIdentity: checkpoint.checkpointIdentity }
+        : null;
+    });
+    if (links.some((link) => !link)) {
+      this.error.set('A checkpoint changed. Refresh the roadmap choices before saving.');
+      return;
+    }
+    this.checkpointDraft.set(selected);
+    this.checkpointLinkDraft.set(links.filter((link) => link !== null));
+    this.changed();
+  }
   readonly sourceGoal = signal<Goal | null>(null);
   readonly latestGoal = signal<Goal | null>(null);
   readonly goalResolutions = signal<NonNullable<PlanningCommand['goalResolutions']>>([]);
@@ -295,6 +326,7 @@ export class PlanningEditor {
     });
     watchResearchChanges(() => {
       if (!this.busy()) {
+        if (this.isGoal() && this.request()) this.references.roadmap.load();
         if (this.internalProtocol() && this.request()) {
           this.commandRequest?.unsubscribe();
           this.loading.set(false);
@@ -426,6 +458,8 @@ export class PlanningEditor {
       if (this.linksOnly()) this.goalTab.set('activities');
     }
     this.latestGoal.set(null);
+    this.checkpointDraft.set(null);
+    this.checkpointLinkDraft.set(undefined);
     this.goalResolutions.set([]);
     const scope = request.goalScope ?? GoalType.Research;
     this.goal.set(
@@ -675,6 +709,8 @@ export class PlanningEditor {
       command.plan = { capacityMinutes: this.plan().capacityMinutes };
     }
     if (this.isGoal()) {
+      if (!this.linksOnly() && this.checkpointLinkDraft() !== undefined)
+        command.goalCheckpointLinks = this.checkpointLinkDraft();
       command.goal =
         this.linksOnly() && this.sourceGoal()
           ? linkedGoalDraft(this.sourceGoal()!, this.goal().linkedTaskIds ?? [])

@@ -461,6 +461,16 @@
   justify-content: flex-end;
   flex-wrap: wrap;
 }
+.checkpoint-toolbar {
+  justify-content: flex-end;
+}
+.adventure-summary {
+  display: block;
+  margin-bottom: var(--space-16);
+}
+.legend .revalidation {
+  background: var(--xp-gold);
+}
 .chapter-footer {
   gap: var(--space-8);
   font-size: var(--text-caption);
@@ -468,15 +478,12 @@
 .completion-hint {
   flex-basis: 100%;
 }
-.completion-consent {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  flex: 1;
-  min-width: min(240px, 100%);
+#chapter-panel-overview[hidden],
+#chapter-panel-checkpoints[hidden] {
+  display: none !important;
 }
-.completion-consent input {
-  width: auto;
+.level-confirmation {
+  width: min(480px, calc(100vw - 24px));
 }
 @media (max-width: 1100px) {
   .map-overview {
@@ -538,4 +545,193 @@
   .year-heading {
     align-items: start;
   }
+}
+.management-tree {
+  display: grid;
+  gap: var(--space-16);
+}
+.management-year,
+.management-level {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  min-width: 0;
+}
+.management-year-summary,
+.management-level-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  cursor: pointer;
+  list-style: none;
+}
+.management-year-summary::-webkit-details-marker,
+.management-level-summary::-webkit-details-marker {
+  display: none;
+}
+.management-year-summary pq-island-preview {
+  width: 88px;
+  flex-shrink: 0;
+}
+.management-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.management-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.management-year-levels {
+  display: grid;
+  gap: var(--space-12);
+  padding: 0 var(--space-16) var(--space-16);
+}
+.management-year-levels > .button {
+  justify-self: end;
+}
+.inline-level-editor {
+  border-top: 1px solid var(--border);
+}
+.inline-level-editor .pq-modal-body {
+  overflow: visible;
+  max-height: none;
+}
+.inline-level-editor .pq-modal-header,
+.inline-level-editor .pq-modal-footer {
+  position: static;
+}
+.move-year {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  max-width: 30rem;
+}
+.management-level-summary:focus-visible,
+.management-year-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .management-year-summary,
+  .management-level-summary {
+    flex-wrap: wrap;
+    padding: var(--space-12);
+    gap: var(--space-8);
+  }
+  .management-year-summary pq-island-preview {
+    width: 64px;
+  }
+  .management-year-levels {
+    padding: 0 var(--space-8) var(--space-8);
+  }
+  .management-actions {
+    margin-left: auto;
+  }
+  .management-year-summary {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+  }
+  .management-year-summary pq-island-preview {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .management-year-summary .management-copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .management-year-summary .year-chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .management-year-summary .management-actions {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .management-level-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .management-level-summary .management-copy {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .management-level-summary > pq-icon {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .management-level-summary > pq-badge {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .management-level-summary .management-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .inline-level-editor .pq-modal-header {
+    flex-wrap: wrap;
+  }
+}
+:host .map-appearance-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  margin-bottom: var(--space-16);
+  font-size: var(--text-small);
+}
+:host .map-appearance-control select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding: var(--space-4) var(--space-12);
+}
+.roadmap-heading .map-appearance-control {
+  margin: 0;
+}
+.normal-roadmap {
+  display: grid;
+  gap: var(--space-16);
+}
+.defense-target-section {
+  display: block;
+  margin-bottom: var(--space-24);
+}
+.defense-date-field {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+.defense-date-field label {
+  width: min(100%, 20rem);
+  min-width: 0;
+}
+.defense-date-actions {
+  justify-content: flex-end;
+  padding-top: var(--space-8);
+}
+.deadline-overdue {
+  color: var(--warning);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.roadmap-heading > .row {
+  max-width: 100%;
+  min-width: 0;
+}
+.normal-roadmap h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

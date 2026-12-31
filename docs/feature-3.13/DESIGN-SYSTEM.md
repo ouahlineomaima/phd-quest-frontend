@@ -501,3 +501,111 @@ associations and warnings. Editing invalidates the proof until Review resolution
 never silently replace saved metadata or remove existing links. No extra modal or
 routine confirmation is added. Native checkbox/select keyboard behavior, theme
 tokens and the existing fixed modal footer remain authoritative.
+
+# Dedicated management groups and decorative choices
+
+## Adventure map (Feature 9.2)
+
+The main Roadmap toolbar places a compact labelled Roadmap view select beside
+Manage roadmap, wrapping naturally on mobile. Fantasy Game is the backward-compatible
+default; Anime Adventure uses detailed backgrounds; Normal uses flat semantic cards.
+Theme is independent. The illustrated modes share one map component and layout;
+Normal restores the historical pre-Feature-9 Camp row, year cards, connected staggered
+level nodes and status styling from commit `27eeae1`, using the current data,
+level details and actions. Persist appearance through the existing authenticated workspace
+preferences store. Save once on explicit selection, disable while saving and retain
+contextual errors with an explicit reload action after stale/uncertain failures.
+Do not couple appearance saves to reminder or notification configuration versions.
+
+Desktop rows alternate direction, including marker positions within each island.
+Mirror visual coordinates only; level arrays, accessible DOM order and identities
+retain logical progression. One-column mobile stays top-to-bottom. Side gutters
+follow row direction so transitions do not traverse back across the map. Mirror
+destination artwork on reversed rows while keeping HTML text readable and using
+the corresponding painted-trail anchor. Fantasy night art uses a navy CSS overlay;
+Defense uses style-specific icy/green foundation artwork with a tight contact shadow.
+
+Optional level dates belong in the existing Overview editor and Save/Cancel draft.
+The independent Defense target editor lives in Manage roadmap. Use a compact
+date/ghost Clear date row, a trailing Cancel then Save changes action row when dirty,
+and standard 24px separation from Preparation Camp. Use readable dates; an amber
+clock supplements an overdue incomplete level without
+replacing its progression ring. Tooltips include the due date. The permanent Defense
+date sits below its sign with keyboard-accessible remaining-time information; Normal
+shows equivalent information without artwork. Dates never imply completion.
+
+Level deadline and PhD Defense reminder categories reuse compact timing/channel
+controls, with at most three lead times. Defaults are 7 days/24 hours and 30 days/7 days
+respectively. External channels remain off until explicit opt-in. Existing quiet-hour,
+timezone, disabled Web Push and contextual error patterns remain shared.
+
+Use local alpha-preserving island artwork at its natural 3:2 aspect ratio. Camp
+and the four stable research styles share terrain, lighting and perspective;
+year pickers and management summaries reuse the same assets. Responsive size
+variants scale proportionally. Additional level rows use clipped painted terrain
+terraces rather than stretching the architecture or shrinking touch targets.
+Semantic level buttons remain at least 48px and follow progression in DOM order.
+Connecting SVG trails are decorative, including cross-year connections; empty
+years do not create artificial levels. Preserve long titles with wrapping and
+reserve heading space. Keep the sky/background static and honor reduced motion.
+
+Render one subtle dashed trail per connection, with smooth organic cubic curves
+through outer corridors. Use a 2px warm muted stroke in dark mode and muted violet
+in light mode, without a backing stroke or glow. The final connector joins the
+summit's painted climbing trail. Backgrounds remain subordinate: simplified layered
+mountains, soft clouds and atmospheric gradients; light mode includes sunlight.
+
+Use layered painted landscape backgrounds with theme-specific atmospheric colors,
+clouds and receding mountain ranges. Decorative year signs reuse a local SVG frame;
+keep dynamic year/title text in semantic HTML. Anchor Camp and Temple signs to the
+right of their landmark, and Watchtower, Observatory and Fortress signs to the left.
+Grow long signs upwards, reserving space above the art rather than covering marker
+targets. Maintain the landmark silhouette; do not place a full-width header above it.
+
+The final PhD Defense destination is a grounded illustrated mountain with a golden
+flag and live text on its wooden sign. Include it after all years in responsive
+placement, connected by a decorative trail. It is not a year, level, button or
+completion indicator; never infer a defense completion state from research progress.
+
+The reusable marker presents completed/current/locked state and a separate
+revalidation indication. Deadline presentation (`none`, `upcoming`, `overdue`)
+is independent, with a calendar indicator as well as color. These variants do
+not calculate dates or schedule reminders. Use descriptive accessible labels,
+status descriptions, keyboard focus and the shared tooltip. Tooltip copy is
+“Level N: title. Status”, adding a deadline only when available; omit “Open”. Never disable access
+to a locked level's details merely because its validation is locked.
+
+Checkpoint Add belongs at the upper right, before progress. Evidence Save is a
+separate action and supports clearing a note without toggling validation. Do not
+repeat a Not validated label below a card whose header already shows it. Validate
+and Undo validation use the existing compact confirmation pattern; preserve
+historical consequences, revision binding, contextual failures and one submission.
+
+Roadmap Overview contains metadata, description and expected outcomes; Checkpoints
+contains checkpoint progress, cards and its empty state. Keep inactive tab panels
+explicitly `display: none` when `[hidden]` is set, including when layout utility
+classes declare `display: grid` or `flex`. Retain their DOM to preserve drafts and
+validation. Completion actions remain accessible outside the tab panels.
+
+Use a compact native confirmation dialog for level completion/revalidation, with
+an action-specific title, the level name, Cancel and an explicit action. Opening
+the dialog performs no mutation. Bind confirmation to the opened revision,
+disable duplicate submissions and show failures contextually. A stale or uncertain
+result requires cancellation and inspection before another attempt; never retry
+automatically. Do not require a preliminary confirmation checkbox. Level
+descriptions are optional, with the existing text limit retained. Prefer
+"Validated checkpoints" and concise status labels over repeated rule explanations.
+
+Keep progression separate from structural management. Management pages use
+bordered native year disclosures, compact inline level disclosures and the
+existing Overview/Checkpoints editors. Save/Cancel belongs to the active level;
+structural commands are atomic, with accessible named Move up/down actions.
+Buttons inside summaries prevent the disclosure's default toggle. Preserve
+visible focus, unsaved drafts and contextual errors; destructive actions retain
+their guarded confirmation. Use spacing and surface tokens in both themes.
+
+Decorative style selection uses a responsive 2×2 native radio group: preview,
+readable name, selected border/check and visible keyboard focus. Illustrations
+are decorative (`aria-hidden`), never the sole accessible label. Style choices
+may repeat and must not imply progression or research themes. Current SVGs are
+temporary previews for the later island artwork library.

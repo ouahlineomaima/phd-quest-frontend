@@ -1,0 +1,27 @@
+[
+  {
+    "file": "public/art/roadmap/defense-summit-640.webp",
+    "bytes": 89446,
+    "sha256": "212bf9d05c8aab067554d9bb1fa65f9b629405c4c2e0aab8b55c46319280e608"
+  },
+  {
+    "file": "public/art/roadmap/defense-summit-1280.webp",
+    "bytes": 299944,
+    "sha256": "f43d59d95d37b88fdaae8f9f62e25f41dca4fa2c91098fe04f6cc3750f8a696b"
+  },
+  {
+    "file": "public/art/roadmap/landscape-dark.webp",
+    "bytes": 161922,
+    "sha256": "eeeadab0349e92624eb068271485f0852a243b66f6b9d17e725e57daa8aea726"
+  },
+  {
+    "file": "public/art/roadmap/landscape-light.webp",
+    "bytes": 255100,
+    "sha256": "17b4ce6808e8a2806eb26eb054c42e867a304288e38b2e6a157f94139e41b568"
+  },
+  {
+    "file": "public/art/roadmap/island-sign.svg",
+    "bytes": 1429,
+    "sha256": "109c7be4180aab32b075c8b2363accc6924f5d392238118bf5aab107a6a0466c"
+  }
+]

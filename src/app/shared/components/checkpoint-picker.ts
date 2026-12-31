@@ -22,8 +22,7 @@ import type { ResearchLevel } from '../../core/services/research-api';
               [checked]="selected().includes(level.levelNumber + ':' + cp.id)"
               (change)="toggle(level.levelNumber + ':' + cp.id, $any($event.target).checked)"
             /><span
-              >{{ cp.title
-              }}<small>{{ cp.completed ? 'Manually validated' : 'Not validated' }}</small></span
+              >{{ cp.title }}<small>{{ cp.completed ? 'Validated' : 'Not validated' }}</small></span
             ></label
           >
         }
