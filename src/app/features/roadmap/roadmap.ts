@@ -6,15 +6,18 @@ import {
   inject,
   signal,
   viewChild,
-  viewChildren,
 } from '@angular/core';
 import type { ElementRef } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { IslandPreview, islandStyle } from './island-style-picker';
+import { AdventureMap } from './adventure-map';
+import type { IslandGroup } from './adventure-layout';
 import { RoadmapStatus } from '../../shared/models/domain.enums';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Subscription } from 'rxjs';
 import { AuthSession } from '../../core/auth/auth-session';
-import { privateCallbackActive } from '../../core/auth/research-scope';
-import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
+import { privateCallbackActive, watchResearchChanges } from '../../core/auth/research-scope';
 import { RoadmapImportDialog } from './roadmap-import-dialog';
 import type { ImportedRoadmap } from './roadmap-import-dialog';
 import { Badge, Card, EmptyState, Loading, Progress } from '../../shared/components/ui';
@@ -22,14 +25,14 @@ import { Icon } from '../../shared/components/icon/icon';
 import { Tooltip } from '../../shared/components/tooltip';
 import { Disclosure } from '../../shared/components/disclosure';
 import { FormValidation } from '../../shared/components/form-validation';
-import { InlineTitle } from '../../shared/components/inline-title';
 import { RoadmapEditor } from './roadmap-editor';
 import { Switch } from '../../shared/components/switch';
 import type { RoadmapCommand, RoadmapStructure, RoadmapYear } from './roadmap-management.models';
 import { GoalPicker } from '../goals/goal-picker';
-import { researchTimestamp } from '../../shared/formatting/research-format';
+import { researchTimestamp, researchDate } from '../../shared/formatting/research-format';
 import { ToastService } from '../../core/services/toast.service';
 import { GamificationState } from '../../core/services/gamification.service';
+import { calendarDate } from '../../core/services/gamification-calendar';
 import { ResearchApi, researchError } from '../../core/services/research-api';
 import type { Checkpoint, Goal, ResearchLevel } from '../../core/services/research-api';
 
@@ -63,6 +66,10 @@ interface CheckpointDraft extends Checkpoint {
   selector: 'pq-roadmap',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    IslandPreview,
+    AdventureMap,
     RoadmapImportDialog,
     Badge,
     Card,
@@ -73,7 +80,6 @@ interface CheckpointDraft extends Checkpoint {
     Tooltip,
     Disclosure,
     FormValidation,
-    InlineTitle,
     GoalPicker,
     RoadmapEditor,
     Switch,
@@ -83,6 +89,112 @@ interface CheckpointDraft extends Checkpoint {
   host: { '(window:beforeunload)': 'beforeUnload($event)', '(window:resize)': 'layoutDrawer()' },
 })
 export class Roadmap {
+  readonly date = researchDate;
+  readonly today = computed(
+    () => this.calendar.summary()?.todayActivity.date ?? calendarDate(Date.now(), this.timezone()),
+  );
+  readonly dueDate = signal('');
+  readonly defenseDraft = signal<string | null>(null);
+  readonly deadlineStates = computed(() =>
+    Object.fromEntries(
+      this.levels().map((level) => [
+        level.id,
+        level.targetDate &&
+        level.targetDate < this.today() &&
+        level.status !== RoadmapStatus.Completed
+          ? ('overdue' as const)
+          : ('none' as const),
+      ]),
+    ),
+  );
+  defenseRemaining() {
+    const target = this.structure()?.defenseTargetDate;
+    if (!target) return '';
+    const days = Math.round((Date.parse(target) - Date.parse(this.today())) / 86400000);
+    return days === 0
+      ? 'Target date is today'
+      : Math.abs(days) +
+          ' ' +
+          (Math.abs(days) === 1 ? 'day' : 'days') +
+          (days > 0 ? ' remaining' : ' past target');
+  }
+  saveDefenseDate(event: Event) {
+    event.preventDefault();
+    if (this.defenseDraft() === null || this.busy()) return;
+    this.save({ type: 'set-defense-target', targetDate: this.defenseDraft() || null });
+  }
+  changeDefenseDate(value: string) {
+    if (this.defenseDraft() === null) this.draftRevision = this.structure()?.revision ?? 0;
+    this.defenseDraft.set(value);
+  }
+  readonly mapAppearance = signal<'fantasy-game' | 'anime-adventure' | 'normal'>('fantasy-game');
+  readonly appearanceLoading = signal(true);
+  readonly appearanceSaving = signal(false);
+  readonly appearanceError = signal('');
+  private appearanceVersion = 0;
+  loadMapAppearance() {
+    this.appearanceLoading.set(true);
+    this.appearanceError.set('');
+    this.api
+      .get<{ appearance: 'fantasy-game' | 'anime-adventure' | 'normal'; version: number }>(
+        'notifications/preferences/map-appearance',
+      )
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (value) => {
+          if (!this.alive()) return;
+          this.mapAppearance.set(value.appearance);
+          this.appearanceVersion = value.version;
+          this.appearanceLoading.set(false);
+        },
+        error: (e) => {
+          if (this.alive()) {
+            this.appearanceError.set(researchError(e));
+            this.appearanceLoading.set(false);
+          }
+        },
+      });
+  }
+  saveMapAppearance(value: string) {
+    if (
+      this.appearanceSaving() ||
+      this.appearanceLoading() ||
+      this.appearanceError() ||
+      (value !== 'fantasy-game' && value !== 'anime-adventure' && value !== 'normal') ||
+      value === this.mapAppearance()
+    )
+      return;
+    this.appearanceSaving.set(true);
+    this.api
+      .change<{ appearance: 'fantasy-game' | 'anime-adventure' | 'normal'; version: number }>(
+        'POST',
+        'notifications/preferences/map-appearance',
+        { appearance: value, version: this.appearanceVersion },
+      )
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (saved) => {
+          if (!this.alive()) return;
+          this.mapAppearance.set(saved.appearance);
+          this.appearanceVersion = saved.version;
+          this.appearanceSaving.set(false);
+          this.toasts.show('Roadmap view saved.', 'success');
+        },
+        error: (e) => {
+          if (this.alive()) {
+            this.appearanceSaving.set(false);
+            this.appearanceError.set(researchError(e));
+          }
+        },
+      });
+  }
+  readonly managementPage = inject(ActivatedRoute).snapshot.data['management'] === true;
+  private readonly router = inject(Router);
+  private readonly inlineChapter = viewChild<ElementRef<HTMLElement>>('inlineChapter');
+  private editorElement() {
+    return this.inlineChapter()?.nativeElement ?? this.chapter().nativeElement;
+  }
+  readonly yearStyle = (year: RoadmapYear) => year.islandStyle ?? islandStyle(year.id);
   private readonly api = inject(ResearchApi);
   private readonly destroy = inject(DestroyRef);
   private readonly alive = privateCallbackActive();
@@ -92,9 +204,24 @@ export class Roadmap {
   readonly timezone = computed(() => this.calendar.summary()?.timezone ?? 'UTC');
   readonly timestamp = researchTimestamp;
   private readonly chapter = viewChild.required<ElementRef<HTMLDialogElement>>('chapter');
+  private readonly completionDialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('completionDialog');
+  readonly completion = signal<{
+    levelId: string;
+    title: string;
+    label: string;
+    type: 'complete-level' | 'revalidate-level' | 'validate-checkpoint';
+    checkpointIdentity?: string;
+    completed?: boolean;
+    evidence?: string;
+    consequence?: string;
+    revision: number;
+  } | null>(null);
+  readonly completionError = signal('');
+  readonly completionBlocked = signal(false);
+  private completionOpener: HTMLElement | null = null;
   private readonly validation = viewChild(FormValidation);
   private readonly checkpointValidation = viewChild<FormValidation>('checkpointValidation');
-  private readonly yearEditors = viewChildren(InlineTitle);
   private loadRequest?: Subscription;
   private goalsRequest?: Subscription;
   private opener: HTMLElement | null = null;
@@ -108,7 +235,7 @@ export class Roadmap {
   readonly levels = signal<ResearchLevel[]>([]);
   readonly selected = signal<string | null>(null);
   readonly structure = signal<RoadmapStructure | null>(null);
-  readonly managing = signal(false);
+  readonly managing = computed(() => this.managementPage);
   readonly editor = signal<{
     command: RoadmapCommand;
     context: string;
@@ -117,7 +244,6 @@ export class Roadmap {
     revision: number;
   } | null>(null);
   private draftRevision = 0;
-  private yearRevision = 0;
   readonly tab = signal<'overview' | 'checkpoints'>('overview');
   readonly expanded = signal(false);
   readonly editingOverview = signal(false);
@@ -135,10 +261,8 @@ export class Roadmap {
       this.editingCheckpoints() &&
       JSON.stringify(this.checkpointDrafts()) !== this.checkpointOriginal,
   );
-  readonly editingYear = signal<string | null>(null);
   readonly levelTitle = signal('');
   readonly description = signal('');
-  readonly confirm = signal(false);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -159,12 +283,33 @@ export class Roadmap {
       ),
     })),
   );
+  readonly islandGroups = computed<IslandGroup[]>(() => [
+    ...(this.preparation()
+      ? [
+          {
+            id: this.preparation()!.id,
+            title: this.preparation()!.title,
+            number: null,
+            style: 'preparation' as const,
+            levels: [this.preparation()!],
+          },
+        ]
+      : []),
+    ...this.years().map((year) => ({
+      id: year.id,
+      title: year.title,
+      number: year.number,
+      style: this.yearStyle(year),
+      levels: year.levels,
+    })),
+  ]);
   readonly overviewDirty = computed(
     () =>
       !!this.detail() &&
       this.editingOverview() &&
       (this.levelTitle() !== this.detail()!.title ||
         this.description() !== this.detail()!.description ||
+        this.dueDate() !== (this.detail()!.targetDate ?? '') ||
         JSON.stringify(this.outcomes()) !== JSON.stringify(this.detail()!.objectives)),
   );
   readonly checkpointDirty = computed(
@@ -174,30 +319,113 @@ export class Roadmap {
       ),
   );
   readonly draftDirty = computed(
-    () => this.overviewDirty() || this.checkpointDirty() || this.definitionsDirty(),
+    () =>
+      this.overviewDirty() ||
+      this.checkpointDirty() ||
+      this.definitionsDirty() ||
+      this.defenseDraft() !== null,
   );
   readonly ready = chapterReady;
+  readonly requiredCheckpoint = (checkpoint: Checkpoint) => checkpoint.mandatory;
   acceptStructure(value: RoadmapStructure) {
     this.structure.set(value);
     this.levels.set(value.levels);
   }
   toggleManagement() {
+    void this.router.navigate(['/app/roadmap/manage']);
+  }
+  toggleLevel(event: Event, level: ResearchLevel) {
+    if (event.defaultPrevented || (event.target as Element).closest('button,select')) return;
+    event.preventDefault();
+    if (this.selected() === level.id) this.closeChapter();
+    else this.open(level);
+  }
+  editYear(year: RoadmapYear) {
+    this.openEditor(
+      {
+        type: 'rename-year',
+        yearId: year.id,
+        title: year.title,
+        islandStyle: this.yearStyle(year),
+      },
+      year.title,
+    );
+  }
+  reorderYear(index: number, offset: number) {
     if (!this.canLeave()) return;
-    for (const editor of this.yearEditors()) if (editor.editing()) editor.cancel(true);
     this.closeChapter(false);
-    if (this.structure()?.modelVersion !== 2) {
-      this.openEditor({ type: 'setup' }, 'Explicit workspace model upgrade', false, true);
-      return;
-    }
-    this.managing.update((value) => !value);
+    this.draftRevision = this.structure()?.revision ?? 0;
+    this.save({
+      type: 'reorder-years',
+      yearIds: moved(this.years(), index, offset).map((year) => year.id),
+    });
+  }
+  reorderLevel(year: RoadmapYear, id: string, offset: number) {
+    const levels = this.levels().filter((level) => level.yearId === year.id),
+      index = levels.findIndex((level) => level.id === id);
+    if (!this.canLeave()) return;
+    this.closeChapter(false);
+    this.draftRevision = this.structure()?.revision ?? 0;
+    this.save({
+      type: 'reorder-levels',
+      yearId: year.id,
+      levelIds: moved(levels, index, offset).map((level) => level.id),
+    });
+  }
+  moveLevel(level: ResearchLevel, event: Event) {
+    const select = event.target as HTMLSelectElement,
+      yearId = select.value;
+    select.value = level.yearId ?? '';
+    if (!yearId || yearId === level.yearId || !this.canLeave()) return;
+    this.closeChapter(false);
+    this.draftRevision = this.structure()?.revision ?? 0;
+    this.save({ type: 'move-level', levelId: level.id, yearId });
+  }
+  exportRoadmap() {
+    const years = this.years();
+    const file = {
+      schemaVersion: 2,
+      roadmapId: 'research-roadmap',
+      title: 'Research roadmap',
+      durationYears: years.length,
+      ...(this.structure()?.defenseTargetDate
+        ? { defenseTargetDate: this.structure()!.defenseTargetDate }
+        : {}),
+      years: years.map((year) => ({
+        id: 'year-' + year.id,
+        title: year.title,
+        islandStyle: this.yearStyle(year),
+      })),
+      levels: this.levels().map((level) => ({
+        phase: level.levelNumber === 0 ? 'preparation' : 'research',
+        yearId: level.levelNumber === 0 ? null : 'year-' + level.yearId,
+        title: level.title,
+        description: level.description,
+        ...(level.targetDate ? { targetDate: level.targetDate } : {}),
+        objectives: level.objectives,
+        checkpoints: level.checkpoints.map((cp, i) => ({
+          id: 'checkpoint-' + (i + 1),
+          title: cp.title,
+          description: cp.description ?? '',
+          required: cp.mandatory,
+        })),
+      })),
+    };
+    const url = URL.createObjectURL(
+        new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
+      ),
+      anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'roadmap.v2.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
   openEditor(command: RoadmapCommand, context: string, activation = false, upgrade = false) {
     if (this.busy() || !this.canLeave()) return;
-    for (const editor of this.yearEditors()) if (editor.editing()) editor.cancel(true);
     const detail = this.detail();
     if (detail) {
       this.editingOverview.set(false);
-      this.confirm.set(false);
+      this.editingCheckpoints.set(false);
       this.evidence.set(Object.fromEntries(detail.checkpoints.map((cp) => [cp.id, cp.evidence])));
       this.goalIds.set(
         Object.fromEntries(detail.checkpoints.map((cp) => [cp.id, [...(cp.goalIds ?? [])]])),
@@ -249,7 +477,7 @@ export class Roadmap {
     requestAnimationFrame(() => {
       if (!this.alive()) return;
       const card = Array.from(
-        this.chapter().nativeElement.querySelectorAll<HTMLDetailsElement>('[data-checkpoint-id]'),
+        this.editorElement().querySelectorAll<HTMLDetailsElement>('[data-checkpoint-id]'),
       ).find((element) => element.dataset['checkpointId'] === id);
       if (card) {
         card.open = true;
@@ -448,7 +676,6 @@ export class Roadmap {
         next: (value) => {
           this.acceptStructure(value);
           this.draftRevision = value.revision;
-          this.yearRevision = value.revision;
           this.busy.set(false);
           this.error.set('Latest research loaded. Review your retained changes before saving.');
         },
@@ -459,9 +686,11 @@ export class Roadmap {
       });
   }
   constructor() {
-    watchPlanningChanges(() => {
+    this.loadMapAppearance();
+    watchResearchChanges(() => {
+      if (this.busy() || this.editor()) return;
       this.load();
-      if (this.detail()?.status === RoadmapStatus.Current) this.loadGoals();
+      if (this.detail()) this.loadGoals();
     });
     this.load();
     const resize = new ResizeObserver(() => this.layoutDrawer());
@@ -483,7 +712,19 @@ export class Roadmap {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (structure) => {
+          const retainedDraft =
+            this.editingOverview() || this.editingCheckpoints() || this.checkpointDirty();
           this.acceptStructure(structure);
+          const level = this.detail();
+          if (level && !retainedDraft) {
+            this.draftRevision = structure.revision;
+            this.goalIds.set(
+              Object.fromEntries(level.checkpoints.map((cp) => [cp.id, [...(cp.goalIds ?? [])]])),
+            );
+            this.evidence.set(
+              Object.fromEntries(level.checkpoints.map((cp) => [cp.id, cp.evidence])),
+            );
+          }
           this.loading.set(false);
         },
         error: (error: unknown) => {
@@ -503,54 +744,19 @@ export class Roadmap {
   onImported(result: ImportedRoadmap) {
     this.selected.set(null);
     this.goalsLoaded.set(false);
-    this.toasts.show(
-      'Imported ' +
-        result.metadata.title +
-        '. Preparation Camp is current. Level advancement still requires explicit completion. Historical achievements are preserved.',
-      'success',
-    );
+    this.toasts.show('Imported ' + result.metadata.title + '.', 'success');
   }
   openImport() {
     if (this.busy() || !this.canLeave()) return;
     this.closeChapter(false);
-    for (const editor of this.yearEditors()) if (editor.editing()) editor.cancel(true);
     this.importOpen.set(true);
   }
   closeImport() {
     this.importOpen.set(false);
     this.load();
   }
-  startYear(id: string) {
-    this.editingYear.set(id);
-    this.yearRevision = this.structure()?.revision ?? 0;
-  }
-  saveYear(year: string, title: string, editor: InlineTitle) {
-    if (this.busy() || this.loading()) return;
-    this.busy.set(true);
-    this.api
-      .change<RoadmapStructure>('POST', 'roadmap/commands', {
-        revision: this.yearRevision,
-        command: { type: 'rename-year', yearId: year, title },
-      })
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (structure) => {
-          this.acceptStructure(structure);
-          this.busy.set(false);
-          editor.accept();
-          this.toasts.show('Year title saved.', 'success');
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          editor.fail(researchError(error), this.details(error));
-          this.error.set(researchError(error));
-          this.toasts.show(researchError(error), 'error');
-        },
-      });
-  }
   open(level: ResearchLevel) {
     if (this.busy() || !this.canLeave()) return;
-    for (const editor of this.yearEditors()) if (editor.editing()) editor.cancel(true);
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.selected.set(level.id);
     this.draftRevision = this.structure()?.revision ?? 0;
@@ -560,6 +766,7 @@ export class Roadmap {
     this.expanded.set(false);
     this.levelTitle.set(level.title);
     this.description.set(level.description);
+    this.dueDate.set(level.targetDate ?? '');
     this.evidence.set(
       Object.fromEntries(
         level.checkpoints.map((checkpoint) => [checkpoint.id, checkpoint.evidence]),
@@ -570,13 +777,12 @@ export class Roadmap {
         level.checkpoints.map((checkpoint) => [checkpoint.id, [...(checkpoint.goalIds ?? [])]]),
       ),
     );
-    this.confirm.set(false);
     this.error.set('');
     queueMicrotask(() => {
       if (this.alive()) {
         this.present();
-        this.chapter()
-          .nativeElement.querySelector<HTMLHeadingElement>('h2')
+        this.editorElement()
+          .querySelector<HTMLHeadingElement>('h2')
           ?.focus({ preventScroll: true });
       }
     });
@@ -649,14 +855,13 @@ export class Roadmap {
       },
     );
   }
-  checkpoint(level: ResearchLevel, checkpoint: Checkpoint, evidenceOnly = false) {
-    if (level.status === RoadmapStatus.Locked || this.editingCheckpoints()) return;
+  saveEvidence(level: ResearchLevel, checkpoint: Checkpoint) {
+    if (this.editingCheckpoints() || this.structure()?.modelVersion !== 2) return;
     this.save(
       {
-        type: 'validate-checkpoint',
+        type: 'save-evidence',
         levelId: level.id,
         checkpointIdentity: checkpoint.checkpointIdentity,
-        completed: evidenceOnly ? checkpoint.completed : !checkpoint.completed,
         evidence: this.evidence()[checkpoint.id] ?? checkpoint.evidence,
       },
       (saved) => {
@@ -667,18 +872,51 @@ export class Roadmap {
       },
     );
   }
+  checkpoint(level: ResearchLevel, checkpoint: Checkpoint) {
+    if (
+      this.busy() ||
+      this.loading() ||
+      this.completion() ||
+      level.status === RoadmapStatus.Locked ||
+      this.editingCheckpoints() ||
+      !checkpoint.checkpointIdentity
+    )
+      return;
+    this.completionOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.completionError.set('');
+    this.completionBlocked.set(false);
+    this.completion.set({
+      levelId: level.id,
+      title: checkpoint.title,
+      label: checkpoint.completed ? 'Undo checkpoint validation' : 'Validate checkpoint',
+      type: 'validate-checkpoint',
+      checkpointIdentity: checkpoint.checkpointIdentity,
+      completed: !checkpoint.completed,
+      evidence: this.evidence()[checkpoint.id] ?? checkpoint.evidence,
+      revision: this.draftRevision,
+      consequence:
+        level.status === RoadmapStatus.Completed && checkpoint.mandatory && checkpoint.completed
+          ? 'This completed level will need revalidation.'
+          : undefined,
+    });
+    queueMicrotask(() => {
+      if (this.alive() && this.completion()) this.completionDialog().nativeElement.showModal();
+    });
+  }
   editOverview() {
     if (this.busy() || !this.detail()) return;
     if (this.editingCheckpoints() && !this.canLeave()) return;
     this.editingCheckpoints.set(false);
     this.levelTitle.set(this.detail()!.title);
     this.description.set(this.detail()!.description);
+    this.dueDate.set(this.detail()!.targetDate ?? '');
     this.outcomes.set([...this.detail()!.objectives]);
     this.editingOverview.set(true);
     this.draftRevision = this.structure()?.revision ?? 0;
     requestAnimationFrame(() => {
       if (this.alive())
-        this.chapter().nativeElement.querySelector<HTMLInputElement>('[name="title"]')?.focus();
+        this.editorElement().querySelector<HTMLInputElement>('[name="title"]')?.focus();
     });
   }
   cancelOverview() {
@@ -699,9 +937,6 @@ export class Roadmap {
     if (!level || !this.validation()?.validate()) return;
     const details = [
       !this.levelTitle().trim() ? { field: 'title', message: 'Level title is required.' } : null,
-      !this.description().trim()
-        ? { field: 'description', message: 'Description is required.' }
-        : null,
     ].filter(Boolean);
     if (details.length) {
       this.validation()?.serverErrors(details);
@@ -713,24 +948,150 @@ export class Roadmap {
         levelId: level.id,
         title: this.levelTitle().trim(),
         description: this.description().trim(),
+        targetDate: this.dueDate() || null,
         objectives: this.outcomes().map((value) => value.trim()),
       },
       () => this.editingOverview.set(false),
     );
   }
   complete(level: ResearchLevel) {
+    if (level.status !== RoadmapStatus.Current) return;
+    this.requestCompletion(level, 'complete-level');
+  }
+  revalidate(level: ResearchLevel) {
+    if (!level.needsRevalidation) return;
+    this.requestCompletion(level, 'revalidate-level');
+  }
+  private requestCompletion(level: ResearchLevel, type: 'complete-level' | 'revalidate-level') {
     if (
-      level.status !== RoadmapStatus.Current ||
+      this.busy() ||
+      this.loading() ||
+      this.completion() ||
       !chapterReady(level) ||
-      !this.confirm() ||
       this.draftDirty()
     )
       return;
-    this.save({ type: 'complete-level', levelId: level.id, confirm: true });
+    this.completionOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.completionError.set('');
+    this.completionBlocked.set(false);
+    this.completion.set({
+      levelId: level.id,
+      title: level.title,
+      type,
+      revision: this.draftRevision,
+      label:
+        type === 'revalidate-level'
+          ? 'Revalidate level'
+          : level.levelNumber === 0
+            ? 'Complete Preparation Camp'
+            : 'Complete level ' + level.displayNumber,
+    });
+    queueMicrotask(() => {
+      if (this.alive() && this.completion()) this.completionDialog().nativeElement.showModal();
+    });
   }
-  revalidate(level: ResearchLevel) {
-    if (!level.needsRevalidation || !chapterReady(level) || this.draftDirty()) return;
-    this.save({ type: 'revalidate-level', levelId: level.id, confirm: true });
+  cancelCompletion(event?: Event) {
+    event?.preventDefault();
+    event?.stopPropagation();
+    if (this.busy()) return;
+    this.finishCompletion();
+  }
+  private finishCompletion() {
+    this.completionDialog().nativeElement.close();
+    this.completion.set(null);
+    this.layoutDrawer();
+    requestAnimationFrame(() => {
+      if (this.alive())
+        (this.completionOpener?.isConnected
+          ? this.completionOpener
+          : this.editorElement().querySelector<HTMLElement>('h2')
+        )?.focus({ preventScroll: true });
+    });
+  }
+  confirmCompletion() {
+    const action = this.completion(),
+      level = this.detail();
+    if (!action || this.busy() || this.loading() || this.completionBlocked()) return;
+    const checkpoint = level?.checkpoints.find(
+      (cp) => cp.checkpointIdentity === action.checkpointIdentity,
+    );
+    const eligible =
+      action.type === 'validate-checkpoint'
+        ? !!checkpoint &&
+          level?.status !== RoadmapStatus.Locked &&
+          checkpoint.completed !== action.completed &&
+          !this.editingCheckpoints() &&
+          (this.evidence()[checkpoint.id] ?? checkpoint.evidence) === action.evidence
+        : !!level &&
+          chapterReady(level) &&
+          !this.draftDirty() &&
+          (action.type === 'complete-level'
+            ? level.status === RoadmapStatus.Current
+            : !!level.needsRevalidation);
+    if (
+      !level ||
+      level.id !== action.levelId ||
+      this.structure()?.revision !== action.revision ||
+      !eligible
+    ) {
+      this.completionBlocked.set(true);
+      this.completionError.set(
+        'This level changed. Cancel and refresh its details before trying again.',
+      );
+      return;
+    }
+    this.busy.set(true);
+    this.completionError.set('');
+    this.api
+      .change<RoadmapStructure>('POST', 'roadmap/commands', {
+        revision: action.revision,
+        command:
+          action.type === 'validate-checkpoint'
+            ? {
+                type: action.type,
+                levelId: action.levelId,
+                checkpointIdentity: action.checkpointIdentity,
+                completed: action.completed,
+                evidence: action.evidence,
+              }
+            : { type: action.type, levelId: action.levelId, confirm: true },
+      })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (structure) => {
+          this.acceptStructure(structure);
+          this.draftRevision = structure.revision;
+          if (action.type === 'validate-checkpoint' && checkpoint)
+            this.changeEvidence(
+              checkpoint.id,
+              structure.levels
+                .find((row) => row.id === action.levelId)!
+                .checkpoints.find((cp) => cp.checkpointIdentity === action.checkpointIdentity)!
+                .evidence,
+            );
+          this.busy.set(false);
+          this.finishCompletion();
+          this.toasts.show(
+            action.type === 'validate-checkpoint'
+              ? action.completed
+                ? 'Checkpoint validated.'
+                : 'Checkpoint validation undone.'
+              : action.type === 'revalidate-level'
+                ? 'Level revalidated.'
+                : level.levelNumber === 0
+                  ? 'Preparation Camp completed.'
+                  : 'Level ' + level.displayNumber + ' completed.',
+            'success',
+          );
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.completionBlocked.set(true);
+          this.completionError.set(researchError(error));
+          this.error.set(researchError(error));
+        },
+      });
   }
   private save(
     command: RoadmapCommand,
@@ -758,8 +1119,11 @@ export class Roadmap {
           this.draftRevision = structure.revision;
           const saved = structure.levels.find((level) => level.id === command.levelId);
           if (saved) accepted?.(saved);
-          this.confirm.set(false);
-          this.toasts.show('Roadmap changes saved.', 'success');
+          if (command.type === 'set-defense-target') this.defenseDraft.set(null);
+          this.toasts.show(
+            command.type === 'save-evidence' ? 'Evidence saved.' : 'Roadmap changes saved.',
+            'success',
+          );
         },
         error: (error: unknown) => {
           this.busy.set(false);
@@ -779,11 +1143,7 @@ export class Roadmap {
   }
   canLeave(): boolean {
     if (this.busy()) return false;
-    const dirty =
-      this.draftDirty() ||
-      this.confirm() ||
-      !!this.editor() ||
-      this.yearEditors().some((editor) => editor.dirty());
+    const dirty = this.draftDirty() || !!this.completion() || !!this.editor() || this.importOpen();
     return !dirty || window.confirm('Discard unsaved roadmap changes?');
   }
   closeChapter(restore = true) {
@@ -792,7 +1152,6 @@ export class Roadmap {
     this.selected.set(null);
     this.editingOverview.set(false);
     this.editingCheckpoints.set(false);
-    this.confirm.set(false);
     if (restore)
       requestAnimationFrame(() => {
         if (this.alive() && this.opener?.isConnected) this.opener.focus({ preventScroll: true });
@@ -813,8 +1172,8 @@ export class Roadmap {
             ? 'checkpoints'
             : 'overview',
     );
-    this.chapter()
-      .nativeElement.querySelector<HTMLButtonElement>('#chapter-tab-' + this.tab())
+    this.editorElement()
+      .querySelector<HTMLButtonElement>('#chapter-tab-' + this.tab())
       ?.focus();
   }
   escape(event: Event) {
@@ -827,15 +1186,16 @@ export class Roadmap {
       this.busy() ||
       this.editor() ||
       this.draftDirty() ||
-      this.confirm() ||
-      this.yearEditors().some((editor) => editor.dirty())
+      !!this.completion() ||
+      this.importOpen()
     ) {
       event.preventDefault();
       event.returnValue = '';
     }
   }
   layoutDrawer() {
-    if (this.editor()) return;
+    if (this.managementPage) return;
+    if (this.editor() || this.completion()) return;
     if (this.selected() !== null && this.chapter().nativeElement.open) this.present();
   }
   closeEditor() {
@@ -843,6 +1203,7 @@ export class Roadmap {
     this.layoutDrawer();
   }
   private present() {
+    if (this.managementPage) return;
     const dialog = this.chapter().nativeElement,
       modal = window.innerWidth <= 760;
     const focused = dialog.contains(document.activeElement)

@@ -126,6 +126,21 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'roadmap/manage',
+        data: { management: true },
+        canDeactivate: [
+          (component: Roadmap) => {
+            const auth = inject(AuthSession);
+            return (
+              auth.state().kind !== 'authenticated' ||
+              component.accountGeneration !== auth.generation() ||
+              component.canLeave()
+            );
+          },
+        ],
+        loadComponent: () => import('./features/roadmap/roadmap').then((m) => m.Roadmap),
+      },
+      {
         path: 'roadmap',
         canDeactivate: [
           (component: Roadmap) => {

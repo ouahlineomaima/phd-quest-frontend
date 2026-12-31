@@ -1,0 +1,144 @@
+<div
+  class="adventure-world"
+  [attr.data-appearance]="appearance()"
+  [class.mobile]="layout().columns === 1"
+  [style.height.px]="layout().height"
+  aria-label="Research adventure map"
+>
+  <div class="map-landscape" aria-hidden="true"></div>
+  <div class="map-atmosphere" aria-hidden="true"></div>
+  <svg
+    class="adventure-paths"
+    [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height"
+    aria-hidden="true"
+  >
+    @for (path of layout().paths; track path.to) {
+      <path class="path-line" [attr.d]="path.d" />
+    }
+    @if (layout().defensePath; as path) {
+      <path class="path-line defense-path" [attr.d]="path" />
+    }
+  </svg>
+  @for (island of layout().scenes; track island.id) {
+    <section
+      class="adventure-island"
+      [attr.data-island-style]="island.style"
+      [attr.data-island-id]="island.id"
+      [attr.aria-label]="
+        island.number === null ? 'Preparation Camp' : 'Year ' + island.number + ': ' + island.title
+      "
+      [style.left.px]="island.x"
+      [style.top.px]="island.y"
+      [style.width.px]="island.width"
+      [style.height.px]="island.height"
+    >
+      <header
+        class="island-banner"
+        [style.left.px]="island.banner.x"
+        [style.top.px]="island.banner.y"
+        [style.width.px]="island.banner.width"
+        [style.height.px]="island.banner.height"
+      >
+        <div>
+          <span>{{ island.number === null ? 'The beginning' : 'Year ' + island.number }}</span>
+          <h2>{{ island.number === null ? 'Preparation Camp' : island.title }}</h2>
+        </div>
+      </header>
+      <img
+        class="island-art"
+        [src]="'/art/roadmap/' + island.style + '-1280.webp'"
+        [attr.srcset]="
+          '/art/roadmap/' +
+          island.style +
+          '-640.webp 640w, /art/roadmap/' +
+          island.style +
+          '-1280.webp 1280w'
+        "
+        [attr.sizes]="island.width + 'px'"
+        width="1536"
+        height="1024"
+        alt=""
+        draggable="false"
+        [style.top.px]="island.heading"
+      />
+      @for (top of island.tiers; track top) {
+        <svg class="terrain-tier" viewBox="0 460 1536 564" aria-hidden="true" [style.top.px]="top">
+          <image
+            [attr.href]="'/art/roadmap/' + island.style + '-1280.webp'"
+            width="1536"
+            height="1024"
+          />
+        </svg>
+      }
+      @if (!island.levels.length) {
+        <span class="empty-island" [style.top.px]="island.heading + island.width * 0.43"
+          >No levels yet</span
+        >
+      }
+    </section>
+  }
+  <section
+    class="defense-destination"
+    [class.reversed]="layout().defense.reversed"
+    aria-label="PhD Defense destination"
+    [style.left.px]="layout().defense.x"
+    [style.top.px]="layout().defense.y"
+    [style.width.px]="layout().defense.width"
+    [style.height.px]="layout().defense.height"
+  >
+    <div class="defense-art">
+      <img
+        [src]="
+          '/art/roadmap/' +
+          (appearance() === 'fantasy-game' ? 'defense-fantasy-island' : 'defense-anime-island') +
+          '-1280.webp'
+        "
+        [attr.srcset]="
+          '/art/roadmap/' +
+          (appearance() === 'fantasy-game' ? 'defense-fantasy-island' : 'defense-anime-island') +
+          '-640.webp 640w, /art/roadmap/' +
+          (appearance() === 'fantasy-game' ? 'defense-fantasy-island' : 'defense-anime-island') +
+          '-1280.webp 1280w'
+        "
+        [attr.sizes]="layout().defense.width + 'px'"
+        width="1536"
+        height="1024"
+        [alt]="
+          appearance() === 'fantasy-game'
+            ? 'Snow-covered mountain with a large graduation cap and a golden flag'
+            : 'Mountain summit with a golden flag'
+        "
+        draggable="false"
+      />
+      <h2 class="defense-banner">PhD Defense</h2>
+      @if (defenseTargetDate(); as target) {
+        <p
+          class="defense-date"
+          tabindex="0"
+          [pqTooltip]="defenseRemaining()"
+          [attr.aria-label]="'PhD Defense target ' + date(target) + '. ' + defenseRemaining()"
+        >
+          {{ date(target) }}
+        </p>
+      }
+    </div>
+  </section>
+  <div class="map-markers" role="list" aria-label="Levels in progression order">
+    @for (point of layout().points; track point.level.id) {
+      <div
+        role="listitem"
+        class="map-marker"
+        [class.selected]="selected() === point.level.id"
+        [style.left.px]="point.x - 24"
+        [style.top.px]="point.y - 24"
+      >
+        <pq-level-marker
+          [level]="point.level"
+          [deadline]="deadlines()[point.level.id] ?? 'none'"
+          [disabled]="disabled()"
+          (opened)="opened.emit($event)"
+        />
+      </div>
+    }
+  </div>
+</div>

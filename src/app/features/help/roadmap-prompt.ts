@@ -4,10 +4,10 @@ Use only the approved context I explicitly share here; do not assume access to m
 
 Use this exact contract:
 - Root: schemaVersion: 2, roadmapId (lowercase hyphenated slug, max 100), title (nonblank, max 160), years, levels.
-- years: at most 20 ordered objects with only id (unique file-local lowercase hyphenated slug, max 100) and title (nonblank, max 160). Preserve the approved duration. The default template has three research years and twelve research levels plus Preparation Camp; other durations are supported.
-- levels: Preparation Camp first, then research levels in declared year order. Maximum 200 research levels plus Camp. Each object has only phase, yearId, title, description, objectives, checkpoints. Do not add levelNumber or saved identities.
+- years: at most 20 ordered objects with id (unique file-local lowercase hyphenated slug, max 100), title (nonblank, max 160) and optional islandStyle (watchtower, observatory, temple or fortress). Styles are decorative, may repeat and do not affect progression. Omit styles unless requested. Preserve the approved duration. The default template has three research years and twelve research levels plus Preparation Camp; other durations are supported.
+- levels: Preparation Camp first, then research levels in declared year order. Maximum 200 research levels plus Camp. Each object has only phase, yearId, title, optional description (blank is allowed), objectives, checkpoints. Do not invent description content. Do not add levelNumber or saved identities.
 - Preparation Camp: phase: "preparation", yearId: null. Include research environment, documentation habits, subject confirmation and working-system approval as appropriate to the approved proposal. Include a required readiness checkpoint.
-- Research levels: phase: "research", yearId equal to the matching file-local year id. Empty years and empty setup levels are allowed. No reordering or inserting before existing research progress through the management editor.
+- Research levels: phase: "research", yearId equal to the matching file-local year id. Empty years and empty setup levels are allowed. The management editor supports eligible reordering and future-level moves while protecting existing research progress.
 - title: nonblank, max 160; description: text, max 3000; objectives: 0-20 nonblank strings, each max 300.
 - checkpoints: 0-100 objects per level. Each has only id (lowercase hyphenated slug, max 100, unique in its level), title (nonblank, max 300), optional description (text, max 3000), required (boolean). Include at least one required checkpoint per planned level when its outcomes are known. A level cannot complete without a required checkpoint and validation of all required checkpoints.
 

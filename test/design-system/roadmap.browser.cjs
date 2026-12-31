@@ -59,7 +59,7 @@ async function main() {
   const open = async (level) => {
     await page
       .getByRole('button', {
-        name: 'Open level ' + (level.displayNumber ?? level.levelNumber) + ': ' + level.title,
+        name: 'Level ' + (level.displayNumber ?? level.levelNumber) + ': ' + level.title,
         exact: true,
       })
       .click();

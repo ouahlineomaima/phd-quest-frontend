@@ -100,13 +100,15 @@ export class Shell {
             (link.path === '/app/supervisor-meetings' &&
               /^\/app\/supervisor-meetings\/[a-f0-9]{24}$/.test(path)),
         )?.title ??
-        (path === '/app/account'
-          ? 'Account'
-          : path === '/app/setup'
-            ? 'Journey setup'
-            : path === '/app/notifications'
-              ? 'Notifications'
-              : 'Page not found');
+        (path === '/app/roadmap/manage'
+          ? 'Manage roadmap'
+          : path === '/app/account'
+            ? 'Account'
+            : path === '/app/setup'
+              ? 'Journey setup'
+              : path === '/app/notifications'
+                ? 'Notifications'
+                : 'Page not found');
       this.page.set(name);
       this.meetingDetail.set(/^\/app\/supervisor-meetings\/[a-f0-9]{24}$/.test(path));
       title.setTitle(`${name} - PhD Quest`);

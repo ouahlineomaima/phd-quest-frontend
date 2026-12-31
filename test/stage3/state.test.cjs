@@ -72,14 +72,48 @@ test('roadmap goal-link dirty comparison ignores order and preserves reference a
   assert.equal(sameGoalIds(undefined, []), true);
 });
 
-test('roadmap completion requires current chapter, required validation, confirmation and saved drafts', () => {
+function roadmapConfirmationFixture(t) {
+  const previous = new Map(
+    ['document', 'HTMLElement', 'requestAnimationFrame'].map((key) => [key, globalThis[key]]),
+  );
+  globalThis.document = { activeElement: null };
+  globalThis.HTMLElement = class {};
+  globalThis.requestAnimationFrame = (callback) => callback();
+  t.after(() => {
+    for (const [key, value] of previous)
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+  });
   const editor = Object.create(Roadmap.prototype),
     calls = [];
   Object.assign(editor, {
-    confirm: () => true,
+    busy: signal(false),
+    loading: () => false,
+    alive: () => false,
+    completion: signal(null),
+    completionError: signal(''),
+    completionBlocked: signal(false),
+    structure: signal({ modelVersion: 2, revision: 4 }),
+    draftRevision: 4,
+    detail: signal(null),
+    editingCheckpoints: () => false,
+    completionDialog: () => ({ nativeElement: { close() {} } }),
+    layoutDrawer() {},
+    destroy: { onDestroy: () => () => {} },
+    api: {
+      change: (...args) => {
+        calls.push(args);
+        return new Subject();
+      },
+    },
+    evidence: () => ({}),
     draftDirty: () => false,
-    save: (...args) => calls.push(args),
   });
+  return { editor, calls };
+}
+
+test('roadmap completion requires current chapter, required validation, confirmation and saved drafts', (t) => {
+  const { editor, calls } = roadmapConfirmationFixture(t);
   const current = {
     id: 'stable-level',
     levelNumber: 0,
@@ -91,20 +125,44 @@ test('roadmap completion requires current chapter, required validation, confirma
   const ready = { ...current, checkpoints: [{ mandatory: true, completed: true }] };
   editor.complete({ ...ready, status: 'locked' });
   assert.equal(calls.length, 0);
-  editor.confirm = () => false;
+  editor.busy.set(true);
   editor.complete(ready);
-  assert.equal(calls.length, 0);
-  editor.confirm = () => true;
+  assert.equal(editor.completion(), null);
+  editor.busy.set(false);
   editor.draftDirty = () => true;
   editor.complete(ready);
   assert.equal(calls.length, 0);
   editor.draftDirty = () => false;
+  editor.detail.set(ready);
   editor.complete(ready);
-  assert.deepEqual(calls, [[{ type: 'complete-level', levelId: 'stable-level', confirm: true }]]);
+  assert.equal(calls.length, 0, 'opening confirmation performs no mutation');
+  editor.cancelCompletion();
+  assert.equal(editor.completion(), null);
+  assert.equal(calls.length, 0, 'cancelling confirmation performs no mutation');
+  editor.complete(ready);
+  editor.confirmCompletion();
+  editor.confirmCompletion();
+  assert.deepEqual(calls, [
+    [
+      'POST',
+      'roadmap/commands',
+      {
+        revision: 4,
+        command: { type: 'complete-level', levelId: 'stable-level', confirm: true },
+      },
+    ],
+  ]);
+  editor.busy.set(false);
+  editor.completion.set(null);
+  editor.complete(ready);
+  editor.structure.set({ modelVersion: 2, revision: 5 });
+  editor.confirmCompletion();
+  assert.equal(calls.length, 1, 'stale confirmation never sends a second mutation');
+  assert.equal(editor.completionBlocked(), true);
 });
 
-test('roadmap evidence saves preserve validation and checkpoint link edits omit unrelated fields', () => {
-  const editor = Object.create(Roadmap.prototype),
+test('roadmap evidence saves preserve validation and checkpoint link edits omit unrelated fields', (t) => {
+  const { editor, calls: mutations } = roadmapConfirmationFixture(t),
     calls = [];
   Object.assign(editor, {
     evidence: () => ({ checkpoint: 'Draft evidence' }),
@@ -119,17 +177,19 @@ test('roadmap evidence saves preserve validation and checkpoint link edits omit 
     checkpoint = {
       id: 'checkpoint',
       checkpointIdentity: 'immutable-uuid',
+      title: 'Evidence checkpoint',
+      mandatory: true,
       completed: true,
       evidence: 'Saved evidence',
     };
-  editor.checkpoint(level, checkpoint, true);
+  editor.saveEvidence(level, checkpoint);
   assert.deepEqual(calls[0][0], {
-    type: 'validate-checkpoint',
+    type: 'save-evidence',
     levelId: 'stable-level',
     checkpointIdentity: 'immutable-uuid',
-    completed: true,
     evidence: 'Draft evidence',
   });
+  assert.equal(checkpoint.completed, true, 'editing evidence preserves validation');
   editor.saveGoalLinks(level, checkpoint);
   assert.deepEqual(calls[1][0], {
     type: 'link-goals',
@@ -137,24 +197,40 @@ test('roadmap evidence saves preserve validation and checkpoint link edits omit 
     checkpointIdentity: 'immutable-uuid',
     goalIds: ['existing-goal'],
   });
-  editor.checkpoint({ ...level, status: 'completed' }, checkpoint);
+  editor.detail.set({ ...level, status: 'completed', checkpoints: [checkpoint] });
+  editor.checkpoint(editor.detail(), checkpoint);
+  assert.equal(mutations.length, 0, 'opening historical invalidation does not submit');
+  assert.equal(editor.completion().completed, false);
+  assert.equal(editor.completion().consequence, 'This completed level will need revalidation.');
+  editor.confirmCompletion();
+  editor.confirmCompletion();
+  assert.deepEqual(mutations, [
+    [
+      'POST',
+      'roadmap/commands',
+      {
+        revision: 4,
+        command: {
+          type: 'validate-checkpoint',
+          levelId: 'stable-level',
+          checkpointIdentity: 'immutable-uuid',
+          completed: false,
+          evidence: 'Draft evidence',
+        },
+      },
+    ],
+  ]);
+  editor.busy.set(false);
+  editor.completion.set(null);
   editor.saveGoalLinks({ ...level, status: 'completed' }, checkpoint);
-  assert.equal(calls.length, 4, 'historical validation corrections and goal links are supported');
-  assert.deepEqual(calls[2][0], {
-    type: 'validate-checkpoint',
-    levelId: 'stable-level',
-    checkpointIdentity: 'immutable-uuid',
-    completed: false,
-    evidence: 'Draft evidence',
-  });
-  assert.deepEqual(calls[3][0], calls[1][0], 'historical link edits still omit unrelated fields');
+  assert.deepEqual(calls[2][0], calls[1][0], 'historical link edits still omit unrelated fields');
   editor.checkpoint({ ...level, status: 'locked' }, checkpoint);
-  assert.equal(calls.length, 4, 'future levels cannot validate checkpoints');
+  assert.equal(editor.completion(), null, 'future levels cannot validate checkpoints');
   editor.saveGoalLinks({ ...level, status: 'locked' }, checkpoint);
-  assert.equal(calls.length, 5, 'future-level planning supports goal links');
+  assert.equal(calls.length, 4, 'future-level planning supports goal links');
   editor.editingCheckpoints = () => true;
   editor.checkpoint(level, checkpoint);
-  assert.equal(calls.length, 5, 'validation cannot race an unsaved structural draft');
+  assert.equal(editor.completion(), null, 'validation cannot race an unsaved structural draft');
 });
 test('intent action labels retain explicit subsequent confirmation for every planning command', () => {
   for (const [request, intent, confirm] of [
@@ -237,6 +313,7 @@ test('goal previews preserve the chosen period when the shell calendar has not l
     date,
     adjustments: () => [],
     goalResolutions: () => [],
+    checkpointLinkDraft: () => undefined,
     isPlan: () => false,
     isTask: () => false,
     isGoal: () => true,
@@ -277,6 +354,7 @@ test('link-only planning preserves saved goal metadata, identity/version and man
     date: () => '',
     adjustments: () => [],
     goalResolutions: () => [],
+    checkpointLinkDraft: () => undefined,
     isPlan: () => false,
     isTask: () => false,
     isGoal: () => true,

@@ -15,7 +15,8 @@ import { ToastService } from '../../core/services/toast.service';
 import { researchError } from '../../core/services/research-api';
 type Category = 'social' | 'readiness' | 'milestones' | 'reminders';
 type Channel = 'inApp' | 'desktop' | 'email' | 'push';
-type ReminderKind = 'tasks' | 'streak' | 'goals' | 'weekly' | 'meetings' | 'competitions';
+type ReminderKind =
+  'tasks' | 'streak' | 'goals' | 'weekly' | 'meetings' | 'competitions' | 'levels' | 'defense';
 interface ReminderSettings {
   enabled: boolean;
   timezone: string;
@@ -35,19 +36,25 @@ export function defaultReminderSettings(timezone: string): ReminderSettings {
     quietStart: '22:00',
     quietEnd: '08:00',
     rules: Object.fromEntries(
-      ['tasks', 'streak', 'goals', 'weekly', 'meetings', 'competitions'].map((kind) => [
-        kind,
-        {
-          time: kind === 'streak' ? '21:00' : '18:00',
-          leadMinutes:
-            kind === 'meetings'
-              ? [1440, 60]
-              : ['goals', 'competitions'].includes(kind)
-                ? [1440]
-                : [],
-          channels: { inApp: true, desktop: false, email: false, push: false },
-        },
-      ]),
+      ['tasks', 'streak', 'goals', 'weekly', 'meetings', 'competitions', 'levels', 'defense'].map(
+        (kind) => [
+          kind,
+          {
+            time: kind === 'streak' ? '21:00' : '18:00',
+            leadMinutes:
+              kind === 'defense'
+                ? [43200, 10080]
+                : kind === 'levels'
+                  ? [10080, 1440]
+                  : kind === 'meetings'
+                    ? [1440, 60]
+                    : ['goals', 'competitions'].includes(kind)
+                      ? [1440]
+                      : [],
+            channels: { inApp: true, desktop: false, email: false, push: false },
+          },
+        ],
+      ),
     ) as ReminderSettings['rules'],
   };
 }
@@ -590,6 +597,8 @@ export class NotificationPreferences {
     { value: 'goals', label: 'Goal deadlines' },
     { value: 'meetings', label: 'Supervisor meetings' },
     { value: 'competitions', label: 'Competition deadlines' },
+    { value: 'levels', label: 'Level deadlines' },
+    { value: 'defense', label: 'PhD Defense' },
   ];
   readonly leads = [
     { value: 15, label: '15 minutes' },
@@ -886,7 +895,19 @@ export class NotificationPreferences {
     field?.querySelector<HTMLButtonElement>('button')?.focus();
   }
   leadOptions(kind: ReminderKind, index: number): SelectOption[] {
-    const values = [15, 30, 60, 120, 360, 720, 1440, 2880, 4320, 10080],
+    const values = [
+        15,
+        30,
+        60,
+        120,
+        360,
+        720,
+        1440,
+        2880,
+        4320,
+        10080,
+        ...(['levels', 'defense'].includes(kind) ? [20160, 43200] : []),
+      ],
       rule = this.prefs()?.reminderSettings.rules[kind];
     if (!rule) return [];
     const selected = rule.leadMinutes[index];

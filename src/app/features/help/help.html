@@ -213,19 +213,43 @@
               replacement roadmap.
             </p>
             <p>
-              Click any level to open its lateral drawer: Overview contains information and inline
-              editing; Checkpoints contains compact expandable cards with required status, evidence,
-              manual validation and goal management. Manage roadmap adds years, appends eligible
-              levels and safely deletes eligible levels. In Overview, Edit level lets you add, edit,
-              remove and reorder expected outcomes. In Checkpoints, use Add checkpoint or a card's
-              edit/delete icons directly. Drag a card by its handle or use the keyboard-accessible
-              Move up/down buttons to reorder. These actions start a shared draft automatically;
-              Save changes persists the entire draft and Cancel editing discards it. Validated
-              checkpoints must be explicitly invalidated before deletion; saving removals asks for
-              one confirmation and preserves linked goals and tasks. Empty years and eligible levels
-              can be deleted only after the guarded preview. There is no level reordering.
-              Completion requires at least one required checkpoint and validation of every required
-              checkpoint.
+              The adventure map starts at Preparation Camp and connects the levels across your
+              research-year islands. Select a level marker to open its details; locked levels remain
+              available for planning. Check, violet and lock markers indicate completed, current and
+              locked levels. A gold revalidation marker identifies completed work needing another
+              review. The map adapts to your years and level counts; empty years remain visible.
+              Island styles are decorative and can repeat. Manage roadmap opens the separate
+              structural editor. Beside Manage roadmap, Roadmap view offers Fantasy Game, Anime
+              Adventure or Normal. Normal uses the classic Preparation Camp row and connected level
+              cards grouped by year. Your choice is saved for your workspace independently of
+              light/dark mode. Desktop rows alternate direction; keyboard navigation still follows
+              level order. The mountain marked PhD Defense is the permanent destination after your
+              research years. It has no level actions or completion status. Hover over a level
+              marker, or focus it with the keyboard, to read its number, title and status. Optional
+              level due dates can be added, changed or cleared while editing a level in Manage
+              roadmap. Overdue incomplete levels show an amber clock; their progression status does
+              not change. Manage roadmap also has an optional PhD Defense target date. Its date and
+              remaining days are available in every appearance; the target has no completion or
+              reward effects.
+            </p>
+            <p>
+              Click any level to open its details and validate checkpoints. Choose Manage roadmap to
+              open the dedicated management page. Expand a year, then a level to edit its Overview
+              or Checkpoints. Years can be added, renamed, reordered and deleted when empty. Future
+              levels can be reordered or moved to another year where progression permits. Completed
+              and current levels retain their historical journey sequence. In Overview, Edit level
+              lets you add, edit, remove and reorder expected outcomes. In Checkpoints, use Add
+              checkpoint or a card's edit/delete icons directly. Drag a card by its handle or use
+              the keyboard-accessible Move up/down buttons to reorder. These actions start a shared
+              draft automatically; Save changes persists the entire draft and Cancel editing
+              discards it. Validated checkpoints must be explicitly invalidated before deletion;
+              saving removals asks for one confirmation and preserves linked goals and tasks. Empty
+              years and eligible levels can be deleted only after the guarded preview. Each level is
+              saved independently; leaving with unsaved changes asks before discarding them. Edit a
+              year to choose Watchtower, Observatory, Temple or Fortress. These decorative styles
+              can repeat. Export template downloads the year styles and planned structure, not saved
+              progress. Use a research backup to preserve history and associations. Completion
+              requires at least one required checkpoint and validation of every required checkpoint.
             </p>
             <h3>Advance through evidence, not XP</h3>
             <p>
@@ -233,8 +257,16 @@
               Preparation Camp is the first level to complete; completing it unlocks the next
               unfinished research level. Research levels then retain their ordered progression.
               Validate each required checkpoint yourself when the academic evidence is sufficient.
-              Then explicitly confirm level completion to unlock the next level. Completing the
-              final level finishes the map. Appending another level requires explicit activation.
+              Validate checkpoint and Undo validation open a compact confirmation; opening or
+              cancelling it changes nothing. Current and historically completed levels allow
+              validation regardless of linked-goal count or progress; locked levels do not. Evidence
+              / reference notes can be added, edited or cleared with Save evidence, including in
+              locked levels. Saving a note never validates a checkpoint or changes historical
+              validation. Add checkpoint is above the checkpoint progress section in Manage roadmap.
+              Choose Complete level (or Complete Preparation Camp), then confirm in the compact
+              dialog to unlock the next level. Opening or cancelling that dialog changes nothing.
+              Revalidate level uses the same confirmation pattern. Completing the final level
+              finishes the map. Appending another level requires explicit activation.
             </p>
             <p>
               A checkpoint reaching 100% linked progress is still unvalidated until you validate it.
@@ -250,12 +282,12 @@
               Saving a deletion requests one confirmation and removes only that checkpoint and its
               goal links; goals and tasks stay intact. Skill Tree or meeting references still block
               deletion until resolved. Keep at least one required checkpoint. Future levels remain
-              locked for validation; goal linking is available in all levels. Open any level to edit
-              its title (up to 160 characters) and description, then choose Save changes.
-              Double-click a year title or use its accessible edit control to rename it. Title edits
-              preserve checkpoint identities, goal links and progression. Custom year headings are
-              included in backups; importing a replacement roadmap replaces them with the imported
-              year titles.
+              locked for validation; goal linking is available in all levels. In Manage roadmap,
+              expand any level to edit its title (up to 160 characters) and optional description,
+              then choose Save changes. Use a year's edit action to rename it or change its island
+              style. Title edits preserve checkpoint identities, goal links and progression. Custom
+              year headings are included in backups; importing a replacement roadmap replaces them
+              with the imported year titles.
             </p></pq-card
           >
         </div>
@@ -403,7 +435,9 @@
                 On <a class="text-link" routerLink="/app/goals">Goals</a>, add or edit a goal. In
                 <strong>Linked tasks (optional)</strong>, choose a week, search tasks and select the
                 work that contributes. Switch weeks to select more tasks; earlier selections remain.
-                Remove links when needed, then save.
+                Remove links when needed, then save. In the full goal editor, Linked checkpoints
+                lets you select multiple checkpoints across levels. Save changes updates the same
+                links shown in checkpoint details; goals and checkpoints may also remain unlinked.
               </li>
               <li>
                 Open a checkpoint in a current or future research level. Expand
@@ -1535,13 +1569,16 @@
           </p>
           <p>
             Weekly plans have no review-completion state, so automatic incomplete-review reminders
-            are unavailable; the stored Saturday 18:00 default is not dispatched. Roadmap levels and
-            checkpoints have no explicit deadline field, so roadmap deadline reminders are also
-            unavailable. Date-only goals use the start of the target date for lead time and expire
-            at its end. Notices distinguish remaining linked work from readiness for manual
-            validation. Edits, completion, cancellation, rescheduling and saved preference changes
-            invalidate obsolete work. Delivered reminders are not replayed when settings change;
-            notification history is preserved.
+            are unavailable; the stored Saturday 18:00 default is not dispatched. Level deadline
+            reminders default to 7 days and 24 hours before; PhD Defense reminders default to 30
+            days and 7 days before. Configure these independently in Settings, including up to three
+            lead times, channels, quiet hours and timezone. External channels require explicit
+            opt-in. Checkpoints have no separate deadline. Date-only goals and roadmap targets use
+            the start of the target date for lead time and expire at its end. Notices distinguish
+            remaining linked work from readiness for manual validation. Edits, completion,
+            cancellation, rescheduling and saved preference changes invalidate obsolete work.
+            Delivered reminders are not replayed when settings change; notification history is
+            preserved.
           </p>
         </details>
         <details>

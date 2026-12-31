@@ -1,0 +1,242 @@
+:host {
+  display: block;
+  min-width: 0;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-16);
+  overflow: hidden;
+  background: var(--surface);
+}
+.adventure-world {
+  position: relative;
+  min-width: 0;
+  background:
+    radial-gradient(ellipse at 74% 68%, #c5813320, transparent 37%),
+    radial-gradient(ellipse at 30% 35%, #9b66ea12, transparent 45%),
+    linear-gradient(165deg, var(--surface), var(--background));
+}
+.map-landscape,
+.map-atmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: url('/art/roadmap/landscape-game-dark.webp') center / cover no-repeat;
+}
+:host-context([data-theme='light']) .map-landscape {
+  background-image: url('/art/roadmap/landscape-game-light.webp');
+  background-position: right center;
+}
+[data-appearance='fantasy-game'] .map-landscape {
+  filter: brightness(0.56) saturate(0.65);
+}
+[data-appearance='fantasy-game'] .map-atmosphere {
+  background: linear-gradient(165deg, #07132ba8, #0b13284d);
+}
+:host-context([data-theme='light']) [data-appearance='fantasy-game'] .map-landscape {
+  filter: none;
+}
+:host-context([data-theme='light']) [data-appearance='fantasy-game'] .map-atmosphere {
+  background: linear-gradient(180deg, #f5f1ff22, transparent 70%);
+}
+[data-appearance='anime-adventure'] .map-landscape {
+  background-image: url('/art/roadmap/landscape-dark.webp');
+}
+:host-context([data-theme='light']) [data-appearance='anime-adventure'] .map-landscape {
+  background-image: url('/art/roadmap/landscape-light.webp');
+}
+.map-atmosphere {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--background) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(ellipse at 75% 85%, #f9c07718, transparent 45%);
+}
+:host-context([data-theme='light']) .map-atmosphere {
+  background: linear-gradient(180deg, #f5f1ff22, transparent 70%);
+}
+.adventure-island {
+  position: absolute;
+  pointer-events: none;
+}
+.island-art {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 20px #080a2020);
+}
+.island-banner {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  text-align: center;
+  background: url('/art/roadmap/island-sign.svg') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 5px #100c2440);
+}
+.island-banner > div {
+  width: 78%;
+  padding: 14% 0 18%;
+  color: #fff4db;
+  text-shadow: 0 1px 3px #21132b;
+}
+.island-banner span {
+  font-size: var(--text-caption);
+  font-weight: 700;
+  color: #ffdc94;
+  letter-spacing: 0.05em;
+}
+.island-banner h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  margin: var(--space-4) 0 0;
+}
+.adventure-island[data-island-style='preparation'] .island-banner {
+  filter: sepia(0.3) drop-shadow(0 5px 5px #100c2440);
+}
+.defense-destination {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.defense-destination img {
+  display: block;
+  width: 100%;
+  height: auto;
+  position: relative;
+  filter: drop-shadow(0 3px 2px #10192a40);
+}
+.defense-art {
+  position: relative;
+  isolation: isolate;
+}
+[data-appearance='fantasy-game'] .defense-art::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 8%;
+  height: 5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #17243c80, #24334830 60%, transparent 75%);
+}
+.defense-destination.reversed img {
+  transform: scaleX(-1);
+}
+.defense-destination.reversed .defense-banner {
+  left: 16%;
+}
+[data-appearance='anime-adventure'] .defense-banner {
+  left: 62%;
+  top: 58%;
+  width: 22%;
+  height: 10%;
+}
+[data-appearance='anime-adventure'] .defense-destination.reversed .defense-banner {
+  left: 16%;
+}
+.defense-banner {
+  position: absolute;
+  left: 62%;
+  top: 58%;
+  width: 22%;
+  height: 10%;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  padding: 0 var(--space-4);
+  color: #492616;
+  text-shadow: 0 1px 0 #ffe8a088;
+  text-align: center;
+  font:
+    700 clamp(0.625rem, 0.7vw, 0.6875rem) / 1.1 'Space Grotesk',
+    sans-serif;
+}
+.terrain-tier {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  filter: drop-shadow(0 9px 12px #07091d40);
+}
+.empty-island {
+  position: absolute;
+  left: 20%;
+  width: 60%;
+  text-align: center;
+  background: #202237df;
+  color: #f4e6bd;
+  border: 1px solid #cfbc77;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  padding: var(--space-4) var(--space-8);
+  z-index: 3;
+}
+.adventure-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+.adventure-paths path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.path-line {
+  stroke: #e5cba5;
+  opacity: 0.8;
+  stroke-width: 2;
+  stroke-dasharray: 5 8;
+}
+:host-context([data-theme='light']) .path-line {
+  stroke: #79638e;
+}
+.map-marker {
+  position: absolute;
+  z-index: 4;
+}
+.map-marker.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 9px;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}
+.defense-date {
+  position: absolute;
+  left: 59%;
+  top: 71%;
+  width: 28%;
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-caption);
+  text-align: center;
+  pointer-events: auto;
+  z-index: 2;
+}
+.defense-destination.reversed .defense-date {
+  left: 13%;
+}
+.defense-date:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

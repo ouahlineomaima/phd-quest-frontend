@@ -58,6 +58,7 @@ export interface WorkloadDraft {
   estimates?: { taskId: string; estimatedMinutes: number }[];
 }
 export interface PlanningCommand {
+  goalCheckpointLinks?: { levelId: string; checkpointIdentity: string }[];
   importGoalResolutions?: {
     sourceId: string;
     action: 'create' | 'reuse' | 'skip';
