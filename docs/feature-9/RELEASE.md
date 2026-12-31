@@ -44,3 +44,15 @@ be repeated in the live workspace. No production access or live email is authori
 
 Publication targets main → production. Only the owner may authorize merging and
 deployment separately. Green PR CI and deployment prerequisites remain release gates.
+
+## Publication CI correction
+
+Initial frontend GitHub verification built successfully but four legacy state-unit
+fixtures failed: prototype-created Roadmap fixtures lacked the new busy/modal state
+and expected the obsolete immediate-save flow; two goal fixtures lacked the optional
+checkpoint-link draft signal. The fixtures now model explicit confirmation/cancellation,
+independent evidence saving, revision checks and one-shot submission, and initialize
+the optional goal draft. No application code or CI safeguard changed. All four affected
+cases passed locally (only the remaining failing case was rerun after setup correction),
+with scoped test lint/format. Backend CI passed. Updated frontend CI is reported with
+the final PR status; prior builds/browser acceptance remain valid.
