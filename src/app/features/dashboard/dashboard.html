@@ -175,8 +175,21 @@
           title="Weekly workload"
           [subtitle]="date(d.week.startDate) + ' – ' + date(d.week.endDate)"
         >
-          <span class="caption">{{ hours(d.week.baselineMinutes) }} h baseline</span>
+          <a
+            class="text-link"
+            routerLink="/app/weekly-plan"
+            [queryParams]="{ weekId: d.week.weekId }"
+            >View week <pq-icon name="arrow"
+          /></a>
         </pq-section-heading>
+        <pq-workload-overview
+          [compact]="true"
+          [weekId]="d.week.weekId"
+          [version]="d.asOf"
+          [capacityMinutes]="d.week.baselineMinutes"
+          [estimatedMinutes]="d.week.plannedMinutes"
+          [actualMinutes]="d.week.progress?.actualRecordedMinutes ?? 0"
+        />
         @if (chartHasWork()) {
           <div class="chart-legend">
             <span><i class="legend planned" aria-hidden="true"></i>Planned</span
@@ -249,6 +262,9 @@
             ><a class="text-link" routerLink="/app/weekly-plan">Open weekly plan</a></pq-empty-state
           >
         }
+        <a class="text-link" routerLink="/app/activity" fragment="workload"
+          >Workload history <pq-icon name="arrow"
+        /></a>
       </pq-card>
       <pq-card density="compact" class="widget" data-widget="roadmap">
         <pq-section-heading density="compact" title="Research roadmap"

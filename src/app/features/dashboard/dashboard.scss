@@ -219,11 +219,13 @@
   flex-shrink: 0;
 }
 .planned {
-  background: var(--primary-soft);
-  box-shadow: inset 0 0 0 1px var(--primary-text);
+  background: var(--workload-estimate);
 }
 .recorded {
-  background: var(--accent);
+  background: var(--workload-actual);
+}
+pq-workload-overview {
+  margin-bottom: var(--space-16);
 }
 .chart-scale {
   margin-left: auto;

@@ -29,8 +29,14 @@
   --button-primary-hover: #6032b8;
   // Compatibility alias until the owning screen is reviewed.
   --color-warning: var(--warning);
+  --workload-actual: #8baee6;
+  --workload-estimate: #9676d6;
+  --workload-forecast: #cab2ff;
 }
 :root[data-theme='light'] {
+  --workload-actual: #365f96;
+  --workload-estimate: #7950b8;
+  --workload-forecast: #54239a;
   --error: #be123c;
   --error-soft: rgb(190 18 60 / 0.07);
 }

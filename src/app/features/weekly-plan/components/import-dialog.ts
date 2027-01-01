@@ -14,6 +14,7 @@ import { PlanTask } from './plan-task';
 import { PlanningApi } from '../services/planning-api';
 import type { PlanningCommand, PlanningPreview, WorkloadDraft } from '../models/planning.models';
 import { WorkloadEditor } from './workload-editor';
+import { WorkloadOverview } from '../../../shared/components/workload-overview';
 import { Disclosure } from '../../../shared/components/disclosure';
 import { Switch } from '../../../shared/components/switch';
 import { ResourceImportReview } from '../../resources/resource-import-review';
@@ -24,6 +25,7 @@ import { Select } from '../../../shared/components/select';
   selector: 'pq-import-dialog',
   standalone: true,
   imports: [
+    WorkloadOverview,
     Select,
     Badge,
     Loading,
@@ -72,6 +74,15 @@ export class ImportDialog implements AfterViewInit {
   private readonly planning = inject(PlanningApi);
   readonly merge = signal<PlanningPreview | null>(null);
   readonly lastMerge = signal<PlanningPreview | null>(null);
+  readonly workloadPlan = computed(
+    () => this.merge()?.plans.find((p) => p.weekId === this.preview()?.plan.weekId) ?? null,
+  );
+  readonly workloadForecast = computed(
+    () =>
+      this.merge()?.workloadAnalytics?.plans.find(
+        (p) => p.weekId === this.preview()?.plan.weekId,
+      ) ?? null,
+  );
   readonly importMode = signal<'merge' | 'metadata'>('merge');
   readonly updateMetadata = signal(false);
   readonly adjustments = signal<WorkloadDraft[]>([]);

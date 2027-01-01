@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.workload-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: var(--space-16);
+}
+.workload-values span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-caption);
+  color: var(--muted);
+}
+.workload-values strong {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--text-emphasis);
+}
+.estimated {
+  --progress-color: var(--workload-estimate);
+}
+.forecast {
+  --progress-color: var(--workload-forecast);
+}
+.estimated strong {
+  color: var(--workload-estimate);
+}
+.forecast strong {
+  color: var(--workload-forecast);
+}
+.actual strong {
+  color: var(--workload-actual);
+}
+.info {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+.capacity-indicators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+}
+.capacity-indicators span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  margin-bottom: var(--space-4);
+}
+.workload-warnings {
+  margin-top: var(--space-12);
+}
+.workload-warnings p + p {
+  margin-top: var(--space-4);
+}
+.workload-error {
+  margin-top: var(--space-12);
+  font-size: var(--text-caption);
+}
+.caption {
+  margin-top: var(--space-8);
+}
+.compact .workload-values {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: var(--space-8);
+}
+.compact .workload-values strong {
+  font-size: var(--text-body);
+}
+@media (max-width: 480px) {
+  .workload-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

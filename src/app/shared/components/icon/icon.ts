@@ -1,6 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 
 const paths: Record<string, readonly string[]> = {
+  warning: [
+    'M10.3 3.9 1.8 18.5A1.7 1.7 0 0 0 3.3 21h17.4a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z',
+    'M12 9v5M12 17v.1',
+  ],
   medal: [
     'M8 2H3l5 9M16 2h5l-5 9M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z',
     'm12 12 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 14.3l2-.3Z',

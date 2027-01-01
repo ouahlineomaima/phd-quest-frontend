@@ -7,6 +7,7 @@
   "groups": {
     "unit": {
       "tests": [
+        "test/design-system/workload.test.cjs",
         "test/production/*.test.cjs",
         "test/auth/auth.test.cjs",
         "test/auth/research-scope.test.cjs",

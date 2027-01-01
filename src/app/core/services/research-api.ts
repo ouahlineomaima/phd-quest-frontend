@@ -16,6 +16,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { timeout } from 'rxjs';
 import { PresentationContext } from './presentation-context';
 import { API_WAIT_MS } from './api-timeout';
+import type { WorkloadAnalytics } from '../models/workload.models';
 import { SyncRecovery } from './sync-recovery';
 export interface GoalProgress {
   mode: 'linked' | 'manual';
@@ -122,6 +123,13 @@ export class ResearchApi {
   readonly committed = this.presentation.committed;
   private readonly http = inject(HttpClient);
   private readonly recovery = inject(SyncRecovery);
+  workload(query: { date?: string; from?: string; to?: string; capacityMinutes?: number } = {}) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) params.set(key, String(value));
+    const suffix = params.size ? '?' + params.toString() : '';
+    return this.get<WorkloadAnalytics>('weekly-plans/workload' + suffix);
+  }
   skills() {
     return this.get<SkillTree>('research-skills');
   }

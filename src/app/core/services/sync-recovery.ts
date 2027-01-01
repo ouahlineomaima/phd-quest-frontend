@@ -98,6 +98,7 @@ export class SyncRecovery {
     if (/^\/api\/auth\//.test(path)) return [path.split('/').slice(3).join('_')];
     if (/^\/api\/(backup\/(export|preview)|(?:roadmap|weekly-plans)\/import\/preview)$/.test(path))
       return ['read', 'heavy_read'];
+    if (!mutation && path === '/api/weekly-plans/workload') return ['read', 'heavy_read'];
     if (/^\/api\/(backup\/import|(?:roadmap|weekly-plans)\/import\/confirm)$/.test(path))
       return ['write', 'heavy_write'];
     if (mutation && path === '/api/friends/discover') return ['write', 'social_discovery'];

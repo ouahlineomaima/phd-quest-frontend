@@ -25,6 +25,56 @@ Module._extensions['.ts'] = (mod, file) =>
   );
 const { AuthSession } = require('../../src/app/core/auth/auth-session.ts');
 const { SyncRecovery, SyncDeferred } = require('../../src/app/core/services/sync-recovery.ts');
+const { ResearchApi } = require('../../src/app/core/services/research-api.ts');
+const { PresentationContext } = require('../../src/app/core/services/presentation-context.ts');
+
+test('workload reads share one request and respect heavy-read cooldown without blocking identity', async (t) => {
+  const calls = [],
+    gate = new Subject();
+  const injector = createEnvironmentInjector(
+    [
+      ResearchApi,
+      SyncRecovery,
+      PresentationContext,
+      {
+        provide: HttpClient,
+        useValue: {
+          get: (url) => {
+            calls.push(url);
+            return gate;
+          },
+        },
+      },
+    ],
+    Injector.NULL,
+  );
+  t.after(() => injector.destroy());
+  const api = injector.get(ResearchApi),
+    recovery = injector.get(SyncRecovery);
+  const query = { date: '2027-01-10', capacityMinutes: 0 };
+  const first = firstValueFrom(api.workload(query)),
+    second = firstValueFrom(api.workload(query));
+  assert.deepEqual(calls, ['/api/weekly-plans/workload?date=2027-01-10&capacityMinutes=0']);
+  const result = { estimation: { factor: null } };
+  gate.next(result);
+  assert.equal(await first, result);
+  assert.equal(await second, result);
+  recovery.failed(
+    new HttpErrorResponse({
+      status: 429,
+      error: {
+        details: {
+          retryAfterSeconds: 300,
+          rateLimitScope: 'heavy_read',
+          limitedBy: 'account',
+        },
+      },
+    }),
+    recovery.scopes(calls[0], false),
+  );
+  assert.ok(recovery.delay(recovery.scopes(calls[0], false)) > 290000);
+  assert.equal(recovery.delay(['identity', 'read', 'write']), 0);
+});
 function fixture(t) {
   const calls = [],
     gate = new Subject();

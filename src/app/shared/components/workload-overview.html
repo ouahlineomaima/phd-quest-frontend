@@ -1,0 +1,104 @@
+<section
+  class="workload-overview"
+  [class.compact]="compact()"
+  aria-label="Workload overview"
+  [attr.aria-busy]="loading()"
+>
+  <div class="workload-values">
+    <div>
+      <span>Weekly capacity</span><strong>{{ duration(capacity()) }}</strong>
+    </div>
+    <div class="estimated">
+      <span>Estimated workload</span><strong>{{ duration(estimated()) }}</strong>
+    </div>
+    @if (!compact()) {
+      <div class="actual">
+        <span>Actual workload</span><strong>{{ duration(actual()) }}</strong>
+      </div>
+    }
+    @if (forecast(); as value) {
+      <div class="forecast">
+        <span
+          >Personalized forecast
+          <button
+            type="button"
+            class="info"
+            aria-label="About personalized forecasts"
+            pqTooltip="Expected total task time based on your completed historical tasks."
+          >
+            <pq-icon name="info" />
+          </button> </span
+        ><strong>{{ duration(value) }}</strong>
+      </div>
+    } @else if (forecast() === 0) {
+      <div class="forecast"><span>Personalized forecast</span><strong>0m</strong></div>
+    }
+  </div>
+  @if (!compact()) {
+    <div class="capacity-indicators">
+      <div class="estimated">
+        <span
+          >Estimated usage
+          @if (usage(estimated(), capacity()); as percent) {
+            <b>{{ percent }}%</b>
+          } @else if (capacity() > 0) {
+            <b>0%</b>
+          }
+        </span>
+        <pq-progress
+          [value]="usage(estimated(), capacity()) ?? 0"
+          label="Estimated capacity usage"
+        />
+      </div>
+      @if (forecast() !== null) {
+        <div class="forecast">
+          <span
+            >Forecast usage
+            @if (usage(forecast()!, capacity()); as percent) {
+              <b>{{ percent }}%</b>
+            } @else if (capacity() > 0) {
+              <b>0%</b>
+            }
+          </span>
+          <pq-progress
+            [value]="usage(forecast()!, capacity()) ?? 0"
+            label="Forecast capacity usage"
+          />
+        </div>
+      }
+    </div>
+  }
+  @if (estimateOver() || forecastOver()) {
+    <pq-inline-message class="workload-warnings">
+      @if (estimateOver()) {
+        <p>Estimates exceed capacity by {{ duration(estimated() - capacity()) }}.</p>
+      }
+      @if (forecastOver()) {
+        <p>Forecast exceeds capacity by {{ duration(forecast()! - capacity()) }}.</p>
+      }
+      @if (!compact() && forecastOver() && model(); as value) {
+        @if (value.period === 'future' && value.suggestedEstimatedBudgetMinutes !== null) {
+          <p>
+            Plan around {{ duration(value.suggestedEstimatedBudgetMinutes) }} of estimated work to
+            fit this capacity.
+          </p>
+        } @else if (
+          value.period === 'ongoing' &&
+          value.estimatedReductionMinutes !== null &&
+          value.estimatedReductionMinutes > 0
+        ) {
+          <p>
+            {{ duration(value.remainingCapacityMinutes) }} of capacity remains. Consider reducing
+            remaining estimates by {{ duration(value.estimatedReductionMinutes) }}.
+          </p>
+        }
+      }
+    </pq-inline-message>
+  }
+  @if (error()) {
+    <p class="workload-error" role="alert">
+      {{ error() }}
+      <button type="button" class="text-link" (click)="reload()">Retry workload analysis</button>
+    </p>
+  }
+</section>

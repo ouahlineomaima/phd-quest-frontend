@@ -3,11 +3,14 @@ let nextTooltipId = 0;
 @Directive({
   selector: '[pqTooltip]',
   host: {
-    '(pointerenter)': 'enter()',
-    '(pointerleave)': 'leave()',
+    '(pointerenter)': 'enter($event)',
+    '(pointermove)': 'move($event)',
+    '(pointerdown)': 'touch($event)',
+    '(pointercancel)': 'hide()',
+    '(pointerleave)': 'leave($event)',
     '(focusin)': 'focusIn()',
     '(focusout)': 'focusOut($event)',
-    '(click)': 'hide()',
+    '(click)': 'activate()',
     '(dblclick)': 'hide()',
   },
 })
@@ -16,6 +19,9 @@ export class Tooltip {
   private static owner: Tooltip | null = null;
   readonly text = input('', { alias: 'pqTooltip' });
   readonly heading = input('', { alias: 'pqTooltipHeading' });
+  readonly atPointer = input(false, { alias: 'pqTooltipAtPointer' });
+  private point: { x: number; y: number } | null = null;
+  private touchClick = false;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private panel: HTMLDivElement | null = null;
   private showTimer?: ReturnType<typeof setTimeout>;
@@ -26,11 +32,20 @@ export class Tooltip {
   private focused = false;
   private destroyed = false;
   private readonly dismiss = () => this.hide();
+  private readonly outside = (event: Event) => {
+    if (
+      event.target instanceof Node &&
+      !this.host.contains(event.target) &&
+      !this.panel?.contains(event.target)
+    )
+      this.hide();
+  };
   private readonly key = (event: KeyboardEvent) => {
     if (event.key === 'Escape') this.hide();
   };
   private readonly scroll = (event: Event) => {
     if (event.target instanceof Node && this.panel?.contains(event.target)) return;
+    if (this.atPointer() && this.touchClick) return;
     this.hide();
   };
   constructor() {
@@ -49,11 +64,34 @@ export class Tooltip {
       this.panel?.remove();
     });
   }
-  enter() {
+  enter(event?: PointerEvent) {
+    if (this.atPointer() && event) this.point = { x: event.clientX, y: event.clientY };
     this.hostHovered = true;
+    if (this.atPointer() && event?.pointerType === 'touch') return;
     this.show(false);
   }
-  leave() {
+  move(event: PointerEvent) {
+    if (!this.atPointer() || event.pointerType === 'touch') return;
+    this.point = { x: event.clientX, y: event.clientY };
+    this.position();
+  }
+  touch(event: PointerEvent) {
+    if (!this.atPointer() || event.pointerType !== 'touch') return;
+    this.point = { x: event.clientX, y: event.clientY };
+    this.touchClick = true;
+    this.focused = true;
+    this.clearTimers();
+  }
+  activate() {
+    if (this.atPointer() && this.touchClick) {
+      this.touchClick = false;
+      this.show(true);
+      return;
+    }
+    this.hide();
+  }
+  leave(event?: PointerEvent) {
+    if (this.atPointer() && event?.pointerType === 'touch') return;
     this.hostHovered = false;
     // Pointer interaction relinquishes focus ownership too; a mouse-focused control
     // must not pin a tooltip after its pointer leaves. The hover bridge stays available.
@@ -61,6 +99,8 @@ export class Tooltip {
     this.deferHide();
   }
   focusIn() {
+    if (this.atPointer() && this.touchClick) return;
+    if (!this.touchClick) this.point = null;
     this.focused = true;
     this.show(true);
   }
@@ -156,6 +196,8 @@ export class Tooltip {
     this.hostHovered = false;
     this.focused = false;
     this.panelHovered = false;
+    this.point = null;
+    this.touchClick = false;
     if (!this.panel) return;
     if (this.panel.matches(':popover-open')) this.panel.hidePopover();
     const ids = (this.host.getAttribute('aria-describedby') ?? '')
@@ -176,6 +218,16 @@ export class Tooltip {
       size = this.panel.getBoundingClientRect();
     if (!this.visibleAnchor(box)) {
       this.hide();
+      return;
+    }
+    if (this.atPointer()) {
+      const point = this.point ?? { x: box.left + box.width / 2, y: box.bottom };
+      const x =
+        point.x + 12 + size.width <= innerWidth - 8 ? point.x + 12 : point.x - size.width - 12;
+      const y =
+        point.y + 12 + size.height <= innerHeight - 8 ? point.y + 12 : point.y - size.height - 12;
+      this.panel.style.left = Math.max(8, Math.min(x, innerWidth - size.width - 8)) + 'px';
+      this.panel.style.top = Math.max(8, Math.min(y, innerHeight - size.height - 8)) + 'px';
       return;
     }
     // Tall targets need vertical placement so a tooltip cannot cover neighboring hover targets.
@@ -212,12 +264,14 @@ export class Tooltip {
     return bottom > top && right > left;
   }
   private listen() {
+    if (this.atPointer()) document.addEventListener('pointerdown', this.outside);
     document.addEventListener('keydown', this.key);
     window.addEventListener('scroll', this.scroll, true);
     window.addEventListener('resize', this.dismiss);
     window.addEventListener('blur', this.dismiss);
   }
   private unlisten() {
+    document.removeEventListener('pointerdown', this.outside);
     document.removeEventListener('keydown', this.key);
     window.removeEventListener('scroll', this.scroll, true);
     window.removeEventListener('resize', this.dismiss);

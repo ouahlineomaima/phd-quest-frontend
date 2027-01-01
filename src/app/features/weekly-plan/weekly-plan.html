@@ -123,29 +123,10 @@
             />
           </div>
           <div>
-            <span>Planned workload</span><strong>{{ durationText(totalMinutes()) }}</strong>
-          </div>
-          <div>
-            <span>Recorded time</span
-            ><strong>{{ durationText(total.actualRecordedMinutes) }}</strong>
-          </div>
-          <div>
             <span>Weekly earned XP</span><strong class="gold">{{ total.earnedXp }} XP</strong>
           </div>
         </div>
         <div class="capacity-line">
-          <span
-            >Capacity <strong>{{ durationText(week.capacityMinutes) }}</strong></span
-          ><span [class.warning]="week.workload.overallocated"
-            >{{ week.workload.remainingMinutes < 0 ? 'Overallocated' : 'Remaining' }}
-            <strong>{{
-              durationText(
-                week.workload.remainingMinutes < 0
-                  ? -week.workload.remainingMinutes
-                  : week.workload.remainingMinutes
-              )
-            }}</strong></span
-          >
           <details>
             <summary>Potential XP &amp; planning rules</summary>
             <p>
@@ -165,6 +146,13 @@
             }
           </details>
         </div>
+        <pq-workload-overview
+          [weekId]="week.weekId"
+          [version]="week.editVersion"
+          [capacityMinutes]="week.capacityMinutes"
+          [estimatedMinutes]="totalMinutes()"
+          [actualMinutes]="total.actualRecordedMinutes"
+        />
       </pq-card>
     }
     <div class="day-navigation" role="group" aria-label="Days in saved week">
