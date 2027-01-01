@@ -19,11 +19,12 @@ import type { Competition, CompetitionFields } from './social.models';
 import { METRICS, objective } from './social.models';
 import { Select } from '../../shared/components/select';
 import { FormValidation } from '../../shared/components/form-validation';
+import { Icon } from '../../shared/components/icon/icon';
 import { ToastService } from '../../core/services/toast.service';
 import { researchErrorDetails } from '../../core/services/research-api';
 @Component({
   selector: 'pq-competition-editor',
-  imports: [SocialDialog, FriendPicker, Select, FormValidation],
+  imports: [SocialDialog, FriendPicker, Select, FormValidation, Icon],
   templateUrl: './competition-editor.html',
   styleUrl: './social.scss',
 })
@@ -41,7 +42,11 @@ export class CompetitionEditor {
     description: '',
     type: 'race',
     metric: 'tasks',
-    target: 3,
+    target: 20,
+    mode: 'classic',
+    rewards: [3, 2, 1],
+    lastPlacePenalty: false,
+    acceptHighStakes: false,
     startDate: '',
     endDate: '',
     timezone: 'UTC',
@@ -59,6 +64,20 @@ export class CompetitionEditor {
   );
   private initial = '';
   private readonly original = signal<Competition | null>(null);
+  readonly rulesLocked = computed(() => !!this.original()?.rulesLocked);
+  readonly minimumPerformance = computed(
+    () =>
+      ({
+        tasks: '20 completed tasks',
+        focus: '10 measured Focus hours',
+        xp: '200 earned XP',
+        streak: '14 consecutive active days',
+        goals: '5 validated goals',
+      })[this.fields().metric],
+  );
+  readonly rewardTotal = computed(() =>
+    (this.fields().rewards ?? [3, 2, 1]).reduce((a, b) => a + b, 0),
+  );
   readonly dirty = computed(
     () => JSON.stringify(this.fields()) !== this.initial || !!this.selected().length,
   );
@@ -97,6 +116,10 @@ export class CompetitionEditor {
               startDate: c.startDate,
               endDate: c.endDate,
               timezone: c.timezone,
+              mode: c.mode ?? 'classic',
+              rewards: c.rewardPolicy?.allocations ?? [0, 0, 0],
+              lastPlacePenalty: c.rewardPolicy?.lastPlacePenalty ?? false,
+              acceptHighStakes: true,
             }
           : { ...this.fields(), startDate: tomorrow, endDate: tomorrow, timezone: zone },
       );
@@ -110,12 +133,25 @@ export class CompetitionEditor {
     this.fields.update((f) => ({
       ...f,
       [key]: key === 'target' ? Number(value) : value,
+      ...(key === 'mode'
+        ? { lastPlacePenalty: value === 'high-stakes', acceptHighStakes: false }
+        : {}),
       ...(key === 'type' && value === 'challenge'
         ? { target: undefined }
         : key === 'type' && value === 'race'
           ? { target: f.target ?? 3 }
           : {}),
     }));
+  }
+  allocation(index: number, value: string) {
+    this.fields.update((f) => ({
+      ...f,
+      rewards: (f.rewards ?? [3, 2, 1]).map((n, i) => (i === index ? Number(value) : n)),
+    }));
+    this.error.set('');
+  }
+  consent(checked: boolean) {
+    this.fields.update((f) => ({ ...f, acceptHighStakes: checked }));
   }
   metric(value: string) {
     this.field('metric', value);
@@ -126,6 +162,18 @@ export class CompetitionEditor {
   }
   confirm() {
     if (this.busy() || this.uncertain()) return;
+    if (!this.inviteOnly() && this.rewardTotal() > 6) {
+      this.error.set('Allocate at most six Streak Freezes.');
+      return;
+    }
+    if (
+      !this.competition() &&
+      this.fields().mode === 'high-stakes' &&
+      !this.fields().acceptHighStakes
+    ) {
+      this.error.set('Accept the High Stakes consequences before creating.');
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     const existing = this.persisted() ?? (this.inviteOnly() ? this.original() : null);

@@ -1,5 +1,6 @@
 {
   "typescript": [
+    "src/app/features/challenges/**/*.ts",
     "src/app/features/legal/*.ts",
     "src/app/features/social/**/*.ts",
     "src/app/core/navigation/entity-navigation.ts",
@@ -61,6 +62,7 @@
     "src/app/shared/components/sound-controls.ts"
   ],
   "templates": [
+    "src/app/features/challenges/*.html",
     "src/app/features/legal/*.html",
     "src/app/features/social/**/*.html",
     "src/app/features/resources/**/*.html",

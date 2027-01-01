@@ -60,8 +60,8 @@ export class NotificationDelivery {
           code: 'research:' + notice.id,
           title: notice.title,
           description: notice.description,
-          icon: 'trophy',
-          label: 'Research milestone',
+          icon: notice.route === '/app/challenges' ? 'medal' : 'trophy',
+          label: notice.route === '/app/challenges' ? 'Challenge completed' : 'Research milestone',
           route: notice.route,
         });
       else if (notice.reminderKind && notice.reminderKind in reminderPresentation) {

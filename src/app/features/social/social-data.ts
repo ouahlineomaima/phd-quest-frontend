@@ -7,6 +7,7 @@ import { AuthSession, StaleAuthentication } from '../../core/auth/auth-session';
 import { SyncRecovery } from '../../core/services/sync-recovery';
 import { backgroundChannel } from '../../core/services/sync-leader';
 import { watchSocial } from './social-sync';
+import { PresentationContext } from '../../core/services/presentation-context';
 import type {
   Competition,
   CompetitionFields,
@@ -22,6 +23,7 @@ import type {
 @Injectable()
 export class SocialData {
   private readonly api = inject(ResearchApi);
+  private readonly presentation = inject(PresentationContext);
   readonly revision = signal(0);
   readonly noticeRevision = signal(0);
   readonly contextRevision = signal(0);
@@ -108,7 +110,10 @@ export class SocialData {
         if (/^notifications\/(?:read-all|[^/]+\/read-state)$/.test(path)) {
           this.noticeRevision.update((n) => n + 1);
           this.channel?.postMessage({ scope: this.scope(), source: this.source, type: 'notices' });
-        } else this.refresh();
+        } else {
+          this.refresh();
+          if (path.startsWith('competitions/')) this.presentation.accountingChanged.next();
+        }
       }),
     );
   }
@@ -169,8 +174,8 @@ export class SocialData {
       'competitions/summary',
     );
   }
-  competition(id: string) {
-    return this.get<Competition>('competitions/' + encodeURIComponent(id));
+  competition(id: string, page = 1, pageSize = 20) {
+    return this.get<Competition>('competitions/' + encodeURIComponent(id), { page, pageSize });
   }
   saveCompetition(input: CompetitionFields, id?: string, version?: number) {
     return this.change<Competition & { acceptancesReset?: boolean }>(
@@ -179,10 +184,16 @@ export class SocialData {
       id ? 'PATCH' : 'POST',
     );
   }
-  competitionAction(c: Pick<Competition, 'id' | 'version'>, action: string) {
+  competitionAction(
+    c: Pick<Competition, 'id' | 'version'>,
+    action: string,
+    acceptHighStakes = false,
+  ) {
     return this.change(
       'competitions/' + c.id + '/' + action,
-      ['accept', 'decline', 'cancel'].includes(action) ? { version: c.version } : {},
+      ['accept', 'decline', 'cancel'].includes(action)
+        ? { version: c.version, ...(action === 'accept' ? { acceptHighStakes } : {}) }
+        : {},
     );
   }
   invite(c: Pick<Competition, 'id' | 'version'>, userId: string) {
@@ -216,6 +227,9 @@ export class SocialData {
         metric: Metric;
         target: number;
         shared: boolean;
+        freezesEarned?: number;
+        rank?: number;
+        winner?: boolean;
         toast?: boolean;
         desktop?: boolean;
       }[];

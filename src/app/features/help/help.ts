@@ -52,6 +52,7 @@ export class Help {
     ['meetings-guide', 'Supervision'],
     ['skills-guide', 'Research Skill Tree'],
     ['gamification-guide', 'Gamification'],
+    ['challenges-guide', 'Personal challenges'],
     ['activity-guide', 'Activity & streak calendar'],
     ['social-guide', 'Friends, competitions & notifications'],
     ['notification-guide', 'Notifications & reminders'],

@@ -59,7 +59,8 @@ export interface MenuAction {
         height: var(--control-sm);
         min-height: var(--control-sm);
         border-color: transparent;
-        color: var(--muted);
+        background: transparent;
+        color: var(--text);
       }
       .action-menu {
         --popover-width: 245px;

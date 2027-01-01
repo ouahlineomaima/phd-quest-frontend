@@ -156,6 +156,11 @@ export const routes: Routes = [
       },
       { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
       {
+        path: 'challenges',
+        canDeactivate: [(component: { canLeave: () => boolean }) => component.canLeave()],
+        loadComponent: () => import('./features/challenges/challenges').then((m) => m.Challenges),
+      },
+      {
         path: 'friends',
         canDeactivate: [
           (c: Friends) => {

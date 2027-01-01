@@ -11,6 +11,7 @@ export interface ActivityDay {
   period: 'elapsed' | 'future' | 'before-history' | 'no-history';
   eligibleForConsistency: boolean;
   streakEligible: boolean | null;
+  streakProtected?: boolean;
   metrics: ActivityMetrics | null;
 }
 export type ActivityEventType = 'all' | 'xp' | 'task' | 'focus' | 'goal' | 'checkpoint';
@@ -156,6 +157,7 @@ export function heatmapColumns(days: ActivityDay[]): (ActivityDay | null)[][] {
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 export function dayStatus(day: ActivityDay): string {
+  if (day.streakProtected) return 'Streak protected by a Streak Freeze; no qualifying activity';
   return day.period === 'future'
     ? 'Future date'
     : day.period === 'before-history'

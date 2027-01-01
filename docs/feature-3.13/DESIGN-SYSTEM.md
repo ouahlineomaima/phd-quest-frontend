@@ -504,6 +504,46 @@ tokens and the existing fixed modal footer remain authoritative.
 
 # Dedicated management groups and decorative choices
 
+## Personal challenge patterns (Feature 10.1)
+
+Use distinct muted Bronze, Silver and Gold medal colors with readable tier labels;
+place metric icons beside measured counters. Snowflakes identify earned Freezes
+or the reward on completion. Align icons/text with inline-flex and spacing tokens.
+Simple manual challenges show
+completion state without a numeric progress bar. Measurable manual challenges use
+the user's required unit, shared numeric inputs and a compact progress editor.
+Keep the challenge widget within the Dashboard grid alongside goals, after summary
+cards. Upcoming countdowns refer to the start date, with the full date range retained.
+
+Neutral icon buttons use readable text color and transparent resting backgrounds;
+hover, borders and focus retain theme-aware tokens. Do not layer low-contrast muted
+colors over browser button backgrounds. Destructive actions retain their danger style.
+Challenge milestones reuse the existing celebration queue, preferences and reduced
+motion support. Suppress ordinary success while a celebration communicates completion.
+Inline Preparation Camp details omit the entire duplicate modal header; standalone
+details retain their close controls.
+
+Use motivational metric icons and muted Personal/Bronze/Silver/Gold top accents,
+not a duplicate goal-card layout. Pair a large numeric counter with its unit,
+shared Progress, compact status/date information and optional personal reward.
+History is read-only. Dashboard uses a compact linked progress list without polling.
+Reuse shared pagination, menu actions and native fixed-footer modals. A unified
+template/custom form shows a live server-policy-derived tier, reward on completion
+and next threshold. Mandatory start/deadline fields use date controls and explicit
+timezone. Locked fields remain readable. Contextual errors preserve drafts and
+block stale/uncertain resubmission. Never show a fabricated reward balance/claim.
+Support both themes, responsive single-column fields and native keyboard focus.
+
+Phase 10.2: Rewards uses a real available balance and compact paginated acquisition/
+consumption rows. The header snowflake links directly to Rewards beside the streak.
+Protected Activity dates use an accent snowflake, a legend and explicit accessible
+status; keep their research counts unchanged. Manual Metric/Tracking mode share one
+row, with measurable Target/Unit on the next; stack pairs on mobile. Use the shared
+`pq-modal-form` frame so only the body scrolls and footer actions stay reachable.
+Known overlap/validation rejection can recover after relevant edits; stale or uncertain
+mutations remain blocked. Keep the single completion celebration, including earned
+Freezes, instead of introducing another reward toast.
+
 ## Adventure map (Feature 9.2)
 
 The main Roadmap toolbar places a compact labelled Roadmap view select beside
@@ -609,3 +649,32 @@ readable name, selected border/check and visible keyboard focus. Illustrations
 are decorative (`aria-hidden`), never the sole accessible label. Style choices
 may repeat and must not imply progression or research themes. Current SVGs are
 temporary previews for the later island artwork library.
+
+## Competition rewards and accounting (Phase 10.3)
+
+Use a strong available-inventory number with a compact secondary label. Ledger rows use
+success/earned, accent/used and warning/forfeited or deducted tokens, always paired with
+plain labels and units. Pending obligations are separate from actual charges. Snowflakes
+represent inventory; XP uses its own unit. Four mobile progress indicators use equal grid
+columns, touch-height controls and single-line icon/value content; detailed values remain
+in accessible popovers. Never communicate financial consequences by color alone.
+
+Classic and High Stakes share the established editor/drawer, bounded participant pagination
+and concise result rows. Put meaningful risk and explicit consent before joining; routine
+technical rules belong in Help. Preserve contextual errors, duplicate-submit guards and
+existing victory priority. Authoritative mutation snapshots and coalesced scoped accounting
+invalidation refresh header/Rewards; do not introduce a separate polling timer.
+
+## Final competition presentation (Phase 10.4)
+
+Place mode first, then compact Information, Competition rules, Ranking rewards and Invitations
+sections. Ranking reward inputs use three equal desktop columns, one column on mobile,
+with shared medal/snowflake icons and explicit place labels. Do not encode allocations in
+punctuation separators. Creation closes the form without opening another surface. Count
+the creator as a participant, never an invited friend.
+
+Group each penalty into one ledger entry with visible paid/pending totals. An aria-expanded
+button reveals payments with genuine five-row pagination and contextual loading/error
+feedback; preserve accounting records. Use current competition names with saved/unavailable
+fallbacks. Keep essential consent, risks and validation visible; put detailed accounting
+mechanics in Help. Apply the permanent copy principles in AGENTS.md to future interfaces.

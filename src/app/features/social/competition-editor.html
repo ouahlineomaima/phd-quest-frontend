@@ -18,97 +18,173 @@
       <p class="social-error" role="alert">{{ error() }}</p>
     }
     @if (!inviteOnly() && !persisted()) {
-      <div class="social-fields">
-        <label class="wide"
-          >Name<input
-            aria-label="Competition name"
-            required
-            maxlength="160"
-            [value]="fields().title"
-            [disabled]="busy()"
-            (input)="field('title', $any($event.target).value)" /></label
-        ><label class="wide"
-          >Description (optional)<textarea
-            aria-label="Competition description"
-            rows="2"
-            maxlength="2000"
-            [value]="fields().description"
-            [disabled]="busy()"
-            (input)="field('description', $any($event.target).value)"
-          ></textarea></label
-        ><label
-          ><span class="pq-field-label">Competition type</span
-          ><pq-select
-            label="Competition type"
-            [value]="fields().type"
-            [disabled]="busy()"
-            [options]="[
-              { value: 'race', label: 'Target race' },
-              { value: 'challenge', label: 'Score challenge' },
-            ]"
-            (changed)="field('type', $event)" /></label
-        ><label
-          ><span class="pq-field-label">Metric</span
-          ><pq-select
-            label="Competition metric"
-            [value]="fields().metric"
-            [disabled]="busy()"
-            [options]="metrics"
-            (changed)="metric($event)"
-        /></label>
-        @if (fields().type === 'race') {
-          <label
-            >Target ({{
-              fields().metric === 'focus'
-                ? 'measured seconds'
-                : fields().metric === 'streak'
-                  ? 'consecutive days'
-                  : fields().metric === 'xp'
-                    ? 'XP points'
-                    : 'count'
-            }})<input
-              type="number"
-              aria-label="Competition target"
-              required
-              min="1"
-              max="1000000000"
-              step="1"
-              [value]="fields().target"
-              [disabled]="busy()"
-              (input)="field('target', $any($event.target).value)"
-            />
-            @if (fields().metric === 'focus') {
-              <small class="support"
-                >60 seconds = 1 minute. Only finalized measured time counts.</small
-              >
-            }
-          </label>
-        }
+      @if (!competition() || competition()?.rewardPolicy) {
         <label
-          >Scheduled start<input
-            type="date"
-            aria-label="Scheduled start"
-            required
-            [value]="fields().startDate"
-            [disabled]="busy()"
-            (input)="field('startDate', $any($event.target).value)" /></label
-        ><label
-          >Deadline<input
-            type="date"
-            aria-label="Competition deadline"
-            required
-            [min]="fields().startDate"
-            [value]="fields().endDate"
-            [disabled]="busy()"
-            (input)="field('endDate', $any($event.target).value)"
-        /></label>
-        <div>
-          <p class="support">Fixed creator timezone</p>
-          <strong>{{ fields().timezone }}</strong>
-          <p class="support">Future start, 1–90 inclusive calendar days.</p>
+          >Mode<select
+            aria-label="Competition mode"
+            [disabled]="busy() || rulesLocked()"
+            [value]="fields().mode ?? 'classic'"
+            (change)="field('mode', $any($event.target).value)"
+          >
+            <option value="classic">Classic</option>
+            <option value="high-stakes">High Stakes</option>
+          </select></label
+        >
+      }
+      <section class="social-stack">
+        <h3>Information</h3>
+        <div class="social-fields">
+          <label class="wide"
+            >Name<input
+              aria-label="Competition name"
+              required
+              maxlength="160"
+              [value]="fields().title"
+              [disabled]="busy()"
+              (input)="field('title', $any($event.target).value)" /></label
+          ><label class="wide"
+            >Description (optional)<textarea
+              aria-label="Competition description"
+              rows="2"
+              maxlength="2000"
+              [value]="fields().description"
+              [disabled]="busy()"
+              (input)="field('description', $any($event.target).value)"
+            ></textarea>
+          </label>
         </div>
-      </div>
+      </section>
+      <section class="social-stack">
+        <h3>Competition rules</h3>
+        <div class="social-fields">
+          <label
+            ><span class="pq-field-label">Competition type</span
+            ><pq-select
+              label="Competition type"
+              [value]="fields().type"
+              [disabled]="busy() || rulesLocked()"
+              [options]="[
+                { value: 'race', label: 'Target race' },
+                { value: 'challenge', label: 'Score challenge' },
+              ]"
+              (changed)="field('type', $event)" /></label
+          ><label
+            ><span class="pq-field-label">Metric</span
+            ><pq-select
+              label="Competition metric"
+              [value]="fields().metric"
+              [disabled]="busy() || rulesLocked()"
+              [options]="metrics"
+              (changed)="metric($event)"
+          /></label>
+          @if (fields().type === 'race') {
+            <label
+              >Target ({{
+                fields().metric === 'focus'
+                  ? 'measured seconds'
+                  : fields().metric === 'streak'
+                    ? 'consecutive days'
+                    : fields().metric === 'xp'
+                      ? 'XP points'
+                      : 'count'
+              }})<input
+                type="number"
+                aria-label="Competition target"
+                required
+                min="1"
+                max="1000000000"
+                step="1"
+                [value]="fields().target"
+                [disabled]="busy() || rulesLocked()"
+                (input)="field('target', $any($event.target).value)"
+              />
+              @if (fields().metric === 'focus') {
+                <small class="support"
+                  >60 seconds = 1 minute. Only finalized measured time counts.</small
+                >
+              }
+            </label>
+          }
+          <label
+            >Scheduled start<input
+              type="date"
+              aria-label="Scheduled start"
+              required
+              [value]="fields().startDate"
+              [disabled]="busy() || rulesLocked()"
+              (input)="field('startDate', $any($event.target).value)" /></label
+          ><label
+            >Deadline<input
+              type="date"
+              aria-label="Competition deadline"
+              required
+              [min]="fields().startDate"
+              [value]="fields().endDate"
+              [disabled]="busy() || rulesLocked()"
+              (input)="field('endDate', $any($event.target).value)"
+          /></label>
+          <div>
+            <p class="support">Timezone</p>
+            <strong>{{ fields().timezone }}</strong>
+          </div>
+        </div>
+      </section>
+      <section class="social-stack">
+        <h3>Ranking rewards</h3>
+        <fieldset
+          aria-label="Ranking rewards"
+          class="ranking-reward-fields"
+          [disabled]="busy() || rulesLocked()"
+        >
+          @if (!competition() || competition()?.rewardPolicy) {
+            @for (position of [0, 1, 2]; track position) {
+              <label
+                ><span class="ranking-label"
+                  ><pq-icon name="medal" />{{ position + 1
+                  }}{{ position === 0 ? 'st' : position === 1 ? 'nd' : 'rd' }} place
+                  <pq-icon name="snowflake" /></span
+                ><input
+                  type="number"
+                  [attr.aria-label]="'Place ' + (position + 1) + ' Streak Freezes'"
+                  required
+                  min="0"
+                  max="6"
+                  step="1"
+                  [value]="fields().rewards?.[position] ?? 0"
+                  (input)="allocation(position, $any($event.target).value)"
+              /></label>
+            }
+            <p class="support wide">{{ rewardTotal() }} / 6 Streak Freezes allocated</p>
+            <p class="support wide">
+              Rewards require at least two participants to reach {{ minimumPerformance() }} each.
+            </p>
+          }
+        </fieldset>
+      </section>
+      @if (rulesLocked()) {
+        <p class="support">Rewards and scoring are locked.</p>
+      }
       <p class="social-notice">{{ condition() }}</p>
+      @if (!competition() && fields().mode === 'high-stakes') {
+        <div class="social-notice stakes-risk">
+          <strong>High Stakes</strong>
+          <p>At least four registered participants are required for rewards and penalties.</p>
+          @if (fields().lastPlacePenalty) {
+            <p>
+              Last place costs one Freeze, or 100 XP if none is available. Any unpaid XP comes from
+              future earnings.
+            </p>
+          }
+          <label class="check-option"
+            ><input
+              type="checkbox"
+              required
+              [checked]="fields().acceptHighStakes"
+              (change)="consent($any($event.target).checked)"
+            />I accept the High Stakes rules and consequences.</label
+          >
+        </div>
+      }
     }
     @if (inviteOnly() || !competition()) {
       <section class="social-stack">
@@ -135,13 +211,8 @@
           </p>
         }
         @if (selected().length) {
-          <p>
-            {{ selected().length }} selected friends will receive an invitation. Creation and each
-            invitation are separate confirmed operations; successful invitations remain saved if
-            another fails.
-          </p>
+          <p>{{ selected().length }} selected friends will receive an invitation.</p>
         }
-        <p>No XP or research progress is awarded by the competition itself.</p>
       </section>
     }
     @if (uncertain()) {

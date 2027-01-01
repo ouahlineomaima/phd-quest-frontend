@@ -1,6 +1,7 @@
 ﻿import { watchPlanningChanges } from '../weekly-plan/services/planning-api';
 import { Notification } from '../../shared/components/notification';
 import { ActivityWidget } from '../activity/activity-widget';
+import { ChallengeWidget } from '../challenges/challenge-widget';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -39,6 +40,7 @@ export type { DashboardData } from './dashboard.models';
   standalone: true,
   imports: [
     ActivityWidget,
+    ChallengeWidget,
     Notification,
     RouterLink,
     Badge,

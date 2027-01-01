@@ -19,7 +19,9 @@
         "test/domain-contract.test.cjs",
         "test/stage3/*.test.cjs",
         "test/realtime/*.test.cjs",
-        "test/notifications/*.test.cjs"
+        "test/notifications/*.test.cjs",
+        "test/design-system/challenge-rewards.test.cjs",
+        "test/design-system/competition-rewards.test.cjs"
       ]
     }
   },

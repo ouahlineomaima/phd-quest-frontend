@@ -48,6 +48,11 @@
   color: var(--accent);
   background: var(--accent-soft);
 }
+.freeze {
+  color: var(--accent);
+  background: var(--accent-soft);
+  text-decoration: none;
+}
 .level {
   color: var(--primary-text);
   background: var(--primary-soft);
@@ -173,11 +178,35 @@ dd {
 @media (max-width: 760px) {
   .indicators {
     justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .indicator {
     flex: 1;
     min-height: var(--control-touch);
     padding-inline: var(--space-8);
+    gap: var(--space-4);
+    font-size: var(--text-caption);
+    width: 100%;
+  }
+  .indicator > span,
+  .indicator .level-content {
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .indicator .level-content {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .indicator.level .mini-track {
+    display: none;
+  }
+  .indicator > pq-icon {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .detail-heading .icon-button {
     min-width: var(--control-touch);

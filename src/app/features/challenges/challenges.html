@@ -1,0 +1,521 @@
+<header class="challenge-heading">
+  <div>
+    <p class="eyebrow">Your next personal best</p>
+    <h1>Challenges</h1>
+    <p class="muted small">Build momentum, one challenge at a time.</p>
+  </div>
+  <button class="button primary small" [disabled]="!policy()" (click)="open()">
+    <pq-icon name="plus" />New challenge
+  </button>
+</header>
+<nav class="challenge-tabs" aria-label="Challenge sections">
+  @for (section of ['active', 'templates', 'history', 'rewards']; track section) {
+    <button
+      type="button"
+      [attr.aria-current]="tab() === section ? 'page' : null"
+      [disabled]="loading()"
+      (click)="choose(section)"
+    >
+      {{
+        section === 'active'
+          ? 'Active'
+          : section === 'templates'
+            ? 'Templates'
+            : section === 'history'
+              ? 'History'
+              : 'Rewards'
+      }}
+    </button>
+  }
+</nav>
+@if (error()) {
+  <p class="warning" role="alert">{{ error() }}</p>
+  <button class="button small" (click)="load()" [disabled]="loading()">Retry</button>
+}
+@if (tab() === 'templates') {
+  <div class="challenge-grid">
+    @for (template of policy()?.templates ?? []; track template.id) {
+      <pq-card
+        ><div class="template-symbol"><pq-icon [name]="icons[template.metric]" /></div>
+        <h2>{{ template.title }}</h2>
+        <p class="muted small">{{ template.target }} {{ labels[template.metric].toLowerCase() }}</p>
+        <button class="button small" (click)="open(undefined, template)">
+          Customize challenge
+        </button></pq-card
+      >
+    }
+  </div>
+} @else if (tab() === 'rewards') {
+  <pq-card>
+    <h2 class="reward-preview"><pq-icon name="snowflake" />Streak Freezes</h2>
+    <p class="freeze-balance" aria-live="polite">
+      {{ rewards()?.balance ?? '—' }} <span class="muted small">available</span>
+    </p>
+    @if (rewards()?.reconciliationPending) {
+      <p class="muted small" role="status">
+        Older protection is still being reconciled. Refresh to continue.
+      </p>
+      <button class="button small" (click)="load()" [disabled]="loading()">Refresh</button>
+    }
+    @if (rewards()?.pendingPenaltyXp) {
+      <p class="pending-obligation small" role="status">
+        {{ rewards()?.pendingPenaltyXp }} XP in pending High Stakes penalties
+      </p>
+    }
+    <div class="reward-history" [attr.aria-busy]="loading()">
+      @for (item of rewards()?.items ?? []; track item.id) {
+        <div class="reward-history-row" [attr.data-kind]="item.kind">
+          <pq-icon [name]="item.rewardType === 'xp' ? 'bolt' : 'snowflake'" />
+          <div>
+            <strong>
+              @if (item.kind === 'penalty') {
+                High Stakes penalty
+              } @else {
+                {{ item.amount > 0 ? '+' : '' }}{{ item.amount }}
+                {{
+                  item.rewardType === 'xp'
+                    ? 'XP'
+                    : item.amount === 1 || item.amount === -1
+                      ? 'Streak Freeze'
+                      : 'Streak Freezes'
+                }}
+                {{
+                  item.kind === 'reward-grant'
+                    ? 'earned'
+                    : item.kind === 'freeze-consumption'
+                      ? 'used'
+                      : item.kind === 'freeze-forfeiture'
+                        ? 'forfeited'
+                        : 'deducted'
+                }}
+              }
+            </strong>
+            @if (item.kind === 'penalty') {
+              <p class="small" [class.pending-obligation]="item.remainingXp">
+                {{ item.remainingXp ? item.remainingXp + ' XP pending' : 'Settled' }}
+              </p>
+              @if (item.paidFreeze) {
+                <p class="small forfeited">1 Streak Freeze forfeited</p>
+              }
+              @if (item.paidXp) {
+                <p class="small forfeited">{{ item.paidXp }} XP deducted</p>
+              }
+            }
+            <p class="muted small">{{ item.source }}</p>
+            @if (item.kind === 'penalty') {
+              <button
+                type="button"
+                class="text-link small"
+                [attr.aria-expanded]="expandedPenalty() === item.id"
+                [attr.aria-controls]="'payments-' + item.id"
+                (click)="togglePenalty(item.id)"
+              >
+                {{ expandedPenalty() === item.id ? 'Hide payments' : 'View payments' }}
+              </button>
+            }
+          </div>
+          <time class="muted small">{{ date(item.date ?? item.at.slice(0, 10)) }}</time>
+        </div>
+        @if (item.kind === 'penalty' && expandedPenalty() === item.id) {
+          <section
+            class="penalty-payments"
+            [id]="'payments-' + item.id"
+            aria-label="Penalty payments"
+            [attr.aria-busy]="paymentsBusy()"
+          >
+            @if (paymentsBusy()) {
+              <p class="muted small" role="status">Loading payments…</p>
+            }
+            @if (paymentsError()) {
+              <p class="warning small" role="alert">{{ paymentsError() }}</p>
+              <button class="button small" (click)="loadPayments()">Retry</button>
+            }
+            @for (payment of payments()?.items ?? []; track payment.id) {
+              <div class="payment-row small forfeited">
+                <span
+                  >{{ -payment.amount }}
+                  {{
+                    payment.rewardType === 'xp' ? 'XP deducted' : 'Streak Freeze forfeited'
+                  }}</span
+                ><time>{{ date(payment.at.slice(0, 10)) }}</time>
+              </div>
+            }
+            @if (!paymentsBusy() && !paymentsError() && !payments()?.items?.length) {
+              <p class="muted small">No payments yet.</p>
+            }
+            @if (payments(); as history) {
+              <pq-pagination
+                [total]="history.pagination.total"
+                [page]="history.pagination.page"
+                [size]="5"
+                [sizes]="[5]"
+                [disabled]="paymentsBusy()"
+                entity="payments"
+                (pageChanged)="loadPayments($event)"
+              />
+            }
+          </section>
+        }
+      } @empty {
+        @if (!loading() && !error()) {
+          <pq-empty-state
+            icon="snowflake"
+            title="Your rewards journey starts here"
+            message="Complete a Bronze, Silver or Gold challenge to earn Streak Freezes."
+          />
+        }
+      }
+    </div>
+    <pq-pagination
+      [total]="rewards()?.pagination?.total ?? 0"
+      [page]="page()"
+      [size]="size()"
+      [disabled]="loading()"
+      entity="reward records"
+      (pageChanged)="paginate($event)"
+      (sizeChanged)="resize($event)"
+    />
+  </pq-card>
+} @else {
+  @if (loading() && !data()) {
+    <pq-loading label="Loading challenges" />
+  }
+  <div class="challenge-grid" [attr.aria-busy]="loading()">
+    @for (row of data()?.items ?? []; track row.id) {
+      <article class="challenge-card" [attr.data-tier]="row.tier">
+        <div class="row spread">
+          <span class="challenge-tier" [attr.data-tier]="row.tier"
+            ><pq-icon [name]="row.tier === 'personal' ? 'flag' : 'medal'" />{{ row.tier }}</span
+          ><span class="status-label" [attr.data-status]="row.status">{{ row.status }}</span>
+          @if ((row.status === 'active' || row.status === 'upcoming') && !row.restored) {
+            <pq-action-menu
+              [label]="'Actions for ' + row.title"
+              [actions]="actions(row)"
+              (chosen)="action(row, $event)"
+            />
+          }
+        </div>
+        <h2>{{ row.title }}</h2>
+        @if (row.description) {
+          <p class="muted small description">{{ row.description }}</p>
+        }
+        <div class="challenge-counter">
+          <pq-icon class="metric-icon" [name]="icons[row.metric]" />
+          @if (simpleManual(row)) {
+            <strong class="simple-counter">{{
+              row.status === 'completed' ? 'Completed' : 'Not completed'
+            }}</strong>
+          } @else {
+            <strong>{{ amount(row.progress) }}</strong><span class="muted">
+              / {{ amount(row.target) }}</span
+            >
+          }
+          <small>{{
+            row.metric === 'manual'
+              ? row.manualMode === 'measurable'
+                ? row.manualUnit
+                : 'Simple completion'
+              : labels[row.metric]
+          }}</small>
+        </div>
+        @if (!simpleManual(row)) {
+          <pq-progress
+            [value]="(row.progress / row.target) * 100"
+            [label]="row.title + ' progress'"
+          />
+        }
+        <div class="deadline-row small">
+          <span
+            ><pq-icon name="calendar" />{{ date(row.startDate) }} – {{ date(row.deadline) }}</span
+          ><span [class.warning]="row.status === 'expired'">{{
+            row.status === 'completed'
+              ? 'Finished'
+              : row.status === 'cancelled'
+                ? 'Cancelled'
+                : deadline(row)
+          }}</span>
+        </div>
+        @if (row.prospectiveFreezes) {
+          <p class="reward-preview small">
+            <pq-icon name="snowflake" />{{ row.prospectiveFreezes }} Streak
+            {{ row.prospectiveFreezes === 1 ? 'Freeze' : 'Freezes' }}
+            {{ row.earnedFreezes ? 'earned' : 'on completion' }}
+          </p>
+        }
+        @if (row.personalReward) {
+          <p class="personal-reward small"><pq-icon name="gift" />{{ row.personalReward }}</p>
+        }
+        @if (row.restored) {
+          <p class="muted small">Restored history · no functional reward eligibility</p>
+        }
+      </article>
+    } @empty {
+      @if (!loading() && !error()) {
+        <pq-empty-state
+          icon="flag"
+          [title]="
+            tab() === 'history' ? 'Your story is still unfolding' : 'Choose your next challenge'
+          "
+          [message]="
+            tab() === 'history'
+              ? 'Completed, expired and cancelled challenges will stay here.'
+              : 'Start with a template or set a personal target.'
+          "
+          ><button class="button small" (click)="choose('templates')">
+            Explore templates
+          </button></pq-empty-state
+        >
+      }
+    }
+  </div>
+  <pq-pagination
+    [total]="data()?.pagination?.total ?? 0"
+    [page]="page()"
+    [size]="size()"
+    [disabled]="loading()"
+    entity="challenges"
+    (pageChanged)="paginate($event)"
+    (sizeChanged)="resize($event)"
+  />
+}
+<dialog #editor class="pq-modal" aria-labelledby="challenge-editor-title" (cancel)="close($event)">
+  <header class="pq-modal-header">
+    <h2 id="challenge-editor-title">{{ editing() ? 'Edit challenge' : 'New challenge' }}</h2>
+    <button
+      class="icon-button"
+      aria-label="Close challenge editor"
+      [disabled]="busy()"
+      (click)="close()"
+    >
+      <pq-icon name="close" />
+    </button>
+  </header>
+  <form id="challenge-form" class="pq-modal-form" pqFormValidation (submit)="submit($event)">
+    <div class="pq-modal-body stack compact-form">
+      @if (formError()) {
+        <p class="warning" role="alert">{{ formError() }}</p>
+      }
+      <fieldset class="stack" [disabled]="busy()">
+        <label
+          >Title<input
+            autofocus
+            required
+            maxlength="160"
+            name="title"
+            [value]="draft().title"
+            (input)="field('title', $any($event.target).value)" /></label
+        ><label
+          >Description <span class="muted small">optional</span
+          ><textarea
+            maxlength="2000"
+            rows="2"
+            name="description"
+            [value]="draft().description"
+            (input)="field('description', $any($event.target).value)"
+          ></textarea>
+        </label>
+        <div class="field-pair">
+          <label
+            >Metric<select
+              aria-label="Metric"
+              name="metric"
+              [disabled]="editing()?.locked ?? false"
+              [value]="draft().metric"
+              (change)="field('metric', $any($event.target).value)"
+            >
+              @for (metric of metrics; track metric) {
+                <option [value]="metric">{{ labels[metric] }}</option>
+              }
+            </select></label
+          >
+          @if (draft().metric === 'manual') {
+            <label
+              >Tracking mode<select
+                aria-label="Tracking mode"
+                name="manualMode"
+                [value]="draft().manualMode ?? 'simple'"
+                (change)="field('manualMode', $any($event.target).value)"
+              >
+                <option value="simple">Simple completion</option>
+                <option value="measurable">Measurable progress</option>
+              </select></label
+            >
+          } @else {
+            <label
+              >Target<input
+                required
+                type="number"
+                [min]="draft().metric === 'manual' ? 0 : draft().metric === 'focus' ? 0.01 : 1"
+                max="10000"
+                [step]="draft().metric === 'manual' ? 'any' : draft().metric === 'focus' ? 0.01 : 1"
+                name="target"
+                [disabled]="editing()?.locked ?? false"
+                [value]="draft().target"
+                (input)="field('target', +$any($event.target).value)"
+            /></label>
+          }
+        </div>
+        @if (draft().metric === 'manual') {
+          @if (draft().manualMode === 'measurable') {
+            <div class="field-pair">
+              <label
+                >Target<input
+                  required
+                  type="number"
+                  name="target"
+                  min="0"
+                  max="10000"
+                  step="any"
+                  [value]="draft().target"
+                  (input)="field('target', +$any($event.target).value)"
+              /></label>
+              <label
+                >Unit<input
+                  required
+                  name="manualUnit"
+                  maxlength="40"
+                  placeholder="papers, chapters, exercises…"
+                  [value]="draft().manualUnit ?? ''"
+                  (input)="field('manualUnit', $any($event.target).value)"
+              /></label>
+            </div>
+          }
+          @if (editing()?.manualLegacy) {
+            <p class="muted small">Existing unitless history is preserved.</p>
+          }
+        }
+        <div class="field-pair">
+          <label
+            >Start date<input
+              required
+              type="date"
+              name="startDate"
+              [disabled]="editing()?.locked ?? false"
+              [value]="draft().startDate"
+              (input)="field('startDate', $any($event.target).value)" /></label
+          ><label
+            >Deadline<input
+              required
+              type="date"
+              name="deadline"
+              [min]="draft().startDate"
+              [disabled]="editing()?.locked ?? false"
+              [value]="draft().deadline"
+              (input)="field('deadline', $any($event.target).value)"
+          /></label>
+        </div>
+        <p class="muted small">Dates use {{ policy()?.timezone }}.</p>
+        <label
+          >Personal reward <span class="muted small">optional</span
+          ><input
+            maxlength="300"
+            name="personalReward"
+            placeholder="A favourite book, a day trip…"
+            [value]="draft().personalReward"
+            (input)="field('personalReward', $any($event.target).value)"
+        /></label>
+      </fieldset>
+      <div class="eligibility-preview" aria-live="polite">
+        <strong>{{ preview().tier }} challenge</strong
+        ><span>
+          @if (preview().freezes) {
+            <pq-icon name="snowflake" />{{ preview().freezes }} Streak
+            {{ preview().freezes === 1 ? 'Freeze' : 'Freezes' }} on completion
+          } @else {
+            No functional reward
+          }
+        </span>
+        @if (preview().next) {
+          <small class="muted"
+            >Next tier at {{ preview().next }} {{ labels[draft().metric].toLowerCase() }}</small
+          >
+        }
+      </div>
+      @if (editing()?.locked) {
+        <p class="muted small">Metric, target and dates are locked for this active challenge.</p>
+      }
+    </div>
+    <footer class="pq-modal-footer">
+      <button type="button" class="button" [disabled]="busy()" (click)="close()">Cancel</button
+      ><button class="button primary" [disabled]="busy() || blocked()" [attr.aria-busy]="busy()">
+        {{ busy() ? 'Saving…' : editing() ? 'Save changes' : 'Create challenge' }}
+      </button>
+    </footer>
+  </form>
+</dialog>
+<dialog
+  #progressEditor
+  class="pq-modal"
+  aria-labelledby="challenge-progress-title"
+  (cancel)="closeProgress($event)"
+>
+  <header class="pq-modal-header"><h2 id="challenge-progress-title">Update progress</h2></header>
+  <form
+    class="pq-modal-form"
+    pqFormValidation
+    #progressValidation="pqFormValidation"
+    (submit)="saveProgress($event)"
+  >
+    <div class="pq-modal-body stack compact-form">
+      <p>{{ progressRow()?.title }}</p>
+      <label
+        >Current progress ({{ progressRow()?.manualUnit }})<input
+          autofocus
+          required
+          type="number"
+          name="progress"
+          min="0"
+          [max]="progressRow()?.target ?? 0"
+          step="any"
+          [value]="progressValue()"
+          [disabled]="busy()"
+          (input)="progressValue.set(+$any($event.target).value)"
+      /></label>
+      <p class="muted small">Target: {{ progressRow()?.target }} {{ progressRow()?.manualUnit }}</p>
+      @if (formError()) {
+        <p class="warning" role="alert">{{ formError() }}</p>
+      }
+    </div>
+    <footer class="pq-modal-footer">
+      <button type="button" class="button" [disabled]="busy()" (click)="closeProgress()">
+        Cancel</button
+      ><button class="button primary" [disabled]="busy() || blocked()">
+        {{ busy() ? 'Saving…' : 'Save progress' }}
+      </button>
+    </footer>
+  </form>
+</dialog>
+<dialog
+  #confirmation
+  class="pq-modal"
+  aria-labelledby="challenge-confirm-title"
+  (cancel)="closeConfirmation($event)"
+>
+  <header class="pq-modal-header">
+    <h2 id="challenge-confirm-title">
+      {{ confirming()?.action === 'complete' ? 'Complete challenge' : 'Cancel challenge' }}
+    </h2>
+  </header>
+  <div class="pq-modal-body">
+    <p>
+      {{ confirming()?.action === 'complete' ? 'Mark' : 'Cancel' }} “{{
+        confirming()?.row?.title
+      }}”{{ confirming()?.action === 'complete' ? ' as completed?' : '?' }}
+    </p>
+    @if (formError()) {
+      <p class="warning" role="alert">{{ formError() }}</p>
+    }
+  </div>
+  <footer class="pq-modal-footer">
+    <button class="button" [disabled]="busy()" (click)="closeConfirmation()">Keep editing</button
+    ><button class="button primary" [disabled]="busy() || blocked()" (click)="confirm()">
+      {{
+        busy()
+          ? 'Saving…'
+          : confirming()?.action === 'complete'
+            ? 'Complete challenge'
+            : 'Cancel challenge'
+      }}
+    </button>
+  </footer>
+</dialog>

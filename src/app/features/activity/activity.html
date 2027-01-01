@@ -36,6 +36,7 @@
           type="button"
           class="week-day"
           [class.qualifying]="day.streakEligible === true"
+          [class.protected]="day.streakProtected"
           [class.selected]="selectedDate() === day.date"
           [attr.data-period]="day.period"
           [attr.aria-label]="dayLabel(day)"
@@ -43,7 +44,7 @@
           (click)="selectDate(day.date)"
         >
           <span>{{ weekdays[i] }}</span><pq-icon
-            [name]="day.streakEligible ? 'flame' : 'circle'"
+            [name]="day.streakProtected ? 'snowflake' : day.streakEligible ? 'flame' : 'circle'"
           /><span>{{ +day.date.slice(8) }}</span>
         </button>
       }
@@ -215,6 +216,7 @@
             type="button"
             class="calendar-day"
             [class.qualifying]="day.streakEligible === true"
+            [class.protected]="day.streakProtected"
             [class.selected]="selectedDate() === day.date"
             [class.today]="day.date === today()"
             [attr.data-date]="day.date"
@@ -225,7 +227,7 @@
             (click)="selectDate(day.date)"
           >
             <span>{{ +day.date.slice(8) }}</span><pq-icon
-              [name]="day.streakEligible ? 'flame' : 'circle'"
+              [name]="day.streakProtected ? 'snowflake' : day.streakEligible ? 'flame' : 'circle'"
             />
           </button>
         }
@@ -233,6 +235,7 @@
     </div>
     <div class="calendar-legend" aria-label="Calendar states">
       <span><pq-icon name="flame" />Qualifying</span>
+      <span><pq-icon name="snowflake" />Protected</span>
       <span><pq-icon name="circle" />Inactive</span>
       <span><i data-period="no-history" aria-hidden="true"></i>Unavailable</span>
       <span><i data-period="future" aria-hidden="true"></i>Future</span>
@@ -274,7 +277,15 @@
             </div>
             <div>
               <dt>Streak eligibility</dt>
-              <dd>{{ value.day.streakEligible ? 'Qualifying activity' : 'Not recorded' }}</dd>
+              <dd>
+                {{
+                  value.day.streakProtected
+                    ? 'Protected by a Streak Freeze'
+                    : value.day.streakEligible
+                      ? 'Qualifying activity'
+                      : 'Not recorded'
+                }}
+              </dd>
             </div>
           </dl>
           @if (totals.goalValidations || totals.checkpointValidations) {

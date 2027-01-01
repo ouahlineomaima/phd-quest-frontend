@@ -3,6 +3,12 @@
   min-width: 0;
   line-height: 1.55;
 }
+.calendar-day.protected,
+.streak-week .protected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .activity-header {
   margin-bottom: var(--space-24);
 }

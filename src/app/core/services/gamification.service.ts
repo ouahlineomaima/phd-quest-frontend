@@ -5,7 +5,13 @@ import type { Subscription } from 'rxjs';
 import { timeout } from 'rxjs';
 import { calendarDate, nextDateBoundary } from './gamification-calendar';
 import { SyncRecovery } from './sync-recovery';
+import { PresentationContext } from './presentation-context';
 export interface GamificationSummary {
+  freezeBalance?: number;
+  earnedXp?: number;
+  xpDeductions?: number;
+  pendingPenaltyXp?: number;
+  progressionXp?: number;
   totalXp: number;
   playerLevel: number;
   xpIntoLevel: number;
@@ -39,6 +45,8 @@ export class GamificationState {
   private readonly recovery = inject(SyncRecovery);
   private request?: Subscription;
   private confirmedAt = 0;
+  private refreshQueued = false;
+  private refreshAfterRead = false;
   readonly summary = signal<GamificationSummary | null>(null);
   readonly loading = signal(false);
   readonly error = signal(false);
@@ -47,6 +55,13 @@ export class GamificationState {
     return summary ? streakStatus(summary) : null;
   });
   constructor() {
+    const presentation = inject(PresentationContext);
+    presentation.committed
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.queueRefresh());
+    presentation.accountingChanged
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.queueRefresh());
     this.destroyRef.onDestroy(() => {
       this.request?.unsubscribe();
       this.summary.set(null);
@@ -92,6 +107,10 @@ export class GamificationState {
     this.confirmedAt = Date.now();
     this.loading.set(false);
     this.error.set(false);
+    if (this.refreshAfterRead) {
+      this.refreshAfterRead = false;
+      this.queueRefresh();
+    }
   }
   refresh() {
     this.request?.unsubscribe();
@@ -107,11 +126,27 @@ export class GamificationState {
           this.summary.set(summary);
           this.confirmedAt = Date.now();
           this.loading.set(false);
+          if (this.refreshAfterRead) {
+            this.refreshAfterRead = false;
+            this.queueRefresh();
+          }
         },
         error: () => {
           this.error.set(true);
           this.loading.set(false);
         },
       });
+  }
+  private queueRefresh() {
+    if (this.loading()) {
+      this.refreshAfterRead = true;
+      return;
+    }
+    if (this.refreshQueued) return;
+    this.refreshQueued = true;
+    queueMicrotask(() => {
+      this.refreshQueued = false;
+      if (!this.destroyRef.destroyed) this.refresh();
+    });
   }
 }

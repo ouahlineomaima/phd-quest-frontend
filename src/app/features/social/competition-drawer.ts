@@ -18,6 +18,8 @@ import { objective, scoreValue, competitionDates, reasonLabel } from './social.m
 import { SectionTabs } from '../../shared/components/section-tabs';
 import { Badge, Loading, Progress } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
+import { Pagination } from '../../shared/components/pagination';
+import { RouterLink } from '@angular/router';
 import { ToastService } from '../../core/services/toast.service';
 import { researchErrorDetails } from '../../core/services/research-api';
 import { RefreshSnapshot, setChanged, accessRevoked } from './silent-refresh';
@@ -32,6 +34,8 @@ import { RefreshSnapshot, setChanged, accessRevoked } from './silent-refresh';
     Loading,
     Progress,
     Icon,
+    Pagination,
+    RouterLink,
   ],
   templateUrl: './competition-drawer.html',
   styleUrl: './social.scss',
@@ -43,6 +47,8 @@ export class CompetitionDrawer {
   private destroy = inject(DestroyRef);
   private toast = inject(ToastService);
   readonly record = signal<Competition | null>(null);
+  readonly participantPage = signal(1);
+  readonly participantSize = signal(20);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly tab = signal('overview');
@@ -64,13 +70,15 @@ export class CompetitionDrawer {
   constructor() {
     effect((cleanup) => {
       this.data.revision();
+      const participantPage = this.participantPage(),
+        participantSize = this.participantSize();
       const epoch = this.data.epoch;
       let initial = this.snapshot.begin(this.id());
       this.loading.set(initial);
       const id = this.id();
       const polling = this.data.watch(
         'competition:' + id,
-        () => this.data.competition(id),
+        () => this.data.competition(id, participantPage, participantSize),
         (r) => {
           if (epoch !== this.data.epoch) return;
           this.snapshot.accept();
@@ -98,7 +106,7 @@ export class CompetitionDrawer {
     if (!row || !action || this.busy()) return;
     this.busy.set(true);
     this.data
-      .competitionAction(row, action)
+      .competitionAction(row, action, action === 'accept' && row.mode === 'high-stakes')
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: () => {
@@ -123,6 +131,24 @@ export class CompetitionDrawer {
         },
       });
   }
+  confirmationMessage() {
+    const c = this.record();
+    if (!c) return '';
+    const action = this.confirm();
+    if (action === 'accept' && c.mode === 'high-stakes')
+      return c.rewardPolicy?.lastPlacePenalty
+        ? 'Accept High Stakes? Last place costs one Streak Freeze, or 100 XP if none is available. Unpaid XP is deducted from future earnings.'
+        : 'Accept this High Stakes competition and its declared rewards?';
+    if (action === 'withdraw')
+      return c.mode === 'high-stakes' && c.state === 'active'
+        ? 'Leave this competition? You remain eligible for the final High Stakes penalty.'
+        : c.state === 'scheduled' && c.permittedActions.edit
+          ? 'Leaving cancels this competition for everyone.'
+          : 'Leave this competition and forfeit eligibility to win?';
+    return action === 'cancel'
+      ? 'Cancel this scheduled competition for everyone?'
+      : 'Confirm your response to this invitation.';
+  }
   reconcile() {
     const row = this.record();
     if (!row || this.busy()) return;
@@ -143,6 +169,7 @@ export class CompetitionDrawer {
     this.confirm.set(action);
   }
   actionLabel(action: string) {
+    if (action === 'accept' && this.record()?.mode === 'high-stakes') return 'Accept High Stakes';
     return (
       {
         accept: 'Accept invitation',
