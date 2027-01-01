@@ -45,6 +45,82 @@
     </nav></pq-card
   >
   <div class="stack help-prose">
+    <section data-help-topic id="challenges-guide" [hidden]="!visible('challenges-guide')">
+      <pq-card
+        ><h2>Personal challenges</h2>
+        <p>
+          Open Progress → Challenges. Start with a template or create a custom challenge; choose a
+          metric, tracking mode or target, start date and deadline. Add an optional description or a
+          personal reward.
+        </p>
+        <p>
+          Active includes upcoming challenges. Tracked challenges complete when recorded progress
+          reaches the target. Manual challenges require your explicit Complete action and never
+          grant functional rewards. History keeps completed, expired and cancelled challenges.
+        </p>
+        <p>
+          Manual tracking offers Simple completion, with no target or unit, or Measurable progress.
+          For measurable challenges, enter a positive target and your own unit, such as papers or
+          chapters. Use Update progress from the challenge menu, then Complete challenge when the
+          target is reached. Existing unitless challenges keep their history and explicit
+          completion.
+        </p>
+        <p>
+          Upcoming cards show when they start. Bronze, Silver and Gold medals identify tiers;
+          snowflakes identify Streak Freeze rewards. Completing a challenge during an action uses
+          your celebration preferences. Reloading or catching up historical activity does not replay
+          celebrations.
+        </p>
+        <details>
+          <summary>Tiers and tracking</summary>
+          <p>
+            The form shows Personal, Bronze, Silver or Gold, Streak Freezes earned on completion and
+            the next threshold. Below Bronze, challenges are Personal. Only one eligible challenge
+            per metric may cover overlapping dates. Metric, target and dates lock when an eligible
+            challenge activates.
+          </p>
+          <p>
+            Targets for Bronze / Silver / Gold: tasks 20 / 50 / 100; Focus hours 10 / 25 / 50; XP
+            200 / 500 / 1000; consecutive active days 14 / 30 / 60; goals 5 / 12 / 25; checkpoints 3
+            / 6 / 12. Bronze, Silver and Gold earn 1 / 2 / 3 Streak Freezes. Personal and manual
+            challenges earn none.
+          </p>
+          <p>
+            Only first completions/validations and recorded XP within the dates count. Focus uses
+            measured completed sessions fully contained in the period, including independent
+            research; breaks and manual task time do not count. Active days follow existing
+            task-based streak eligibility; protected-only days do not count. Reopening/revalidation
+            does not add progress again. Dates use the timezone shown in the form.
+          </p>
+        </details>
+        <details>
+          <summary>Rewards, streak protection and backups</summary>
+          <p>
+            Research backups preserve challenge history. Restored unfinished challenges are
+            cancelled, and restored history cannot grant functional rewards. Eligibility and
+            delivery-control evidence require a full operational backup. Research-only restoration
+            cannot restore spent Freezes or grant rewards again.
+          </p>
+          <p>
+            Open Rewards, or the snowflake beside your streak, to see your balance and paginated
+            history. Freezes have no inventory limit or expiry. One Freeze automatically protects
+            each closed missed day while a streak exists, until inventory runs out. An ongoing or
+            active day never consumes a Freeze. A protected day preserves your count without
+            increasing it; the next qualifying day continues it. Blue snowflakes identify protected
+            days in Activity. They do not count as research activity or consecutive active days for
+            challenges.
+          </p>
+          <p>
+            Protection catches up when you return; it does not require keeping a tab open. A reward
+            becomes usable when issued, so it cannot repair earlier missed days. Previously
+            completed eligible challenges are reconciled without replaying celebrations. Consumption
+            is recorded in notification history according to milestone notification preferences.
+            Long catch-up work is bounded; Rewards shows a Refresh action if more remains.
+          </p>
+        </details></pq-card
+      >
+    </section>
+
     @if (search().trim() && !results().length) {
       <pq-card
         ><h2>No matching help</h2>
@@ -820,21 +896,19 @@
           <p>
             Create a Target race (first to a positive target) or Score challenge (highest positive
             score at the deadline). The creator automatically participates and can invite accepted
-            friends. At least two accepted participants are required at the start; at most twenty
-            invitations/participants are recorded. Choose future dates lasting 1–90 inclusive
-            calendar days. The creator's displayed timezone is captured and fixed. Focus targets use
-            measured seconds; 6000 seconds is100 minutes.
+            friends. At least two accepted participants are required at the start. Choose future
+            dates lasting 1–90 inclusive calendar days. The creator's displayed timezone is captured
+            and fixed. Focus targets use measured seconds; 6000 seconds is100 minutes.
           </p>
           <p>
-            Before the start, the creator can edit, invite or cancel. Changes to scoring rules,
-            targets or dates renew invitations and invalidate previous invitee acceptances; accept
-            the current rules explicitly. Metadata-only edits preserve acceptance. No late joining.
-            Leave competition stops your future scoring and forfeits eligibility to win, while
-            keeping participation history and all research activity, XP and progress. A creator
-            leaving before the start cancels it for everyone. A creator may leave an active
-            competition without cancelling it when at least two accepted participants remain; fewer
-            than two cancels it. Cancel competition is a separate action for everyone before the
-            start. Actions appear above the drawer tabs.
+            Before the start, the creator can edit the title and description, invite or cancel.
+            Rewards, metric, target and dates lock when participation begins, including the
+            creator's participation. Legacy competitions retain their previous rules and never
+            acquire rewards or penalties. No late joining. Leaving Classic stops future scoring and
+            forfeits ranking; fewer than two remaining participants cancels it. Leaving High Stakes
+            after the start retains scoring and final settlement eligibility, without an immediate
+            charge. Leaving before the start has no penalty; a creator leaving then cancels it for
+            everyone.
           </p>
           <p>
             The drawer has Overview, Leaderboard and Participants tabs. Scheduled accepted
@@ -851,6 +925,53 @@
             remaining invitations. Active score challenges compare your score against the current
             leader; these bars are comparisons, not target completion percentages. Zero scores and
             tied leaders are shown explicitly.
+          </p>
+          <h3>Classic and High Stakes rewards</h3>
+          <p>
+            Classic is the default and has no penalty. Configure whole Streak Freezes for the top
+            three positions, up to six in total. Rewards are system-funded. At least two
+            participants must each reach the minimum: 20 completed tasks, 10 measured Focus hours,
+            200 earned XP, 14 consecutive active days or 5 validated goals. These are the current
+            thresholds; the competition captures its policy when created. Protected-only days never
+            count.
+          </p>
+          <p>
+            Tied positions share the allocations for their occupied ranks in whole Freezes;
+            indivisible remainders are waived. Below-threshold participants receive no reward.
+            All-participant ties, cancellation, insufficient participation or a race without a
+            target winner void financial settlement. Forfeited Freezes are never redistributed.
+            Large competitions finish in bounded batches; pending settlement is not a final reward
+            result.
+          </p>
+          <p>
+            High Stakes additionally requires four registered participants and explicit acceptance
+            before joining. New High Stakes competitions include a one-Freeze last-place penalty;
+            zero activity can place last. A tied last place waives that one-Freeze penalty. The
+            penalty takes precedence if someone also occupies a rewarded rank. No inventory is
+            reserved and no minimum balance is required.
+          </p>
+          <p>
+            Existing competitions keep their original agreement, including older High Stakes
+            competitions without a penalty. The creator is a participant, not an invited friend.
+            Creation closes the form and refreshes the list; open details when needed.
+          </p>
+          <p>
+            A penalty first takes one available Freeze, otherwise up to 100 available XP. Unpaid
+            amounts remain visible in Rewards and settle oldest first from future earnings. A wholly
+            unpaid penalty can use a future Freeze; after any XP payment its remainder is XP-only.
+            There is no interest or expiry. Balances never become negative. Automatic streak
+            protection continues to use its existing rules.
+          </p>
+          <p>
+            The header shows available XP after deductions. Player levels retain their attained
+            progression. Research statistics, achievements, personal challenges and competition
+            scoring continue to use original earned XP. Penalties never change research history,
+            task completion or roadmap progress. Rewards history distinguishes earned, used and
+            forfeited Freezes, XP deductions and pending obligations. Each penalty appears once;
+            expand View payments for its paginated deductions. Competition names reflect their
+            current title when available, with a saved title or unavailable label as fallback.
+            Research-only restoration cannot erase debts, reverse deductions or reissue rewards;
+            full operational recovery requires the accounting records as well.
           </p>
           <p>
             Competitive Focus counts proven running intervals only after finalization within the

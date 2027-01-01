@@ -2,12 +2,13 @@ import { Notification } from '../../shared/components/notification';
 import { Component, inject, output, signal, viewChild } from '@angular/core';
 import { Icon } from '../../shared/components/icon/icon';
 import { Popover } from '../../shared/components/popover';
+import { RouterLink } from '@angular/router';
 import { GamificationState } from '../services/gamification.service';
 
 type Indicator = 'streak' | 'xp' | 'level';
 @Component({
   selector: 'pq-gamification-header',
-  imports: [Notification, Icon, Popover],
+  imports: [Notification, Icon, Popover, RouterLink],
   templateUrl: './gamification-header.html',
   styleUrl: './gamification-header.scss',
 })

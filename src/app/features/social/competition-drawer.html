@@ -24,18 +24,65 @@
           c.type === 'race' ? 'Target race' : 'Score challenge'
         }}</span
         ><span class="social-pill"
-          >{{ c.acceptedCount }} accepted / {{ c.participantCount }} invited</span
+          >{{ c.acceptedCount }}
+          {{ c.acceptedCount === 1 ? 'participant' : 'participants' }} &middot;
+          {{ c.invitationCount ?? 0 }} invited</span
         >
       </div>
+      <span class="social-pill" [class.stakes-risk]="c.mode === 'high-stakes'">{{
+        c.mode === 'high-stakes' ? 'High Stakes' : 'Classic'
+      }}</span>
+      @if (c.rewardPolicy) {
+        <div class="social-notice">
+          <strong>Streak Freeze rewards</strong>
+          <div class="ranking-rewards" aria-label="Ranking rewards">
+            @for (position of [0, 1, 2]; track position) {
+              <span class="ranking-label"
+                ><pq-icon name="medal" />{{ ['1st', '2nd', '3rd'][position] }} place
+                <pq-icon name="snowflake" />{{ c.rewardPolicy.allocations[position] }}</span
+              >
+            }
+          </div>
+          <p class="support">
+            Minimum performance: {{ value(c.rewardPolicy.minimum, c.metric) }} each, with two
+            qualifying participants.
+          </p>
+          @if (c.mode === 'high-stakes') {
+            <p class="stakes-risk">
+              At least four registered participants required.
+              {{
+                c.rewardPolicy.lastPlacePenalty
+                  ? 'Last place: one Freeze, or 100 XP if none is available. Unpaid XP comes from future earnings.'
+                  : 'No last-place penalty.'
+              }}
+            </p>
+          }
+        </div>
+      }
+      @if (c.currentUser.rewardResult; as result) {
+        <div class="social-row reward-result">
+          @if (result.freezesEarned) {
+            <span class="reward-earned">+{{ result.freezesEarned }} Freezes earned</span>
+          }
+          @if (result.freezesForfeited) {
+            <span class="stakes-risk">1 Freeze forfeited</span>
+          }
+          @if (result.xpDeducted) {
+            <span class="stakes-risk">{{ result.xpDeducted }} XP deducted</span>
+          }
+          @if (result.pendingXp) {
+            <a routerLink="/app/challenges" [queryParams]="{ tab: 'rewards' }" class="text-link"
+              >View penalty status</a
+            >
+          }
+        </div>
+      }
       <h3>{{ objective(c) }}</h3>
       <p class="support">{{ dates(c) }} · {{ c.timezone }}</p>
       @if (c.settlementPending) {
         <div class="social-notice">
-          <strong>Synchronizing lifecycle</strong>
-          <p>
-            Scores are provisional until finalization. Winners will be shown only after the saved
-            result is confirmed.
-          </p>
+          <strong>Finalizing results</strong>
+          <p>Final results are being saved.</p>
           <button class="button small" [disabled]="busy()" (click)="reconcile()">
             Check finalization
           </button>
@@ -122,11 +169,6 @@
               </dd>
             </div>
           </dl>
-          <p class="support">
-            Only prospective, server-observed activity counts. Finalized measured Focus excludes
-            breaks, discarded time and manual duration corrections. Equal authoritative
-            scores/timestamps can share a rank or victory.
-          </p>
         }
         @if (tab() === 'leaderboard') {
           @if (c.state === 'scheduled') {
@@ -156,6 +198,23 @@
                   </div>
                   <strong>{{ value(p.score, c.metric) }}</strong>
                 </div>
+                @if (p.rewardResult; as reward) {
+                  @if (reward.freezesEarned) {
+                    <p class="reward-earned">
+                      <pq-icon name="snowflake" /> {{ reward.freezesEarned }} earned
+                    </p>
+                  }
+                  @if (reward.freezesForfeited) {
+                    <p class="stakes-warning">1 Freeze forfeited</p>
+                  }
+                  @if (p.userId === me() && (reward.xpDeducted || reward.pendingXp)) {
+                    <p class="stakes-warning">
+                      {{ reward.xpDeducted }} XP deducted{{
+                        reward.pendingXp ? ' ? ' + reward.pendingXp + ' XP pending' : ''
+                      }}
+                    </p>
+                  }
+                }
                 @if (c.type === 'race') {
                   <div class="social-progress">
                     <span>{{ value(p.score, c.metric) }} / {{ value(c.target, c.metric) }}</span
@@ -190,12 +249,19 @@
               </div>
             </article>
           }
-          <p class="support">
-            Participation does not grant access to private researcher profiles or research records.
-            Removing a friendship preserves existing participation.
-          </p>
         }
       </section>
+      @if (c.participantPagination && tab() !== 'overview') {
+        <pq-pagination
+          [total]="c.participantPagination.total"
+          [page]="participantPage()"
+          [size]="participantSize()"
+          [disabled]="loading()"
+          entity="participants"
+          (pageChanged)="participantPage.set($event)"
+          (sizeChanged)="participantSize.set($event); participantPage.set(1)"
+        />
+      }
     </div>
   }
   <div dialog-actions>
@@ -215,13 +281,7 @@
     [title]="actionLabel(confirm())"
     [action]="actionLabel(confirm())"
     [danger]="confirm() !== 'accept'"
-    [message]="
-      confirm() === 'withdraw'
-        ? 'Leaving stops your future competition scoring and forfeits eligibility to win. Participation history is preserved; research activity, XP and progress are unaffected. If the creator leaves before the start, the competition is cancelled for everyone. During an active competition, the creator may leave without cancelling it if at least two accepted participants remain; fewer than two cancels it.'
-        : confirm() === 'cancel'
-          ? 'This cancels the scheduled competition for all invited participants.'
-          : 'Confirm your response to the current competition rules.'
-    "
+    [message]="confirmationMessage()"
     [busy]="busy()"
     [error]="actionError()"
     (closed)="confirm.set('')"

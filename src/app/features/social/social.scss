@@ -2,6 +2,22 @@
   display: block;
   min-width: 0;
 }
+.stakes-risk {
+  color: var(--warning);
+}
+.reward-earned {
+  color: var(--success);
+}
+fieldset.social-grid,
+fieldset.social-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.reward-config {
+  grid-column: 1/-1;
+}
 .social-heading {
   display: flex;
   align-items: center;
@@ -156,6 +172,17 @@
   gap: var(--space-8);
   font-size: var(--text-body);
 }
+.social-form label.check-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.social-form .check-option input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  margin: 0;
+}
 .social-form input,
 .social-form textarea {
   width: 100%;
@@ -272,5 +299,38 @@
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto;
+  }
+}
+
+.ranking-reward-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+.ranking-reward-fields .wide {
+  grid-column: 1/-1;
+}
+.ranking-label,
+.ranking-rewards {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+.ranking-label pq-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.ranking-rewards {
+  gap: var(--space-16);
+  margin-block: var(--space-12);
+}
+@media (max-width: 520px) {
+  .ranking-reward-fields {
+    grid-template-columns: 1fr;
   }
 }

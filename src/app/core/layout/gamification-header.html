@@ -33,10 +33,17 @@
       }}<small>{{ player?.currentStreak === 1 ? ' day' : ' days' }}</small></span
     >
   </button>
+  <a
+    class="indicator freeze"
+    routerLink="/app/challenges"
+    [queryParams]="{ tab: 'rewards' }"
+    [attr.aria-label]="'Streak Freezes: ' + (player?.freezeBalance ?? 0) + '. View rewards'"
+    ><pq-icon name="snowflake" /><span>{{ player?.freezeBalance ?? '—' }}</span></a
+  >
   <button
     class="indicator xp"
     [attr.aria-label]="
-      player ? 'Total XP: ' + player.totalXp + '. Show details' : 'XP unavailable. Show details'
+      player ? 'Available XP: ' + player.totalXp + '. Show details' : 'XP unavailable. Show details'
     "
     aria-controls="player-details"
     [attr.aria-expanded]="open() === 'xp'"
@@ -133,8 +140,18 @@
         </p>
       }
       @case ('xp') {
-        <p class="stat-value">{{ player.totalXp }}<span>total XP</span></p>
+        <p class="stat-value">{{ player.totalXp }}<span>available XP</span></p>
         <dl>
+          <div>
+            <dt>Lifetime earned XP</dt>
+            <dd>{{ player.earnedXp ?? player.totalXp }}</dd>
+          </div>
+          @if (player.pendingPenaltyXp) {
+            <div>
+              <dt>Pending High Stakes XP</dt>
+              <dd>{{ player.pendingPenaltyXp }}</dd>
+            </div>
+          }
           <div>
             <dt>XP to next level</dt>
             <dd>{{ player.xpRemainingToNextLevel }}</dd>
@@ -160,8 +177,8 @@
             <dd>{{ player.xpIntoLevel }} / {{ player.xpForNextLevel }}</dd>
           </div>
           <div>
-            <dt>Total XP</dt>
-            <dd>{{ player.totalXp }}</dd>
+            <dt>Lifetime earned XP</dt>
+            <dd>{{ player.earnedXp ?? player.totalXp }}</dd>
           </div>
           @if (player.xpForNextLevel > 0) {
             <div>

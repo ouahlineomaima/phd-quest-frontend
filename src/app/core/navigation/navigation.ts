@@ -52,6 +52,13 @@ export const NAVIGATION = [
     group: 'Progress',
   },
   {
+    path: '/app/challenges',
+    title: 'Challenges',
+    label: 'Challenges',
+    icon: 'flag',
+    group: 'Progress',
+  },
+  {
     path: '/app/settings',
     title: 'Settings',
     label: 'Settings',

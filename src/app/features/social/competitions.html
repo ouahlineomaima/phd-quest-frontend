@@ -55,9 +55,13 @@
           <span class="social-avatar"><pq-icon name="trophy" /></span>
           <div class="social-grow">
             <h2>{{ c.title }}</h2>
+            <span class="social-pill" [class.stakes-risk]="c.mode === 'high-stakes'">{{
+              c.mode === 'high-stakes' ? 'High Stakes' : 'Classic'
+            }}</span>
             <p>
-              {{ c.type === 'race' ? 'Target race' : 'Score challenge' }} ·
-              {{ c.acceptedCount }} accepted / {{ c.participantCount }} invited
+              {{ c.type === 'race' ? 'Target race' : 'Score challenge' }} · {{ c.acceptedCount }}
+              {{ c.acceptedCount === 1 ? 'participant' : 'participants' }} &middot;
+              {{ c.invitationCount ?? 0 }} invited
             </p>
           </div>
           <pq-badge
@@ -174,7 +178,7 @@
 @if (creating()) {
   <pq-competition-editor
     (closed)="creating.set(false)"
-    (saved)="creating.set(false); selected.set($event); data.refresh()"
+    (saved)="creating.set(false); data.refresh()"
   />
 }
 @if (selected()) {

@@ -10,6 +10,7 @@ import { setChanged } from './silent-refresh';
 import { NotificationDelivery } from './notification-delivery';
 import { socialFingerprint } from './social-sync';
 import { ResearchApi } from '../../core/services/research-api';
+import { PresentationContext } from '../../core/services/presentation-context';
 
 @Injectable()
 export class NotificationsState {
@@ -26,6 +27,8 @@ export class NotificationsState {
   private readonly delivery = inject(NotificationDelivery);
   private polling?: { refresh(): void; destroy(): void; isLeader?(): boolean };
   private ready = false;
+  private accountingVersion = -1;
+  private readonly presentation = inject(PresentationContext);
   private since = '';
   private signature = '';
   private contextSignature = '';
@@ -139,13 +142,19 @@ export class NotificationsState {
                 this.toast.showAchievement({
                   code: 'competition:' + win.id,
                   title: win.competitionName,
-                  description:
-                    'Target achieved · ' +
-                    metricLabel(win.metric) +
-                    ': ' +
-                    metricValue(win.target, win.metric),
+                  description: win.freezesEarned
+                    ? `Earned ${win.freezesEarned} Streak ${win.freezesEarned === 1 ? 'Freeze' : 'Freezes'}.`
+                    : 'Target achieved: ' +
+                      metricLabel(win.metric) +
+                      ': ' +
+                      metricValue(win.target, win.metric),
                   icon: 'trophy',
-                  label: win.shared ? 'Shared competition victory' : 'Competition won',
+                  label:
+                    win.winner === false
+                      ? 'Competition reward'
+                      : win.shared
+                        ? 'Shared competition victory'
+                        : 'Competition won',
                   route: '/app/competitions',
                   competitionId: win.competitionId,
                 });
@@ -168,6 +177,13 @@ export class NotificationsState {
     );
   }
   private accept(value: NoticePage) {
+    if (
+      value.accountingVersion !== undefined &&
+      value.accountingVersion !== this.accountingVersion
+    ) {
+      this.accountingVersion = value.accountingVersion;
+      this.presentation.accountingChanged.next();
+    }
     this.ready = true;
     const signature = socialFingerprint([value.items, value.unread, value.pagination]);
     const contexts = socialFingerprint(

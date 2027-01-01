@@ -34,11 +34,7 @@ import { researchError } from '../../core/services/research-api';
         ><input
           type="checkbox"
           [checked]="selected().includes(row.userId)"
-          [disabled]="
-            disabled() ||
-            excluded().includes(row.userId) ||
-            (!selected().includes(row.userId) && selected().length >= 19)
-          "
+          [disabled]="disabled() || excluded().includes(row.userId)"
           (change)="toggle(row.userId)"
         /><span
           >{{ row.displayName }}

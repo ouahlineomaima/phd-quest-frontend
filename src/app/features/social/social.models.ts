@@ -64,6 +64,10 @@ export interface Leaderboard extends Page<Profile & { rank: number | null; value
   coverage: string;
 }
 export interface CompetitionFields {
+  mode?: 'classic' | 'high-stakes';
+  rewards?: number[];
+  lastPlacePenalty?: boolean;
+  acceptHighStakes?: boolean;
   title: string;
   description: string;
   type: 'race' | 'challenge';
@@ -74,6 +78,7 @@ export interface CompetitionFields {
   timezone: string;
 }
 export interface Participant {
+  rewardResult?: CompetitionResult;
   userId: string;
   displayName: string;
   status: string;
@@ -84,6 +89,16 @@ export interface Participant {
   targetAchievedAt: string | null;
 }
 export interface Competition {
+  mode?: 'classic' | 'high-stakes';
+  rulesLocked?: boolean;
+  rewardPolicy?: {
+    version: string;
+    allocations: number[];
+    minimum: number;
+    lastPlacePenalty: boolean;
+  } | null;
+  rewardSettlement?: { phase: string; valid?: boolean; voidReason?: string } | null;
+  participantPagination?: Page<Participant>['pagination'];
   id: string;
   creatorId: string;
   creatorName: string;
@@ -104,10 +119,16 @@ export interface Competition {
   winners: string[];
   winnerNames: string[];
   participantCount: number;
+  invitationCount?: number;
   acceptedCount: number;
   rankedCount: number;
   leadingScore: number | null;
-  currentUser: { status: string; score: number; rank?: number | null };
+  currentUser: {
+    status: string;
+    score: number;
+    rank?: number | null;
+    rewardResult?: CompetitionResult;
+  };
   permittedActions: {
     edit: boolean;
     invite: boolean;
@@ -135,6 +156,7 @@ export interface Notice {
   description?: string;
 }
 export interface NoticePage extends Page<Notice> {
+  accountingVersion?: number;
   ownPresentationIds?: string[];
   experience?: {
     celebrations: CelebrationPreferences;
@@ -226,4 +248,13 @@ export function remainingTime(c: Pick<Competition, 'endsAt'>) {
     minutes >= 1440 ? Math.ceil(minutes / 1440) : minutes >= 60 ? Math.ceil(minutes / 60) : minutes;
   const unit = minutes >= 1440 ? 'day' : minutes >= 60 ? 'hour' : 'minute';
   return count + ' ' + unit + (count === 1 ? '' : 's') + ' remaining';
+}
+
+export interface CompetitionResult {
+  freezesEarned: number;
+  freezesForfeited: number;
+  xpDeducted: number;
+  pendingXp: number;
+  policyVersion: string;
+  at: string;
 }

@@ -443,7 +443,7 @@
     <summary class="management-level-summary" (click)="toggleLevel($event, level)">
       <span class="management-copy"
         ><span class="eyebrow">{{
-          level.levelNumber === 0 ? 'Preparation Camp · Level 0' : 'Level ' + level.displayNumber
+          level.levelNumber === 0 ? 'Level 0' : 'Level ' + level.displayNumber
         }}</span
         ><strong>{{ level.title }}</strong></span
       >
@@ -546,39 +546,43 @@
 </dialog>
 <ng-template #levelContent>
   @if (detail(); as level) {
-    <header class="pq-modal-header">
-      <div>
-        <p class="muted small">
-          {{
-            level.levelNumber === 0
-              ? 'Preparation Camp · Pre-PhD'
-              : 'Year ' + level.yearNumber + ' · Level ' + level.displayNumber
-          }}
-        </p>
-        <h2 id="chapter-title" tabindex="-1">{{ level.title }}</h2>
-      </div>
-      <div class="drawer-controls">
-        @if (!managementPage) {
+    @if (!(managementPage && level.levelNumber === 0)) {
+      <header class="pq-modal-header">
+        @if (!(managementPage && level.levelNumber === 0)) {
+          <div>
+            <p class="muted small">
+              {{
+                level.levelNumber === 0
+                  ? 'Preparation Camp · Pre-PhD'
+                  : 'Year ' + level.yearNumber + ' · Level ' + level.displayNumber
+              }}
+            </p>
+            <h2 id="chapter-title" tabindex="-1">{{ level.title }}</h2>
+          </div>
+        }
+        <div class="drawer-controls">
+          @if (!managementPage) {
+            <button
+              type="button"
+              class="button small width-control"
+              [attr.aria-expanded]="expanded()"
+              (click)="expanded.set(!expanded())"
+            >
+              {{ expanded() ? 'Collapse details' : 'Expand details' }}
+            </button>
+          }
           <button
             type="button"
-            class="button small width-control"
-            [attr.aria-expanded]="expanded()"
-            (click)="expanded.set(!expanded())"
+            class="icon-button"
+            aria-label="Close level drawer"
+            [disabled]="busy()"
+            (click)="closeChapter()"
           >
-            {{ expanded() ? 'Collapse details' : 'Expand details' }}
+            <pq-icon name="close" />
           </button>
-        }
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Close level drawer"
-          [disabled]="busy()"
-          (click)="closeChapter()"
-        >
-          <pq-icon name="close" />
-        </button>
-      </div>
-    </header>
+        </div>
+      </header>
+    }
     <div class="chapter-tabs" role="tablist" aria-label="Level detail sections">
       @for (section of ['overview', 'checkpoints']; track section) {
         <button
