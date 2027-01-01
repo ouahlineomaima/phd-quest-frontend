@@ -213,3 +213,80 @@ dd {
     min-height: var(--control-touch);
   }
 }
+.streak-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-block: var(--space-16) var(--space-8);
+}
+.streak-hero > pq-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+}
+.streak-hero .stat-value {
+  margin: 0;
+}
+.streak-best {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+  color: var(--muted);
+}
+.streak-best strong {
+  color: var(--text);
+}
+.streak-section {
+  margin-top: var(--space-16);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border);
+}
+.streak-section h3,
+.streak-today {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+}
+.streak-section h3 {
+  margin: 0 0 var(--space-8);
+}
+.streak-section p,
+.streak-today {
+  margin-block: var(--space-8);
+  font-size: var(--text-caption);
+}
+.streak-dots,
+.rest-cups {
+  display: flex;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+.activity-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+}
+.activity-dot:not(.filled) pq-icon {
+  visibility: hidden;
+}
+.activity-dot.filled {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+.rest-cups pq-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  opacity: 0.35;
+}
+.rest-cups pq-icon.remaining {
+  color: var(--primary-text);
+  opacity: 1;
+}

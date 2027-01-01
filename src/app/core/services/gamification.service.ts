@@ -18,6 +18,12 @@ export interface GamificationSummary {
   xpForNextLevel: number;
   xpRemainingToNextLevel: number;
   levelProgressPercent: number;
+  streakMode?: 'daily' | 'weekly';
+  streakUnit?: 'days' | 'weeks';
+  restDays?: number;
+  freezeReconciliationPending?: boolean;
+  remainingRestDays?: number | null;
+  currentWeek?: { from: string; to: string; activeDays: number; requiredDays: number };
   currentStreak: number;
   longestStreak: number;
   totalCompletedTasks: number;
@@ -32,6 +38,13 @@ export interface GamificationSummary {
 }
 // Presentation only: streak counts and qualifying activity are supplied by the backend.
 export function streakStatus(summary: GamificationSummary): string {
+  if (summary.streakMode === 'weekly')
+    return (
+      (summary.currentWeek?.activeDays ?? 0) +
+      ' / ' +
+      (summary.currentWeek?.requiredDays ?? 4) +
+      ' active days this week'
+    );
   return summary.todayActivity.taskCompletionCount > 0
     ? 'Active today'
     : summary.currentStreak > 0

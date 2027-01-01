@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
 import {
   authenticatedGuard,
+  challengeLeaveGuard,
   initializationGuard,
   journeyGuard,
   publicOnlyGuard,
@@ -157,7 +158,7 @@ export const routes: Routes = [
       { path: 'goals', loadComponent: () => import('./features/goals/goals').then((m) => m.Goals) },
       {
         path: 'challenges',
-        canDeactivate: [(component: { canLeave: () => boolean }) => component.canLeave()],
+        canDeactivate: [challengeLeaveGuard],
         loadComponent: () => import('./features/challenges/challenges').then((m) => m.Challenges),
       },
       {

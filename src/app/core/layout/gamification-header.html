@@ -18,7 +18,13 @@
       player
         ? 'Streak: ' +
           player.currentStreak +
-          (player.currentStreak === 1 ? ' day. Show details' : ' days. Show details')
+          (player.streakMode === 'weekly'
+            ? player.currentStreak === 1
+              ? ' week. Show details'
+              : ' weeks. Show details'
+            : player.currentStreak === 1
+              ? ' day. Show details'
+              : ' days. Show details')
         : 'Streak unavailable. Show details'
     "
     aria-controls="player-details"
@@ -30,7 +36,15 @@
       [active]="!!player && player.todayActivity.taskCompletionCount > 0"
     /><span
       >{{ player ? player.currentStreak : '—'
-      }}<small>{{ player?.currentStreak === 1 ? ' day' : ' days' }}</small></span
+      }}<small>{{
+        player?.streakMode === 'weekly'
+          ? player?.currentStreak === 1
+            ? ' week'
+            : ' weeks'
+          : player?.currentStreak === 1
+            ? ' day'
+            : ' days'
+      }}</small></span
     >
   </button>
   <a
@@ -99,7 +113,9 @@
     <h2 id="player-details-title">
       {{
         open() === 'streak'
-          ? 'Research streak'
+          ? player?.streakMode === 'weekly'
+            ? 'Weekly streak'
+            : 'Daily streak'
           : open() === 'xp'
             ? 'Experience points'
             : 'Player level'
@@ -118,21 +134,87 @@
   @if (player) {
     @switch (open()) {
       @case ('streak') {
-        <p class="stat-value">{{ player.currentStreak }}<span>day streak</span></p>
-        <dl>
-          <div>
-            <dt>Longest streak</dt>
-            <dd>{{ player.longestStreak }} {{ player.longestStreak === 1 ? 'day' : 'days' }}</dd>
+        <div class="streak-hero">
+          <pq-icon name="flame" />
+          <p class="stat-value">
+            {{ player.currentStreak
+            }}<span>{{
+              player.streakMode === 'weekly'
+                ? player.currentStreak === 1
+                  ? 'week'
+                  : 'weeks'
+                : player.currentStreak === 1
+                  ? 'day'
+                  : 'days'
+            }}</span>
+          </p>
+        </div>
+        <p class="streak-best">
+          Longest streak
+          <strong
+            >{{ player.longestStreak }}
+            {{
+              player.streakMode === 'weekly'
+                ? player.longestStreak === 1
+                  ? 'week'
+                  : 'weeks'
+                : player.longestStreak === 1
+                  ? 'day'
+                  : 'days'
+            }}</strong
+          >
+        </p>
+        @if (player.freezeReconciliationPending) {
+          <p class="muted small" role="status">Updating streak history...</p>
+        }
+        @if (player.streakMode === 'weekly' && player.currentWeek; as week) {
+          <section class="streak-section" aria-label="Weekly qualification">
+            <h3>This week's activity</h3>
+            <div
+              class="streak-dots"
+              [attr.aria-label]="
+                week.activeDays + ' of ' + week.requiredDays + ' required active days'
+              "
+            >
+              @for (i of indicators(week.requiredDays); track i) {
+                <span class="activity-dot" [class.filled]="i < week.activeDays" aria-hidden="true"
+                  ><pq-icon name="check"
+                /></span>
+              }
+            </div>
+            <p>{{ week.activeDays }} / {{ week.requiredDays }} active days</p>
+          </section>
+        }
+        <section class="streak-section" aria-label="Rest days">
+          <h3><pq-icon name="coffee" />Rest days</h3>
+          <div
+            class="rest-cups"
+            [attr.aria-label]="
+              (player.remainingRestDays ?? 0) +
+              ' of ' +
+              (player.restDays ?? 0) +
+              ' remaining this week'
+            "
+          >
+            @for (i of indicators(player.restDays ?? 0); track i) {
+              <pq-icon
+                name="coffee"
+                [class.remaining]="i < (player.remainingRestDays ?? 0)"
+                aria-hidden="true"
+              />
+            }
           </div>
-          <div>
-            <dt>Today</dt>
-            <dd>
-              {{
-                player.todayActivity.taskCompletionCount > 0 ? 'Active today' : 'No activity yet'
-              }}
-            </dd>
-          </div>
-        </dl>
+          <p>
+            {{ player.remainingRestDays ?? 0 }} of {{ player.restDays ?? 0 }} remaining this week
+          </p>
+        </section>
+        <p class="streak-today">
+          <pq-icon name="flame" [active]="player.todayActivity.taskCompletionCount > 0" />{{
+            player.todayActivity.taskCompletionCount > 0
+              ? 'Active today'
+              : 'No qualifying activity today'
+          }}
+        </p>
         <p class="activity-date">
           <time [attr.datetime]="player.todayActivity.date">{{
             readableDate(player.todayActivity.date)

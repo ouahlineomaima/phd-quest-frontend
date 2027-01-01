@@ -10,6 +10,7 @@ import { Card, EmptyState, Loading, SectionHeading, Stat } from '../../shared/co
 import { Icon } from '../../shared/components/icon/icon';
 import { Tooltip } from '../../shared/components/tooltip';
 import { Pagination } from '../../shared/components/pagination';
+import { StreakHistory } from './streak-history';
 import { ActivityHeatmap } from '../../shared/components/activity-heatmap';
 import { researchDate, researchTimestamp } from '../../shared/formatting/research-format';
 import {
@@ -59,6 +60,7 @@ function validDate(value: string | null): value is string {
     Tooltip,
     Pagination,
     ActivityHeatmap,
+    StreakHistory,
   ],
   templateUrl: './activity.html',
   styleUrl: './activity.scss',
@@ -122,14 +124,17 @@ export class Activity {
       {
         label: 'Current streak',
         value: summary ? String(summary.streak.currentStreak) : '—',
-        note: 'Lifetime · consecutive qualifying days',
+        note: summary?.streak.mode === 'weekly' ? 'Weekly streak' : 'Daily streak',
         icon: 'flame',
         tone: 'gold' as const,
       },
       {
         label: 'Longest streak',
         value: summary ? String(summary.streak.longestStreak) : '—',
-        note: 'Lifetime best',
+        note:
+          summary?.streak.mode === 'weekly'
+            ? 'Best in current weekly segment'
+            : 'Best in current daily segment',
         icon: 'trophy',
         tone: 'primary' as const,
       },

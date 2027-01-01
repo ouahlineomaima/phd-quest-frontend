@@ -11,6 +11,7 @@ import type {
   ActivityEventType,
   ActivityRange,
   ActivitySummary,
+  StreakHistory,
 } from '../../features/activity/activity.models';
 
 /** Private shell lifetime, bounded read cache; never persisted in browser storage. */
@@ -85,6 +86,11 @@ export class ActivityData {
     if (this.cache.size >= 24) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(path, result);
     return result;
+  }
+  history(mode: 'daily' | 'weekly', page: number) {
+    return this.read<StreakHistory>(
+      'activity/streak-history?mode=' + mode + '&page=' + page + '&pageSize=5',
+    );
   }
   summary(year: number) {
     return this.read<ActivitySummary>(`activity/summary?year=${year}`);
