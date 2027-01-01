@@ -104,11 +104,11 @@
           <p>
             Open Rewards, or the snowflake beside your streak, to see your balance and paginated
             history. Freezes have no inventory limit or expiry. One Freeze automatically protects
-            each closed missed day while a streak exists, until inventory runs out. An ongoing or
-            active day never consumes a Freeze. A protected day preserves your count without
-            increasing it; the next qualifying day continues it. Blue snowflakes identify protected
-            days in Activity. They do not count as research activity or consecutive active days for
-            challenges.
+            closed missed days after the weekly rest allowance, or one failed week in weekly mode,
+            while a streak exists. An ongoing or active day never consumes a Freeze. A protected day
+            preserves your count without increasing it; the next qualifying day continues it. Blue
+            snowflakes identify protected days in Activity. They do not count as research activity
+            or consecutive active days for challenges.
           </p>
           <p>
             Protection catches up when you return; it does not require keeping a tab open. A reward
@@ -739,12 +739,41 @@
               roadmap imports and achievements grant no additional XP.
             </p>
             <p>
-              A calendar day qualifies for a streak when at least one task is completed on that
-              actual day in the configured timezone. <strong>Active today</strong> means today's
-              qualifying activity is recorded; <strong>Continue today</strong> means the streak is
-              maintained through yesterday; <strong>Start a streak</strong> means no current streak
-              is maintained. A missed day breaks the current streak, while the longest streak is
-              retained. Reopening does not erase historical activity.
+              Complete at least one task on its actual completion day to record an active day. In
+              Settings, Research Preferences sets your weekly capacity, streak mode and 0-3 rest
+              days. Capacity applies immediately to new weekly plans; existing weekly budgets stay
+              unchanged. Daily mode counts active days. Missed closed days use a rest day first,
+              then one Streak Freeze, while a streak exists. Rest days reset on Sunday and never
+              increase the count. Weekly mode counts closed Sunday-Saturday weeks with 7 minus your
+              rest allowance active days. An unsuccessful week can use one Freeze to preserve an
+              existing streak, without increasing it. Streak changes start next Sunday in the
+              application timezone. Edit or cancel the upcoming change in Settings. A mode switch
+              begins a new streak; changing the allowance preserves the current run. The Active card
+              shows effective settings; Upcoming shows the Sunday start date. Edit the Daily/Weekly
+              and rest-day controls, then Save preferences. Discard changes restores the saved
+              draft. Saving and cancelling use the shared success toast. In the streak popover,
+              coffee cups show remaining rest days. Weekly cups reflect closed inactive days only;
+              today is excluded and these indicators do not spend protection. History is retained.
+              Rest and Freeze protection never count as activity for achievements, challenges,
+              competitions or consistency. Activity identifies rest days and protected weeks
+              separately. Research-only restore retains these preferences and spent protection.
+              Weekly milestones celebrate 2, 4, 8, 12, 26 and 52 qualified weeks, once per account.
+              Protected weeks never increase the count. Daily milestones remain unchanged.
+            </p>
+            <p>
+              Activity includes Streak history with separate Daily and Weekly history tabs. Each
+              segment shows its period, final count and longest run in its own units; the current
+              segment is marked separately. The calendar's lower edges identify qualified,
+              Freeze-protected, unsuccessful and ongoing weeks. A protected week can still contain
+              individual active days: the flame always reflects actual activity, and the heatmap
+              remains activity-based. Dashboard Research consistency shows your effective streak
+              mode, remaining rest allowance and weekly qualification progress.
+            </p>
+            <p>
+              Daily streak reminders wait until no rest days remain. Weekly reminders apply on
+              Saturday while the weekly target is incomplete. Available Freeze protection is
+              identified separately from an unprotected streak at risk. Your chosen reminder time,
+              timezone, quiet hours and delivery settings still apply.
             </p>
             <p>
               <a class="text-link" routerLink="/app/achievements">Achievements</a> recognize saved

@@ -1,3 +1,4 @@
+import { ResearchPreferences } from './research-preferences';
 import { BackupPanel } from './backup-panel';
 import { Component, inject } from '@angular/core';
 import { Badge, Card, Loading, PageHeader, SectionHeading } from '../../shared/components/ui';
@@ -19,6 +20,7 @@ import { NotificationPreferences } from './notification-preferences';
     BackupPanel,
     ThemeSwitch,
     NotificationPreferences,
+    ResearchPreferences,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',

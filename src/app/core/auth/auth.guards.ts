@@ -1,8 +1,12 @@
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import type { CanActivateFn } from '@angular/router';
+import type { CanActivateFn, CanDeactivateFn } from '@angular/router';
 import { AuthSession } from './auth-session';
 import { safeReturnUrl } from './auth.models';
+
+// The authentication gate destroys private views before logout navigation completes.
+export const challengeLeaveGuard: CanDeactivateFn<{ canLeave(): boolean } | null> = (component) =>
+  inject(AuthSession).state().kind !== 'authenticated' || !component || component.canLeave();
 
 export const authenticatedGuard: CanActivateFn = async (_route, target) => {
   const auth = inject(AuthSession),

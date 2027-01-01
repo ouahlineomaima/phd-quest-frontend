@@ -11,6 +11,15 @@ export interface ActivityDay {
   period: 'elapsed' | 'future' | 'before-history' | 'no-history';
   eligibleForConsistency: boolean;
   streakEligible: boolean | null;
+  weeklyStreak?: {
+    from: string;
+    to: string;
+    status: 'qualified' | 'protected' | 'unsuccessful' | 'ongoing';
+    activeDays: number;
+    requiredDays: number;
+  };
+  streakRestDay?: boolean;
+  streakProtectedWeek?: boolean;
   streakProtected?: boolean;
   metrics: ActivityMetrics | null;
 }
@@ -40,7 +49,12 @@ export interface ActivityBase {
       focusDuration: 'measured-seconds-at-session-end';
     };
   };
-  streak: { currentStreak: number; longestStreak: number };
+  streak: {
+    currentStreak: number;
+    longestStreak: number;
+    mode?: 'daily' | 'weekly';
+    unit?: 'days' | 'weeks';
+  };
   consistency: { activeDays: number; eligibleDays: number; percentage: number | null };
   totals: ActivityMetrics;
 }
@@ -157,6 +171,31 @@ export function heatmapColumns(days: ActivityDay[]): (ActivityDay | null)[][] {
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 export function dayStatus(day: ActivityDay): string {
+  const week = day.weeklyStreak;
+  if (week)
+    return (
+      (day.streakEligible
+        ? 'Qualifying activity'
+        : day.period === 'future'
+          ? 'Future date'
+          : day.streakEligible === null
+            ? 'Historical information unavailable'
+            : 'No qualifying activity') +
+      '; ' +
+      {
+        qualified: 'Qualified week',
+        protected: 'Week protected by a Streak Freeze',
+        unsuccessful: 'Weekly target not met',
+        ongoing: 'Ongoing week',
+      }[week.status] +
+      ' (' +
+      week.activeDays +
+      '/' +
+      week.requiredDays +
+      ' active days)'
+    );
+  if (day.streakRestDay) return 'Rest day';
+  if (day.streakProtectedWeek) return 'Week protected by a Streak Freeze';
   if (day.streakProtected) return 'Streak protected by a Streak Freeze; no qualifying activity';
   return day.period === 'future'
     ? 'Future date'
@@ -167,4 +206,21 @@ export function dayStatus(day: ActivityDay): string {
         : day.streakEligible
           ? 'Streak-eligible activity'
           : 'No recorded streak-eligible activity';
+}
+
+export interface StreakSegment {
+  id: string;
+  mode: 'daily' | 'weekly';
+  unit: 'days' | 'weeks';
+  from: string | null;
+  to: string;
+  current: boolean;
+  finalCount: number;
+  longestCount: number;
+}
+export interface StreakHistory {
+  reconciliationPending?: boolean;
+  current: StreakSegment;
+  items: StreakSegment[];
+  pagination: { page: number; pageSize: number; total: number; totalPages: number };
 }

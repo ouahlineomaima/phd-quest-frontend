@@ -59,7 +59,8 @@
     "src/app/core/services/celebrations.ts",
     "src/app/core/services/presentation-context.ts",
     "src/app/shared/components/time-fields.ts",
-    "src/app/shared/components/sound-controls.ts"
+    "src/app/shared/components/sound-controls.ts",
+    "src/app/features/settings/research-preferences.ts"
   ],
   "templates": [
     "src/app/features/challenges/*.html",
@@ -84,7 +85,8 @@
     "src/app/features/goals/task-links-picker.html",
     "src/app/features/settings/backup-panel.html",
     "src/app/features/achievements/*.html",
-    "src/app/features/help/help.html"
+    "src/app/features/help/help.html",
+    "src/app/features/settings/research-preferences.html"
   ],
   "javascript": [
     "test/social/*.cjs",
@@ -144,6 +146,9 @@
     "docs/feature-8/*.md",
     "docs/feature-9/*.md",
     "public/help/examples/weekly-plan.v2.example.json",
-    "public/help/examples/weekly-plan.resources.v2.example.json"
+    "public/help/examples/weekly-plan.resources.v2.example.json",
+    "src/app/features/settings/research-preferences.{ts,html}",
+    "test/design-system/research-preferences.test.cjs",
+    "src/app/features/activity/streak-history.ts"
   ]
 }

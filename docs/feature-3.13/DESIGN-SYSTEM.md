@@ -678,3 +678,15 @@ button reveals payments with genuine five-row pagination and contextual loading/
 feedback; preserve accounting records. Use current competition names with saved/unavailable
 fallbacks. Keep essential consent, risks and validation visible; put detailed accounting
 mechanics in Help. Apply the permanent copy principles in AGENTS.md to future interfaces.
+
+## Feature 11.1/11.2 Research Preferences
+
+Compact Settings card retains its existing position. Numeric weekly hours, native mode/rest selectors, current/upcoming summary and inline status/errors share existing form tokens. Save schedules streak changes for Sunday; cancel targets only the pending revision. Header streak labels use days/weeks; weekly progress and remaining daily rest allowance appear in the existing popover. Activity uses a coffee icon for rest and snowflake for Freeze protection, with accessible status text; actual activity colors and heatmap values remain unchanged.
+
+### Feature 11 acceptance corrections
+
+Separate capacity from streak settings. Active and neutral Upcoming cards distinguish effective state from the editable draft. Reuse Focus segmented radio controls, coffee icons, compact token spacing, Discard/Save actions and contextual retry. Disable unchanged saves; success feedback uses shared toasts only. Streak popovers share a flame/count hero, secondary longest value, required-day indicators, remaining/used coffee cups and secondary date/timezone. No moon substitution or global theme changes. F11-D5 (overly bright light theme) remains deferred to a general UX review.
+
+### Phase 11.3 final streak integration
+
+Research Preferences places Edit streak preferences after24px and right-aligns Discard/Save with Save last. Streak history uses existing tabs and paginated compact segment rows; units remain mode-specific and the current segment is distinct. Calendar cells keep their actual daily icon/background and add a subtle weekly edge/status; protected-week snowflakes supplement rather than replace actual flames. Mode-aware Dashboard snapshots reuse flame/coffee/qualification indicators without changing the heatmap. All states have text/accessible labels, token spacing, responsive wrapping and theme tokens. F11-D5 remains deferred.

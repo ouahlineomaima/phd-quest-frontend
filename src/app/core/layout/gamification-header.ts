@@ -27,6 +27,9 @@ export class GamificationHeader {
     this.panel()?.close(restoreFocus);
     this.open.set(null);
   }
+  indicators(count: number) {
+    return Array.from({ length: Math.max(0, Math.min(7, count)) }, (_, i) => i);
+  }
   readableDate(value: string) {
     // This is already the backend's local calendar date; do not shift it between zones.
     const date = new Date(value + 'T12:00:00Z');

@@ -557,3 +557,47 @@ test('explicit account-change suspension bypasses probe freshness and confirms a
   assert.equal(calls.filter((c) => c.url.endsWith('/me')).length, 2);
   assert.equal(auth.state().kind, 'authenticated');
 });
+test('challenge logout teardown permits navigation without weakening active draft guards', async (t) => {
+  const { auth, injector } = fixture(t);
+  const { challengeLeaveGuard } = load('app/core/auth/auth.guards.ts');
+  await auth.bootstrap();
+  assert.equal(
+    runInInjectionContext(injector, () => challengeLeaveGuard({ canLeave: () => false })),
+    false,
+  );
+  assert.equal(
+    runInInjectionContext(injector, () => challengeLeaveGuard({ canLeave: () => true })),
+    true,
+  );
+  await auth.logout();
+  assert.equal(auth.state().kind, 'unauthenticated');
+  assert.equal(
+    runInInjectionContext(injector, () => challengeLeaveGuard(null)),
+    true,
+  );
+  assert.equal(
+    runInInjectionContext(injector, () =>
+      challengeLeaveGuard({
+        canLeave: () => {
+          throw Error('destroyed view');
+        },
+      }),
+    ),
+    true,
+  );
+});
+test('logout cancels an in-flight session probe and a late response cannot restore the account', async (t) => {
+  const pending = new Subject();
+  let delay = false;
+  const { auth } = fixture(t, (_m, url) => (url.endsWith('/csrf') && delay ? pending : undefined));
+  await auth.bootstrap();
+  auth.lastProbeAt = 0;
+  delay = true;
+  const probe = auth.checkSession();
+  await auth.logout();
+  pending.next({ csrfToken: 'late' });
+  pending.complete();
+  await probe;
+  assert.equal(auth.state().kind, 'unauthenticated');
+  assert.equal(auth.csrf('session'), null);
+});

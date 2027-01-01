@@ -21,7 +21,8 @@
         "test/realtime/*.test.cjs",
         "test/notifications/*.test.cjs",
         "test/design-system/challenge-rewards.test.cjs",
-        "test/design-system/competition-rewards.test.cjs"
+        "test/design-system/competition-rewards.test.cjs",
+        "test/design-system/research-preferences.test.cjs"
       ]
     }
   },

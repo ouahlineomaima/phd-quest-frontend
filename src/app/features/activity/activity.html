@@ -17,7 +17,7 @@
   </section>
   <pq-card density="compact">
     <pq-section-heading
-      title="This week's streak"
+      title="This week's activity"
       density="compact"
       subtitle="Sunday–Saturday · qualifying task activity"
     />
@@ -37,6 +37,8 @@
           class="week-day"
           [class.qualifying]="day.streakEligible === true"
           [class.protected]="day.streakProtected"
+          [class.rest-day]="day.streakRestDay"
+          [attr.data-week-status]="day.weeklyStreak?.status"
           [class.selected]="selectedDate() === day.date"
           [attr.data-period]="day.period"
           [attr.aria-label]="dayLabel(day)"
@@ -44,7 +46,15 @@
           (click)="selectDate(day.date)"
         >
           <span>{{ weekdays[i] }}</span><pq-icon
-            [name]="day.streakProtected ? 'snowflake' : day.streakEligible ? 'flame' : 'circle'"
+            [name]="
+              day.streakRestDay
+                ? 'coffee'
+                : day.streakProtected
+                  ? 'snowflake'
+                  : day.streakEligible
+                    ? 'flame'
+                    : 'circle'
+            "
           /><span>{{ +day.date.slice(8) }}</span>
         </button>
       }
@@ -217,6 +227,8 @@
             class="calendar-day"
             [class.qualifying]="day.streakEligible === true"
             [class.protected]="day.streakProtected"
+            [class.rest-day]="day.streakRestDay"
+            [attr.data-week-status]="day.weeklyStreak?.status"
             [class.selected]="selectedDate() === day.date"
             [class.today]="day.date === today()"
             [attr.data-date]="day.date"
@@ -226,16 +238,34 @@
             [pqTooltip]="dayLabel(day)"
             (click)="selectDate(day.date)"
           >
+            @if (day.weeklyStreak?.status === 'protected') {
+              <span class="weekly-protection" aria-hidden="true"><pq-icon name="snowflake" /></span>
+            }
             <span>{{ +day.date.slice(8) }}</span><pq-icon
-              [name]="day.streakProtected ? 'snowflake' : day.streakEligible ? 'flame' : 'circle'"
+              [name]="
+                day.streakRestDay
+                  ? 'coffee'
+                  : day.streakProtected
+                    ? 'snowflake'
+                    : day.streakEligible
+                      ? 'flame'
+                      : 'circle'
+              "
             />
           </button>
         }
       }
     </div>
+    <div class="week-legend" aria-label="Weekly streak states">
+      <span data-week-status="qualified">Qualified week</span
+      ><span data-week-status="protected"><pq-icon name="snowflake" />Protected week</span
+      ><span data-week-status="unsuccessful">Target not met</span
+      ><span data-week-status="ongoing">Ongoing week</span>
+    </div>
     <div class="calendar-legend" aria-label="Calendar states">
       <span><pq-icon name="flame" />Qualifying</span>
-      <span><pq-icon name="snowflake" />Protected</span>
+      <span><pq-icon name="snowflake" />Freeze protected</span
+      ><span><pq-icon name="coffee" />Rest day</span>
       <span><pq-icon name="circle" />Inactive</span>
       <span><i data-period="no-history" aria-hidden="true"></i>Unavailable</span>
       <span><i data-period="future" aria-hidden="true"></i>Future</span>
@@ -278,13 +308,7 @@
             <div>
               <dt>Streak eligibility</dt>
               <dd>
-                {{
-                  value.day.streakProtected
-                    ? 'Protected by a Streak Freeze'
-                    : value.day.streakEligible
-                      ? 'Qualifying activity'
-                      : 'Not recorded'
-                }}
+                {{ status(value.day) }}
               </dd>
             </div>
           </dl>
@@ -374,4 +398,5 @@
       }
     </section>
   </pq-card>
+  <pq-streak-history />
 </div>

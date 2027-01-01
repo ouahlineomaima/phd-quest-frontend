@@ -1,0 +1,125 @@
+﻿<pq-card>
+  <pq-section-heading title="Research Preferences" />
+  @if (record(); as r) {
+    <form class="research-preferences" (submit)="$event.preventDefault(); save()">
+      <section class="research-capacity" aria-labelledby="capacity-title">
+        <h3 id="capacity-title">Weekly research capacity</h3>
+        <label
+          >Hours per week<input
+            type="number"
+            min="0"
+            max="168"
+            step="0.25"
+            required
+            [value]="hours()"
+            [disabled]="busy()"
+            (input)="hours.set(+$any($event.target).value)"
+        /></label>
+      </section>
+      <section class="streak-config" aria-labelledby="streak-preferences-title">
+        <h3 id="streak-preferences-title">Research streak</h3>
+        <div class="research-current">
+          <div class="config-heading">
+            <strong
+              ><pq-icon name="flame" />{{
+                r.current.mode === 'weekly' ? 'Weekly' : 'Daily'
+              }}
+              streak</strong
+            ><span class="config-active">Active</span>
+          </div>
+          <p>
+            <pq-icon name="coffee" />{{ r.current.restDays }}
+            {{ r.current.restDays === 1 ? 'rest day' : 'rest days' }} per week
+          </p>
+          @if (r.current.mode === 'weekly') {
+            <p class="setting-help">{{ 7 - r.current.restDays }} active days to qualify</p>
+          }
+        </div>
+        @if (r.upcoming; as upcoming) {
+          <div class="research-upcoming">
+            <div class="config-heading">
+              <strong>Upcoming</strong
+              ><span class="small">{{ readableDate(upcoming.effectiveFrom) }}</span>
+            </div>
+            <p>
+              {{ upcoming.mode === 'weekly' ? 'Weekly' : 'Daily' }} streak
+              <span aria-hidden="true">&middot;</span> <pq-icon name="coffee" />{{
+                upcoming.restDays
+              }}
+              {{ upcoming.restDays === 1 ? 'rest day' : 'rest days' }}
+            </p>
+            @if (upcoming.mode === 'weekly') {
+              <p class="setting-help">{{ 7 - upcoming.restDays }} active days to qualify</p>
+            }
+            <button
+              class="button small"
+              type="button"
+              [disabled]="busy() || blocked()"
+              (click)="cancel()"
+            >
+              Cancel upcoming change
+            </button>
+          </div>
+        }
+        <h4 class="streak-edit-heading">Edit streak preferences</h4>
+        <p class="setting-help">Streak changes begin next Sunday.</p>
+        <fieldset class="segmented" [disabled]="busy()" aria-label="Streak mode">
+          <legend class="sr-only">Streak mode</legend>
+          @for (value of ['daily', 'weekly']; track value) {
+            <label [class.selected]="mode() === value"
+              ><input
+                class="sr-only"
+                type="radio"
+                name="streak-mode"
+                [value]="value"
+                [checked]="mode() === value"
+                (change)="chooseMode(value)"
+              />{{ value === 'daily' ? 'Daily' : 'Weekly' }}</label
+            >
+          }
+        </fieldset>
+        <div class="rest-label"><pq-icon name="coffee" /><span>Rest days per week</span></div>
+        <fieldset class="segmented" [disabled]="busy()" aria-label="Rest days per week">
+          <legend class="sr-only">Rest days per week</legend>
+          @for (n of [0, 1, 2, 3]; track n) {
+            <label [class.selected]="restDays() === n"
+              ><input
+                class="sr-only"
+                type="radio"
+                name="rest-days"
+                [value]="n"
+                [checked]="restDays() === n"
+                (change)="restDays.set(n)"
+              />{{ n }}</label
+            >
+          }
+        </fieldset>
+        @if (mode() === 'weekly') {
+          <p class="qualification">
+            <strong>{{ 7 - restDays() }}</strong> active days to qualify each week
+          </p>
+        }
+      </section>
+      <div class="row research-preference-actions">
+        <button
+          type="button"
+          class="button small"
+          [disabled]="busy() || !dirty()"
+          (click)="discard()"
+        >
+          Discard changes</button
+        ><button class="button primary small" [disabled]="busy() || blocked() || !dirty()">
+          {{ busy() ? 'Saving...' : 'Save preferences' }}
+        </button>
+      </div>
+    </form>
+  } @else if (busy()) {
+    <p class="setting-help" role="status">Loading preferences...</p>
+  }
+  @if (error()) {
+    <p class="warning small" role="alert">{{ error() }}</p>
+    <button type="button" class="button small" [disabled]="busy()" (click)="load()">
+      Reload preferences
+    </button>
+  }
+</pq-card>
