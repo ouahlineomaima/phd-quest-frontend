@@ -1,4 +1,5 @@
 import { TaskStatus } from '../../../shared/models/domain.enums';
+import type { WorkloadProjection } from '../../../core/models/workload.models';
 import type { ResourceImportPreview, ResourceResolutions } from '../../resources/resource.models';
 import type { Goal } from '../../../core/services/research-api';
 import type { GoalDraft } from '../../goals/goal.models';
@@ -93,6 +94,7 @@ export interface PlanningCommand {
   confirmation?: string;
 }
 export interface PlanningPreview {
+  workloadAnalytics?: WorkloadProjection | null;
   goalImport?: {
     savedTaskGoals?: { taskId: string; goals: { id: string; title: string }[] }[];
     goals: {

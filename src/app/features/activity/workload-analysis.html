@@ -1,0 +1,197 @@
+<pq-card density="compact" id="workload" tabindex="-1" data-section="workload">
+  <pq-section-heading
+    title="Workload"
+    density="compact"
+    subtitle="Historical weekly estimates and recorded task time"
+  >
+    <pq-select
+      class="periods"
+      label="Workload chart period"
+      [options]="periodOptions"
+      [value]="period()"
+      (changed)="period.set($event)"
+    />
+  </pq-section-heading>
+  @if (loading()) {
+    <pq-loading label="Loading workload history" />
+  }
+  @if (error()) {
+    <p role="alert">
+      {{ error() }}
+      <button type="button" class="text-link" (click)="reload()">Retry workload history</button>
+    </p>
+  }
+  @if (data(); as value) {
+    @if (value.estimation.factor !== null) {
+      <div class="accuracy-summary">
+        <div>
+          <span>Estimation deviation</span
+          ><strong>{{
+            value.estimation.deviationPercent === 0
+              ? 'On estimate'
+              : (value.estimation.deviationPercent! > 0 ? '+' : '') +
+                value.estimation.deviationPercent +
+                '%'
+          }}</strong>
+          <p>{{ interpretation() }}</p>
+        </div>
+        @if (value.estimatedPlanningBudgetMinutes !== null) {
+          <div>
+            <span>Suggested estimated planning budget</span
+            ><strong>{{ duration(value.estimatedPlanningBudgetMinutes) }}</strong>
+            <p>For {{ duration(value.plan.capacityMinutes) }} of weekly capacity.</p>
+          </div>
+        }
+      </div>
+    }
+    <div class="legend">
+      <span><i class="estimate" aria-hidden="true"></i>Estimated</span
+      ><span><i class="actual" aria-hidden="true"></i>Actual</span>
+    </div>
+    @if (value.trends.length) {
+      <p class="chart-range caption">
+        Weeks starting {{ date(value.trends[0].weekId) }} –
+        {{ date(value.trends[value.trends.length - 1].weekId) }}
+      </p>
+      <div class="chart-layout">
+        <div class="y-axis" aria-hidden="true">
+          @for (tick of axis(); track tick; let i = $index) {
+            <span [style.top.%]="100 - i * 25">{{ duration(tick) }}</span>
+          }
+        </div>
+        <div
+          class="chart-viewport"
+          tabindex="0"
+          aria-label="Weekly workload chart. Dates are week starts. Scroll for more weeks."
+        >
+          <div
+            class="plot"
+            [style.min-width.px]="value.trends.length * (labelStride() > 1 ? 24 : 64)"
+          >
+            <div class="gridlines" aria-hidden="true">
+              @for (tick of axis(); track tick; let i = $index) {
+                <span [style.top.%]="100 - i * 25"></span>
+              }
+            </div>
+            <div
+              class="chart"
+              [style.grid-template-columns]="'repeat(' + value.trends.length + ', minmax(0, 1fr))'"
+            >
+              @for (week of value.trends; track week.weekId; let i = $index) {
+                <div class="week">
+                  <div
+                    class="bars"
+                    role="img"
+                    [attr.aria-label]="label(week)"
+                    [pqTooltip]="label(week)"
+                    [pqTooltipAtPointer]="true"
+                    tabindex="0"
+                  >
+                    <span class="estimate" [style.height.%]="bar(week.estimatedMinutes)"></span
+                    ><span class="actual" [style.height.%]="bar(week.actualMinutes)"></span>
+                  </div>
+                  <small
+                    class="x-label"
+                    [class.omitted]="i % labelStride() !== 0"
+                    aria-hidden="true"
+                    >{{ weekLabel(week.weekId) }}
+                    @if (
+                      crossesYears() &&
+                      (i === 0 ||
+                        week.weekId.slice(0, 4) !==
+                          value.trends[Math.max(0, i - labelStride())].weekId.slice(0, 4))
+                    ) {
+                      <span>{{ week.weekId.slice(0, 4) }}</span>
+                    }
+                  </small>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <details>
+        <summary>View weekly values</summary>
+        <div class="table-viewport">
+          <table>
+            <caption class="sr-only">
+              Retained weekly task workload
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Week of</th>
+                <th scope="col">Estimated</th>
+                <th scope="col">Actual</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (week of value.trends; track week.weekId) {
+                <tr>
+                  <th scope="row">{{ date(week.weekId) }}</th>
+                  <td>{{ duration(week.estimatedMinutes) }}</td>
+                  <td>{{ duration(week.actualMinutes) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else {
+      <p class="caption">No recorded weekly workload for this period.</p>
+    }
+    @if (value.estimation.factor !== null) {
+      <details class="historical-analysis">
+        <summary>Historical estimation analysis</summary>
+        <dl>
+          <div>
+            <dt>Eligible completed tasks</dt>
+            <dd>{{ value.estimation.eligibleTaskCount }}</dd>
+          </div>
+          <div>
+            <dt>Historical weeks</dt>
+            <dd>{{ value.estimation.eligibleWeekCount }}</dd>
+          </div>
+          <div>
+            <dt>Paired estimated time</dt>
+            <dd>{{ duration(value.estimation.estimatedMinutes) }}</dd>
+          </div>
+          <div>
+            <dt>Paired actual time</dt>
+            <dd>{{ duration(value.estimation.actualMinutes) }}</dd>
+          </div>
+          <div>
+            <dt>Personal estimation factor</dt>
+            <dd>{{ value.estimation.factor.toFixed(2) }}×</dd>
+          </div>
+        </dl>
+        <div
+          class="factor-definition"
+          role="math"
+          [attr.aria-label]="
+            'F equals total eligible actual time divided by total eligible estimated time: ' +
+            value.estimation.actualMinutes +
+            ' minutes divided by ' +
+            value.estimation.estimatedMinutes +
+            ' minutes, equals ' +
+            value.estimation.factor.toFixed(2)
+          "
+        >
+          <span aria-hidden="true">F =</span>
+          <span class="fraction" aria-hidden="true"
+            ><span>Total eligible actual time</span><span>Total eligible estimated time</span></span
+          >
+          <span aria-hidden="true">=</span>
+          <span class="fraction" aria-hidden="true"
+            ><span>{{ value.estimation.actualMinutes }} min</span
+            ><span>{{ value.estimation.estimatedMinutes }} min</span></span
+          >
+          <span aria-hidden="true">= {{ value.estimation.factor.toFixed(2) }}</span>
+        </div>
+        <p class="caption">
+          Completed tasks with positive estimates and actual time from past weeks; current and
+          future weeks excluded.
+        </p>
+      </details>
+    }
+  }
+</pq-card>

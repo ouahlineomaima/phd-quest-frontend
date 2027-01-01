@@ -20,6 +20,7 @@ import {
 import { Icon } from '../../shared/components/icon/icon';
 import { ActionMenu } from '../../shared/components/action-menu';
 import { Tooltip } from '../../shared/components/tooltip';
+import { WorkloadOverview } from '../../shared/components/workload-overview';
 import { PlanTask } from './components/plan-task';
 import { planError, WeeklyPlansApi } from './services/weekly-plans.service';
 import { weekDates } from './models/weekly-plan.models';
@@ -43,6 +44,7 @@ import type {
   selector: 'pq-weekly-plan',
   standalone: true,
   imports: [
+    WorkloadOverview,
     Notification,
     Badge,
     Card,

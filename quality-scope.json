@@ -1,5 +1,8 @@
 {
   "typescript": [
+    "src/app/shared/components/inline-message.ts",
+    "src/app/shared/components/workload-overview.ts",
+    "src/app/core/models/workload.models.ts",
     "src/app/features/challenges/**/*.ts",
     "src/app/features/legal/*.ts",
     "src/app/features/social/**/*.ts",
@@ -63,6 +66,7 @@
     "src/app/features/settings/research-preferences.ts"
   ],
   "templates": [
+    "src/app/shared/components/workload-overview.html",
     "src/app/features/challenges/*.html",
     "src/app/features/legal/*.html",
     "src/app/features/social/**/*.html",

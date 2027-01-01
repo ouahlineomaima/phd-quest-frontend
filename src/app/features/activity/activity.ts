@@ -11,6 +11,7 @@ import { Icon } from '../../shared/components/icon/icon';
 import { Tooltip } from '../../shared/components/tooltip';
 import { Pagination } from '../../shared/components/pagination';
 import { StreakHistory } from './streak-history';
+import { WorkloadAnalysis } from './workload-analysis';
 import { ActivityHeatmap } from '../../shared/components/activity-heatmap';
 import { researchDate, researchTimestamp } from '../../shared/formatting/research-format';
 import {
@@ -51,6 +52,7 @@ function validDate(value: string | null): value is string {
   selector: 'pq-activity',
   standalone: true,
   imports: [
+    WorkloadAnalysis,
     Card,
     EmptyState,
     Loading,

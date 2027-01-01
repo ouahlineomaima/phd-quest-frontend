@@ -19,6 +19,7 @@ import {
 } from '../../shared/components/ui';
 import { Icon } from '../../shared/components/icon/icon';
 import { Tooltip } from '../../shared/components/tooltip';
+import { WorkloadOverview } from '../../shared/components/workload-overview';
 import { GamificationState } from '../../core/services/gamification.service';
 import { ResearchApi, researchError } from '../../core/services/research-api';
 import type { Goal } from '../../core/services/research-api';
@@ -39,6 +40,7 @@ export type { DashboardData } from './dashboard.models';
   selector: 'pq-dashboard',
   standalone: true,
   imports: [
+    WorkloadOverview,
     ActivityWidget,
     ChallengeWidget,
     Notification,

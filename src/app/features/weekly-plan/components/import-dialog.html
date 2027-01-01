@@ -87,6 +87,16 @@
         </header>
       }
       @if (step() === 2) {
+        @if (!resolutionsPending() && workloadPlan(); as proposed) {
+          <pq-workload-overview
+            [fromPreview]="true"
+            [weekId]="proposed.weekId"
+            [projection]="workloadForecast()"
+            [capacityMinutes]="proposed.capacityMinutes"
+            [estimatedMinutes]="proposed.workload.plannedMinutes"
+            [actualMinutes]="proposed.workload.actualMinutes"
+          />
+        }
         @if (lastMerge(); as merge) {
           @if (!merge.canConfirm || resolutionsPending()) {
             <section class="stack" aria-labelledby="import-conflicts-title">

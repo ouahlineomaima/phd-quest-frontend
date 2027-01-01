@@ -73,9 +73,12 @@ h1 {
 }
 .summary-facts {
   display: grid;
-  grid-template-columns: minmax(190px, 1.4fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(190px, 2fr) minmax(0, 1fr);
   gap: var(--space-16);
   align-items: center;
+}
+pq-workload-overview {
+  margin-top: var(--space-16);
 }
 .summary-facts > div {
   display: grid;

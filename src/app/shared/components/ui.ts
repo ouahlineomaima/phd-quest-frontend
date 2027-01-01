@@ -95,7 +95,7 @@ export class Badge {
     '[attr.aria-valuenow]': 'percent()',
   },
   styles: [
-    ':host{display:block;width:100%}.track{height:6px;background:var(--border);border-radius:10px;overflow:hidden}span{display:block;height:100%;background:var(--primary);border-radius:inherit;transition:width .25s}span[data-tone=accent]{background:var(--accent)}span[data-tone=success]{background:var(--success)}span[data-tone=gold]{background:var(--xp-gold)}',
+    ':host{display:block;width:100%}.track{height:6px;background:var(--border);border-radius:10px;overflow:hidden}span{display:block;height:100%;background:var(--progress-color,var(--primary));border-radius:inherit;transition:width .25s}span[data-tone=accent]{background:var(--accent)}span[data-tone=success]{background:var(--success)}span[data-tone=gold]{background:var(--xp-gold)}',
   ],
 })
 export class Progress {

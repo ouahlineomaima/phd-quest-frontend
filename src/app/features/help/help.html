@@ -404,6 +404,15 @@
                 Actual time may exceed the budget.
               </li>
               <li>
+                <strong>Plan with your history:</strong> workload summaries compare capacity,
+                estimates and recorded time. When your history supports it, a personalized forecast
+                also appears, including when tasks usually take less time than estimated. Amber
+                warnings identify estimated or forecast overload; recommendations never change tasks
+                automatically. For a week in progress, adjustments concern remaining work, not time
+                already spent. Import previews analyze the proposed merged plan after you review
+                changes; use the existing capacity controls and review again after editing.
+              </li>
+              <li>
                 <strong>Make room atomically:</strong> Manage Workload adjusts capacity and pending
                 task estimates in one save. A full week offers the same editor while adding,
                 duplicating, rescheduling or importing work; review again after adjusting. Cancel
@@ -803,7 +812,31 @@
         class="pq-disclosure help-topic"
         [open]="selected() === 'activity-guide' || !!search().trim()"
       >
-        <summary><h2 id="activity-guide-title">Activity, streak calendar and heatmap</h2></summary>
+        <summary><h2 id="activity-guide-title">Activity, streak calendar and workload</h2></summary>
+        <pq-card>
+          <h3>Workload and estimation deviation</h3>
+          <p>
+            Workload compares estimated and recorded task time by saved week. Choose the last 3, 6
+            or 12 weeks, or 12 months. The chart includes recorded time on incomplete tasks; missing
+            weeks are not invented.
+          </p>
+          <p>
+            Estimation deviation uses completed tasks with positive estimated and actual durations
+            from all historical weeks, excluding the current and future weeks. It appears after at
+            least 10 eligible tasks across 2 weeks. The personal factor is paired actual time
+            divided by paired estimated time; a factor below 1 means tasks took less time than
+            estimated. Chart filters never change this calibration. The suggested estimated planning
+            budget uses weekly capacity divided by that factor.
+          </p>
+          <p>
+            Future forecasts scale estimates by your factor. Current-week forecasts include time
+            already recorded plus the remaining forecast for incomplete tasks; applied Focus time is
+            already included. Historical weeks show recorded statistics. Edits and rescheduling can
+            change which saved week contains a task, so this is retained planning history, not an
+            immutable time ledger. Forecasts are advisory; existing planning capacity rules still
+            apply.
+          </p>
+        </pq-card>
         <div class="help-topic-body">
           <pq-card>
             <p>
