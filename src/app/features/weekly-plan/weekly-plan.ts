@@ -26,7 +26,8 @@ import { planError, WeeklyPlansApi } from './services/weekly-plans.service';
 import { weekDates } from './models/weekly-plan.models';
 import { GamificationState } from '../../core/services/gamification.service';
 import { ImportDialog } from './components/import-dialog';
-import { ActivatedRoute } from '@angular/router';
+import { reviewAction } from './models/weekly-review.models';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 import { PlanningApi, watchPlanningChanges } from './services/planning-api';
 import { durationText } from './models/planning.models';
@@ -44,6 +45,7 @@ import type {
   selector: 'pq-weekly-plan',
   standalone: true,
   imports: [
+    RouterLink,
     WorkloadOverview,
     Notification,
     Badge,
@@ -63,6 +65,7 @@ import type {
   styleUrl: './weekly-plan.scss',
 })
 export class WeeklyPlan {
+  readonly reviewAction = reviewAction;
   private readonly research = inject(ResearchApi);
   private goalRequest?: Subscription;
   readonly goals = signal<Goal[]>([]);
