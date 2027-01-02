@@ -97,6 +97,8 @@ export class Shell {
         this.links.find(
           (link) =>
             link.path === path ||
+            (link.path === '/app/weekly-plan' &&
+              /^\/app\/weekly-plan\/[a-f0-9]{24}\/review$/.test(path)) ||
             (link.path === '/app/supervisor-meetings' &&
               /^\/app\/supervisor-meetings\/[a-f0-9]{24}$/.test(path)),
         )?.title ??

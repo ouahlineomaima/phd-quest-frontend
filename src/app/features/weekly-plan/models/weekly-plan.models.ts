@@ -65,6 +65,8 @@ export interface TaskAction {
   actualMinutes?: number;
 }
 export interface SavedWeeklyPlan extends Omit<WeeklyPlanInput, 'tasks' | 'resourceImport'> {
+  reviewStatus?: 'not-started' | 'draft' | 'completed';
+  reviewEligible?: boolean;
   editVersion: string;
   capacityMinutes: number;
   phase: string;

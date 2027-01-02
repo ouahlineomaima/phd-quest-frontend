@@ -592,6 +592,7 @@ export class NotificationPreferences {
     { value: 'email', label: 'Email' },
   ];
   readonly reminderKinds: { value: ReminderKind; label: string }[] = [
+    { value: 'weekly', label: 'Weekly review' },
     { value: 'tasks', label: 'Pending daily tasks' },
     { value: 'streak', label: 'Streak at risk' },
     { value: 'goals', label: 'Goal deadlines' },
@@ -709,7 +710,7 @@ export class NotificationPreferences {
   scheduleLabel(kind: ReminderKind) {
     const rule = this.prefs()?.reminderSettings.rules[kind];
     return kind === 'weekly'
-      ? 'Unavailable'
+      ? 'Saturday - ' + (rule?.time ?? '18:00')
       : this.isDaily(kind)
         ? rule?.time
         : rule?.leadMinutes

@@ -93,6 +93,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
+        path: 'weekly-plan/:id/review',
+        canDeactivate: [challengeLeaveGuard],
+        loadComponent: () =>
+          import('./features/weekly-plan/weekly-review').then((m) => m.WeeklyReview),
+      },
+      {
         path: 'weekly-plan',
         loadComponent: () => import('./features/weekly-plan/weekly-plan').then((m) => m.WeeklyPlan),
       },

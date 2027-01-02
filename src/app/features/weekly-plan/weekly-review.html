@@ -1,0 +1,144 @@
+<nav aria-label="Breadcrumb" class="breadcrumb">
+  <a class="back-link" routerLink="/app/weekly-plan" [queryParams]="{ week: id }"
+    ><pq-icon name="arrow-left" />Back to weekly plan</a
+  >
+  <span aria-hidden="true">/</span><span aria-current="page">Weekly review</span>
+</nav>
+<header class="review-heading">
+  <div>
+    <h1>Weekly review</h1>
+    @if (review(); as saved) {
+      <p>{{ saved.plan.title }}</p>
+      <p class="muted">{{ saved.plan.startDate }} – {{ saved.plan.endDate }}</p>
+    }
+  </div>
+</header>
+@if (error()) {
+  <div class="review-error">
+    <pq-inline-message label="Weekly review error" role="alert" aria-live="polite">{{
+      error()
+    }}</pq-inline-message>
+    <button type="button" class="button small" (click)="load()" [disabled]="busy() || loading()">
+      Reload review
+    </button>
+  </div>
+}
+@if (loading()) {
+  <pq-loading label="Loading weekly review" />
+}
+@if (review(); as saved) {
+  <div class="review-status">
+    <pq-badge [tone]="saved.status === 'completed' ? 'success' : 'primary'">{{
+      saved.status === 'not-started'
+        ? 'Not started'
+        : saved.status === 'draft'
+          ? 'Draft'
+          : 'Completed'
+    }}</pq-badge>
+    @if (saved.completedAt) {
+      <span class="muted">Completed {{ saved.completedAt | date: 'medium' }}</span>
+    }
+  </div>
+  <div class="review-layout" [attr.aria-busy]="busy()">
+    <aside class="review-overview">
+      <section aria-labelledby="review-summary-title">
+        <h2 id="review-summary-title">Weekly summary</h2>
+        <div class="summary">
+          @for (metric of metrics(); track metric.label) {
+            <pq-stat [metric]="metric" density="compact" />
+          }
+        </div>
+      </section>
+      <pq-card>
+        <fieldset
+          class="satisfaction"
+          [disabled]="readonly() || busy() || loading() || uncertain()"
+        >
+          <legend>Overall satisfaction <span class="muted">(optional)</span></legend>
+          @if (readonly()) {
+            <p>{{ saved.satisfaction === null ? 'Not rated' : saved.satisfaction + ' / 5' }}</p>
+          } @else {
+            <div class="rating-options">
+              @for (rating of ratings; track rating) {
+                <label [class.selected]="answers()?.satisfaction === rating"
+                  ><input
+                    type="radio"
+                    name="satisfaction"
+                    [value]="rating"
+                    [checked]="answers()?.satisfaction === rating"
+                    (change)="rate(rating)"
+                    [attr.aria-label]="rating + ' out of 5'"
+                  /><span>{{ rating }}</span></label
+                >
+              }
+            </div>
+            <div class="rating-labels muted"><span>Low</span><span>High</span></div>
+            @if (answers()?.satisfaction !== null) {
+              <button type="button" class="text-link" (click)="rate(null)">Clear rating</button>
+            }
+          }
+        </fieldset>
+      </pq-card>
+    </aside>
+    <pq-card class="reflection-card">
+      <h2>Your reflection</h2>
+      <form (submit)="$event.preventDefault()">
+        @for (field of fields; track field.key) {
+          <div class="reflection-field">
+            <label [for]="field.key">{{ field.label }}</label>
+            @if (readonly()) {
+              <p class="saved-answer">{{ saved.reflections[field.key] || 'No response' }}</p>
+            } @else {
+              <textarea
+                [id]="field.key"
+                rows="2"
+                maxlength="2000"
+                [value]="answers()?.reflections?.[field.key] ?? ''"
+                (input)="answer(field.key, $event)"
+                [disabled]="busy() || loading() || uncertain()"
+              ></textarea>
+            }
+          </div>
+        }
+        <div class="actions">
+          @if (readonly()) {
+            <button type="button" class="button" (click)="editing.set(true)" [disabled]="loading()">
+              Edit reflection
+            </button>
+          } @else if (saved.status === 'completed') {
+            <button type="button" class="button" (click)="cancel()" [disabled]="busy()">
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="button primary"
+              (click)="save('edit')"
+              [disabled]="busy() || loading() || uncertain() || !dirty()"
+            >
+              {{ busy() ? 'Saving…' : 'Save changes' }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="button"
+              (click)="save('draft')"
+              [disabled]="
+                busy() || loading() || uncertain() || (saved.status === 'draft' && !dirty())
+              "
+            >
+              Save draft
+            </button>
+            <button
+              type="button"
+              class="button primary"
+              (click)="save('complete')"
+              [disabled]="busy() || loading() || uncertain()"
+            >
+              {{ busy() ? 'Saving…' : 'Complete review' }}
+            </button>
+          }
+        </div>
+      </form>
+    </pq-card>
+  </div>
+}

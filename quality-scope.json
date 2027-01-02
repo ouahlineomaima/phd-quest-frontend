@@ -63,7 +63,8 @@
     "src/app/core/services/presentation-context.ts",
     "src/app/shared/components/time-fields.ts",
     "src/app/shared/components/sound-controls.ts",
-    "src/app/features/settings/research-preferences.ts"
+    "src/app/features/settings/research-preferences.ts",
+    "src/app/features/weekly-plan/{weekly-review,models/weekly-review.models}.ts"
   ],
   "templates": [
     "src/app/shared/components/workload-overview.html",
@@ -90,7 +91,8 @@
     "src/app/features/settings/backup-panel.html",
     "src/app/features/achievements/*.html",
     "src/app/features/help/help.html",
-    "src/app/features/settings/research-preferences.html"
+    "src/app/features/settings/research-preferences.html",
+    "src/app/features/weekly-plan/weekly-review.html"
   ],
   "javascript": [
     "test/social/*.cjs",
@@ -111,7 +113,8 @@
     "test/auth/sync-hotfix.test.cjs",
     "test/realtime/*.cjs",
     "test/notifications/*.cjs",
-    "public/notification-worker.js"
+    "public/notification-worker.js",
+    "test/design-system/weekly-review.test.cjs"
   ],
   "format": [
     "hosting/**/*.{mjs,js,json}",
@@ -153,6 +156,10 @@
     "public/help/examples/weekly-plan.resources.v2.example.json",
     "src/app/features/settings/research-preferences.{ts,html}",
     "test/design-system/research-preferences.test.cjs",
-    "src/app/features/activity/streak-history.ts"
+    "src/app/features/activity/streak-history.ts",
+    "src/app/features/weekly-plan/weekly-review.{ts,html,scss}",
+    "src/app/features/weekly-plan/models/weekly-review.models.ts",
+    "test/design-system/weekly-review.test.cjs",
+    "docs/feature-14/*.md"
   ]
 }

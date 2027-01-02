@@ -29,7 +29,9 @@
           <option value="">No saved plan</option>
         }
         @for (week of weeks(); track week.id) {
-          <option [value]="week.id">{{ week.startDate }} · {{ week.title }}</option>
+          <option [value]="week.id" [selected]="week.id === selectedId()">
+            {{ week.startDate }} · {{ week.title }}
+          </option>
         }
       </select></label
     >
@@ -100,11 +102,20 @@
           }}{{ week.theme ? ' · ' + week.theme : '' }}
         </p>
       </div>
-      <pq-action-menu
-        label="Weekly plan actions"
-        [actions]="planActions()"
-        (chosen)="planAction($event)"
-      />
+      <div class="actions">
+        @if (week.reviewEligible) {
+          <a
+            class="button create-outline review-entry"
+            [routerLink]="['/app/weekly-plan', week.id, 'review']"
+            ><pq-icon name="clipboard" />{{ reviewAction(week.reviewStatus) }}</a
+          >
+        }
+        <pq-action-menu
+          label="Weekly plan actions"
+          [actions]="planActions()"
+          (chosen)="planAction($event)"
+        />
+      </div>
     </header>
     @if (progress(); as total) {
       <pq-card density="compact" class="week-summary" aria-label="Weekly summary">
